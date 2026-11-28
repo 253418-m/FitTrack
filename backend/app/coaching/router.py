@@ -30,6 +30,35 @@ def trainers(available_only: bool = False, sort: str = Query("name", pattern="^(
     return s.profiles(db, query, available_only, sort)
 
 
+from app.coaching import reviews as reviews
+
+
+@router.get("/trainers/me/reviews", response_model=reviews.ReviewPage)
+def received_reviews(limit: int = Query(20, ge=1, le=50), offset: int = Query(0, ge=0),
+                     user=Depends(coach), db: Session = Depends(get_db)):
+    return reviews.page(db, user.id, limit, offset)
+
+
+@router.get("/trainers/{trainer_id}/reviews", response_model=reviews.ReviewPage)
+def public_reviews(trainer_id: UUID, limit: int = Query(20, ge=1, le=50),
+                   offset: int = Query(0, ge=0), user=Depends(athlete), db: Session = Depends(get_db)):
+    s.trainer(db, trainer_id)
+    return reviews.page(db, trainer_id, limit, offset)
+
+
+@router.get("/trainers/{trainer_id}/reviews/me", response_model=reviews.MyReviewResponse)
+def my_review(trainer_id: UUID, user=Depends(athlete), db: Session = Depends(get_db)):
+    return reviews.own(db, user.id, trainer_id)
+
+
+@router.put("/trainers/{trainer_id}/reviews/me", response_model=reviews.ReviewResponse)
+def write_review(trainer_id: UUID, data: reviews.ReviewInput,
+                 user=Depends(athlete), db: Session = Depends(get_db)):
+    result = reviews.put(db, user.id, trainer_id, data)
+    db.commit()
+    return result
+
+
 @router.get("/trainers/{trainer_id}", response_model=TrainerProfile)
 def trainer_profile(trainer_id: UUID, user=Depends(athlete), db: Session = Depends(get_db)):
     return s.profile(db, trainer_id)

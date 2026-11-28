@@ -1,5 +1,9 @@
 # Plan incremental FitTrack · v6.1
 
+## Avance R3.2 · 28-11-2026
+
+Backend opiniones implementado localmente: E29–E32 y agregados E01/E02, migración e604reviews01 en ambas bases. R3.1 versionado a543e97. Suite consolidada 163 PASS/0 FAIL/1 SKIP incluye 25 casos adicionales y TCP real de opiniones; no sumar reejecuciones. Detalle en [cobertura](course-coverage.md). Sin commit/push en R3.2. R3.3 Android, P02.C y fidelidad visual siguen pendientes; P01 v6.1 no completo.
+
 ## Cierre técnico R3.1.1 · 28-11-2026
 
 Corregidos CHECK de cancelación, lecturas coherentes de capacidad/perfil y confirmación CLI tras commit. Head Alembic d603direct02; R3.1 acumulado listo para revisión/versionado sujeto a autoría confirmada. Suite consolidada 138 PASS/0 FAIL/1 SKIP; no Gradle. R3.2 opiniones, R3.3 Android y fidelidad visual permanecen pendientes.

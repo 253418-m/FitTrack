@@ -1,5 +1,13 @@
 # Modelo relacional de FitTrack
 
+## Implementación R3.2 · e604reviews01 · 28-11-2026
+
+trainer_reviews: UUID PK; athlete_id/trainer_id FK users RESTRICT; rating INTEGER NOT NULL CHECK 1–5; participantes distintos; UNIQUE por pareja mediante índice; comment VARCHAR(500) nullable; created_at/updated_at TIMESTAMPTZ. Índice trainer_id/updated_at/id soporta paginación. Sin contadores/promedios almacenados. Metadata registrada en Alembic.
+
+Upgrade aplicado en fittrack_test y fittrack_dev después de pruebas y respaldo custom privado verificado mediante lectura completa pg_restore, SHA-256 y ACL efectiva. Comparación íntegra de nueve tablas preservó usuarios8/invitaciones10/solicitudes3/relaciones1/rutinas1/ejercicios2/cumplimientos0/capacidades3/auditorías0. trainer_reviews vacía en desarrollo; Carlos–Luis intactos. Ambas bases e604reviews01 y check sin diferencias.
+
+Downgrade focalizado hasta d603direct02 probado en esquema aislado vacío; bloqueado explícitamente si existen opiniones, sin cruzar frontera d603direct01. No se modificaron migraciones previas.
+
 ## Corrección R3.1.1 · d603direct02 · 28-11-2026
 
 Nueva revisión incremental sin modificar d603direct01: ck_routine_cancellation exige ambos campos nulos o fecha y motivo no nulo RELATIONSHIP_ENDED; evita UNKNOWN aceptado por PostgreSQL. Metadata consistente. Auditoría previa: cero incompatibles en ambas bases. Upgrade y downgrade focalizado solo entre d603direct01/d603direct02 probados en fittrack_test; historial anterior permanece bloqueado. Desarrollo actualizado tras respaldo custom privado verificado con pg_restore, SHA-256 y ACL; comparación íntegra de filas confirma preservación. cancelled_at se normaliza UTC; deleted_at sigue independiente.

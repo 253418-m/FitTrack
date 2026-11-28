@@ -23,6 +23,8 @@ def gym(api):
         yield client, members, engine
     finally:
         with Session(engine) as db:
+            from app.coaching.reviews import TrainerReview
+            db.execute(delete(TrainerReview).where(TrainerReview.athlete_id.in_(ids)))
             db.execute(delete(TrainerAthlete).where(TrainerAthlete.athlete_id.in_(ids)))
             db.execute(delete(TrainerRequest).where(TrainerRequest.athlete_id.in_(ids)))
             db.commit()

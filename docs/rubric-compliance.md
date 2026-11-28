@@ -1,5 +1,9 @@
 # Trazabilidad de la rúbrica · FitTrack v6.1
 
+## R3.2 · Backend opiniones · 28-11-2026
+
+HU38/HU42/HU43/HU44 tienen backend operativo con PostgreSQL/REST y agregados reales; aceptación Android pendiente. Evidencia consolidada 163 PASS/0 FAIL/1 SKIP y TCP en [cobertura](course-coverage.md). No acredita P01 v6.1 completo, fidelidad visual ni LOGRADO global. Pesos C01–C09 intactos.
+
 ## R3.1.1 · Correcciones verificadas · 28-11-2026
 
 138 PASS/0 FAIL/1 SKIP backend consolidado, incluidas 13 regresiones nuevas; detalle en [cobertura](course-coverage.md). Restricción SQL, lectura coherente y salida CLI tras commit verificadas. No acredita opiniones, Android v6.1, fidelidad visual ni rúbrica global; C01–C09 y pesos intactos.

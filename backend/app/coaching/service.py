@@ -90,10 +90,15 @@ def capacity(db, trainer_id):
 
 def profiles(db, query=None, available_only=False, sort="name", trainer_id=None):
     from app.coaching.schemas import TrainerProfile
+    from app.coaching.reviews import TrainerReview
+    ratings = select(TrainerReview.trainer_id,
+        func.avg(TrainerReview.rating).label("rating_average"),
+        func.count(TrainerReview.id).label("review_count")).group_by(TrainerReview.trainer_id).subquery()
     values = capacity_statement().subquery()
     stmt = select(User.id, User.name, User.username, values.c.capacity_total,
-        values.c.capacity_occupied, values.c.capacity_available).join(
-        values, values.c.trainer_id == User.id).where(
+        values.c.capacity_occupied, values.c.capacity_available, ratings.c.rating_average,
+        func.coalesce(ratings.c.review_count, 0).label("review_count")).join(
+        values, values.c.trainer_id == User.id).outerjoin(ratings, ratings.c.trainer_id == User.id).where(
         User.role == "TRAINER", User.is_active.is_(True), membership())
     if trainer_id is not None:
         stmt = stmt.where(User.id == trainer_id)
@@ -106,9 +111,10 @@ def profiles(db, query=None, available_only=False, sort="name", trainer_id=None)
                                   User.username.ilike("%"+escaped+"%", escape="\\")))
     if available_only:
         stmt = stmt.where(values.c.capacity_available > 0)
-    # Ratings remain null until R3.2; both sorts have the same stable tie break.
-    return [TrainerProfile(**row) for row in db.execute(
-        stmt.order_by(func.lower(User.name), User.id)).mappings()]
+    ordering = [func.lower(User.name), User.id]
+    if sort == "rating":
+        ordering.insert(0, ratings.c.rating_average.desc().nulls_last())
+    return [TrainerProfile(**row) for row in db.execute(stmt.order_by(*ordering)).mappings()]
 
 
 def profile(db, trainer_id):

@@ -1,5 +1,9 @@
 # Historias de usuario · FitTrack v6.1
 
+## Avance backend R3.2 · 28-11-2026
+
+HU38/HU42/HU43/HU44: componente backend implementado (E01/E02 y E29–E32), aceptación Android pendiente R3.3. Opiniones voluntarias, persistentes y elegibilidad real según [contrato](api-contract.md). El estado PLANNED de las tablas R3.0 conserva su contexto de diseño; no describe el avance posterior. Sin cambios de prioridad ni IDs.
+
 ## Avance backend R3.1 · 28-11-2026
 
 HU37–HU41, HU45–HU46 tienen componente backend implementado; aceptación Android v6.1 pendiente. HU38 solo capacidad: opiniones y valoración real pendientes R3.2. HU42–HU44 siguen PLANNED. No declarar estas historias completas por pruebas backend; evidencias en [cobertura](course-coverage.md).

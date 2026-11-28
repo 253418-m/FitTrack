@@ -1,5 +1,13 @@
 # Cobertura académica FitTrack · v6.1
 
+## Evidencia R3.2 · 28-11-2026
+
+Suite consolidada: **163 PASS, 0 FAIL, 1 SKIP**; 25 casos adicionales frente a 138 previos, sin sumar reejecuciones. Primera consolidada detectó expectativa OpenAPI antigua; corregida. SKIP previo protege base test poblada. PostgreSQL real verifica entradas estrictas, normalización, límites, elegibilidad, persistencia histórica/no-op, unicidad SQL/concurrente, agregados sin N+1, paginación coherente, carreras frente a cambio/finalización/desactivación/cumplimiento y frontera segura de migración.
+
+TCP real Uvicorn/fittrack_test verifica rutina201, no elegible403, cumplimiento200, eligible true, publicación/edición200 mismo UUID, agregados reales, E32, inválido422, rol403 y fin conserva opinión/bloquea edición. Fixtures privadas eliminadas; no Carlos–Luis. No prueba Android/manual/visual nueva.
+
+Migración e604reviews01/check aprobados en ambas bases, respaldo privado y contenido de nueve tablas preservado. Cobertura no acredita fidelidad visual, accesibilidad integral, HTTPS ni rúbrica global. Regresiones adicionales verifican JWT expirado, membresía sin autorización, experiencia de otro atleta/entrenador, conservación ante desactivación, rutina cancelada no elegible y rollback ante fallo de persistencia. Una fixture de membresía inicialmente violó el CHECK terminal de invitaciones; se corrigió para retirar únicamente la autorización de la fixture sin modificar reglas de invitaciones. Ejecución consolidada final aprobada.
+
 ## Evidencia focalizada R3.1.1 · 28-11-2026
 
 13 casos nuevos PASS: cinco combinaciones SQL de cancelación, UTC/borrado independiente, MISSED real preservado, rollback de cambio conservando rutina y vínculo, consulta única/perfil no disponible, cupos durante cambio concurrente, dos resultados CLI tras commit y migración correctiva reversible. Suite consolidada final XML: 138 PASS, 0 FAIL, 1 SKIP; incluye TCP previo, no sumar ejecuciones focalizadas. Primera ejecución consolidada encontró expectativa antigua de revisión tras downgrade parcial; corregida, ejecución final aprobada. SKIP preexistente evita downgrade destructivo de base poblada. Sin nueva evidencia Android/manual/visual.

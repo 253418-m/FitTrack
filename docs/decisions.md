@@ -1,5 +1,11 @@
 # Decisiones y asuntos pendientes · FitTrack v6.1
 
+## Aplicación R3.2 · 28-11-2026
+
+V61-D04/D05/D06 y V61-T05/T06 aplicadas al backend de opiniones. Elegibilidad exige atleta/entrenador activos autorizados, vínculo activo y cumplimiento persistido cuyo propietario original sea ese entrenador; experiencia de relación anterior sirve si existe nuevo vínculo activo. Lectura histórica no exige elegibilidad de escritura. Opinión permanece al finalizar/desactivar y sigue aportando al promedio; entrenador fuera de catálogo no se expone al atleta.
+
+Escritura comparte lock61001 antes de revalidar, una transacción y commit antes de respuesta. Última escritura autorizada confirmada; PUT idéntico conserva timestamps. Paginación/total coherentes y agregados reales en una sentencia. No nueva instrucción docente; aceptación Android pendiente.
+
 ## Aplicación técnica R3.1 · 28-11-2026
 
 V61-T01–T04/T06 aplicadas como criterios técnicos autorizados para esta etapa. Serialización global coaching 61001, con locks de cupo antes cuando procedan; servicios internos no hacen commit. Cambio valida destino antes de finalizar y rollback conserva anterior. Operador CLI se identifica por cuenta del sistema operativo (getpass.getuser), auditoría persistente motivo/fecha/relación; acceso al servidor debe seguir restringido.

@@ -1,5 +1,15 @@
 # Contrato REST de FitTrack
 
+## Operativo R3.2 · 28-11-2026
+
+E29–E32 implementados según la tabla v6.1 siguiente. E29 ATHLETE lista opiniones públicas de entrenador activo autorizado; E30 devuelve opinión propia y elegibilidad, incluso false con opinión conservada; E31 PUT crea/edita propia tras commit; E32 TRAINER lista únicamente recibidas. Sin DELETE ni POST alternativo. Rutas estáticas registradas antes de dinámicas.
+
+ReviewInput rechaza extras; rating entero estricto 1–5 (sin bool, decimal ni cadena), comment nullable, recorte exterior antes de límite 500, vacío a null. ReviewResponse expone solo autor PublicMember y timestamps UTC. PUT idéntico normalizado conserva todos los timestamps; cambio real conserva id/created_at y actualiza updated_at. Última escritura autorizada confirmada; reconciliar respuesta perdida mediante E30 sin atribuir causalidad.
+
+E01/E02 ahora calculan AVG real sin redondear y COUNT real en PostgreSQL; sin opiniones null/0. Agregados independientes de ocupación evitan multiplicación; una sentencia obtiene perfil/cupos/valoraciones. sort=rating descendente NULLS LAST y nombre normalizado/UUID. E33 permanece sin opiniones.
+
+E29/E32: limit 1–50 default20, offset>=0 default0, orden updated_at DESC/id ASC. Página y total proceden de una sentencia; offset fuera de rango devuelve items vacíos y total real. Se conserva 401/403/404/422/503 y REVIEW_NOT_ELIGIBLE 403. Opiniones son texto plano; no se interpreta HTML. Evidencia y límites en [cobertura](course-coverage.md). Las menciones R3.1 a agregados transitorios describen su estado histórico.
+
 ## Correcciones R3.1.1 · 28-11-2026
 
 E01/E02/E33 conservan DTO y rutas. Capacidad/ocupación/disponibles se obtienen en una sola sentencia con JOIN/agregación y una instantánea coherente, sin max artificial ni N+1. Perfil por ID devuelve 404 TRAINER_NOT_FOUND si no está disponible, sin next()/StopIteration. rating_average null/review_count 0 siguen transitorios R3.2. cancelled_at serializa UTC como los demás instantes; sin cambio de reglas de negocio.

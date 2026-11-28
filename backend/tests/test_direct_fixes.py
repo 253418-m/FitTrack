@@ -148,6 +148,6 @@ def test_corrective_migration_roundtrip(database):
             assert connection.scalar(text("select current_database()"))=="fittrack_test"
             cfg=Config("alembic.ini");cfg.attributes["connection"]=connection
             command.downgrade(cfg,"d603direct01")
-            command.upgrade(cfg,"d603direct02")
+            command.upgrade(cfg,"head")
             command.check(cfg)
         finally:tx.rollback()
