@@ -78,5 +78,8 @@ def deactivate_user(db: Session, user_id: UUID) -> None:
     if user is None:
         raise ValueError("Usuario inexistente")
     lock_role(db, user.role)
+    from app.coaching.service import lock_coaching, deactivate_coaching
+    lock_coaching(db)
     db.refresh(user, with_for_update=True)
     user.is_active = False
+    deactivate_coaching(db, user.id)

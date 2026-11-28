@@ -114,3 +114,39 @@ Esta sección sustituye el cuerpo de registro libre descrito históricamente. PO
 Se conservan validaciones de identidad y contraseña. invitation_code: 16–128 caracteres, secreto individual; Android lo conserva solo en memoria. role se rechaza como campo extra (422); el rol procede de la invitación. Éxito 201 con access_token/token_type/expires_in/user sin cambios. Código incorrecto/expirado/revocado/consumido: 400 INVALID_INVITATION genérico. Cupo agotado/reducido: 409 GYM_CAPACITY_REACHED. Se preservan 409 de unicidad, 422, 503 y envoltura error. Login y /users/me mantienen rutas/cuerpos; cuenta inactiva recibe el mismo 401 genérico que credenciales/token inválidos. No se añaden rutas administrativas HTTP.
 
 Contratos futuros PLANNED: catálogo filtra TRAINER activo; asignación incluye scheduled_date y unicidad (athlete_id, scheduled_date); cumplimiento se autoriza por atleta asignado y se consulta por propietario entrenador. P03 recibirá solo los tres hábitos editables water/sleep/stretch, más observación de pasos por vía específica; walk_completed será derivado, nunca booleano editable. Endpoints/payload exactos de rutinas/cumplimiento/observaciones deben cerrarse en sus bloques antes de implementarse; los cuerpos v5.1 de cinco booleanos quedan históricos. Sin hardware no hay cumplimiento manual del objetivo de pasos.
+## Contrato vigente P01.A · v6.0 · 2026-11-28
+
+E01–E12 están IMPLEMENTED en backend; su integración Android está pendiente. Esta sección sustituye sus descripciones preliminares incompatibles. Prefijo real `/api/v1`. No se emiten eventos FCM todavía; los eventos previstos quedan para su etapa.
+
+**Membresía:** JWT válido, cuenta activa, rol exigido y existencia de invitación con `consumed_by = user.id`, `consumed_at != null`, `revoked_at = null` y rol coincidente. Las cuentas anteriores no autorizadas quedan fuera de P01; su login no cambia. El rol se valida mediante `require_roles`. El catálogo solo contiene entrenadores con esa misma membresía.
+
+**DTO públicos definitivos:**
+- `PublicMember`: `id UUID`, `name string`, `username string`. Sin email, métricas ni datos de autenticación.
+- `RequestResponse`: `id UUID`, `athlete PublicMember`, `trainer PublicMember`, `status PENDING|ACCEPTED|REJECTED|CANCELLED`, `created_at datetime UTC`, `resolved_at datetime UTC|null`.
+- `RelationshipResponse`: `id UUID`, `athlete PublicMember`, `trainer PublicMember`, `started_at datetime UTC`, `ended_at datetime UTC|null`, `ended_by UUID|null`, `end_reason PARTICIPANT|ACCOUNT_DEACTIVATED|null`.
+- `CurrentCoaching`: `relationship RelationshipResponse|null`. Sin vínculo devuelve HTTP 200 con `{"relationship":null}`.
+
+| ID | Método/ruta | Entrada | Respuesta / efecto |
+|---|---|---|---|
+| E01 | GET /trainers | query opcional string ≤100 | 200 PublicMember[]; sin filtro catálogo completo; espacios externos y @ inicial normalizados; nombre/username parcial sin comodines aportados por cliente o UUID exacto; orden username/id; [] válido |
+| E02 | GET /trainers/{trainer_id} | UUID | 200 PublicMember activo autorizado |
+| E03 | POST /coaching/requests | {"trainer_id":"00000000-0000-4000-8000-000000000001"}; extras prohibidos | 201 RequestResponse; crea PENDING |
+| E04 | GET /coaching/requests/sent | Sin cuerpo | 200 RequestResponse[] propios; fecha descendente/id |
+| E05 | GET /coaching/requests/received | Sin cuerpo | 200 RequestResponse[] destinatario; fecha descendente/id |
+| E06 | POST /coaching/requests/{id}/accept | UUID, sin cuerpo | 200 RequestResponse ACCEPTED; crea vínculo atómicamente; consultar vínculo mediante E09/E10 |
+| E07 | POST /coaching/requests/{id}/reject | UUID, sin cuerpo | 200 RequestResponse REJECTED |
+| E08 | POST /coaching/requests/{id}/cancel | UUID, sin cuerpo | 200 RequestResponse CANCELLED |
+| E09 | GET /coaching/me | Sin cuerpo | 200 CurrentCoaching |
+| E10 | GET /coaching/athletes | Sin cuerpo | 200 RelationshipResponse[] activos propios; orden started_at/id |
+| E11 | GET /coaching/athletes/{athlete_id} | UUID | 200 RelationshipResponse activo propio; atleta público mínimo |
+| E12 | POST /coaching/relationships/{id}/end | UUID, sin cuerpo | 200 RelationshipResponse terminado; conserva historial |
+
+Roles: E01–E04/E08/E09 ATHLETE; E05–E07/E10/E11 TRAINER; E12 ambos participantes. E02 es ATHLETE. Toda mutación revalida membresía/estado después del bloqueo. Solo PENDING admite resolución; solo vínculo activo admite finalización.
+
+**Errores:** envoltura existente `{"error":{"code":"PENDING_REQUEST_EXISTS","message":"La operación entra en conflicto con el estado actual.","details":[]}}`.
+401 `UNAUTHENTICATED` para JWT ausente/inválido/expirado o cuenta inactiva; 403 `FORBIDDEN` para rol y `MEMBERSHIP_REQUIRED` para miembro no autorizado; 404 `TRAINER_NOT_FOUND`, `REQUEST_NOT_FOUND`, `ATHLETE_NOT_FOUND`, `RELATIONSHIP_NOT_FOUND` para inexistencia o acceso ajeno; 409 `PENDING_REQUEST_EXISTS`, `ACTIVE_RELATIONSHIP_EXISTS`, `REQUEST_NOT_PENDING`, `RELATIONSHIP_NOT_ACTIVE`; 422 `VALIDATION_ERROR`; 503 `SERVICE_UNAVAILABLE` para fallo de persistencia. No se expone existencia de solicitudes/vínculos ajenos.
+
+Ejemplo de vínculo:
+```json
+{"id":"00000000-0000-4000-8000-000000000003","athlete":{"id":"00000000-0000-4000-8000-000000000001","name":"Atleta de ejemplo","username":"atleta_ejemplo"},"trainer":{"id":"00000000-0000-4000-8000-000000000002","name":"Entrenador de ejemplo","username":"coach_ejemplo"},"started_at":"2026-11-28T07:00:00Z","ended_at":null,"ended_by":null,"end_reason":null}
+```

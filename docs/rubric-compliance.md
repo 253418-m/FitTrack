@@ -56,3 +56,10 @@ La actualización conserva los nueve criterios y sus pesos. No se repite auditor
 El usuario reportó como satisfactorios los registros de Carlos (atleta) y Luis (entrenador), destinos Hoy/Mis rutinas, login de ambos roles, restauración de sesión vigente, logout con protección del back stack, logout sin conexión y aislamiento entre cuentas. Es evidencia manual reportada por el usuario, no una ejecución automatizada. R2.1.1 verificó HTTP Android 401/201/200 y confirmó el bloqueo de red local de Android 17 mediante revocación/concesión controlada del permiso debug.
 
 Pendientes: errores E2E restantes, regresión instrumentada del manifiesto final, 403 en recursos de negocio, limpieza futura Room/FCM/hardware, biometría, HTTPS AWS, revisión de cuentas anteriores a invitaciones y seguridad/integración final. La cobertura visual global permanece parcial; las previews nuevas no se consideran inspeccionadas.
+## P01.A · Backend de catálogo y vinculación · 2026-11-28
+
+Autenticación R2 integrada previamente por PR #4, merge `97348ab047eefd3da4e396cc740b15febe1c7ab2`. P01.A implementa 12 endpoints en paquete coaching (model, schemas, service, router); catálogo autorizado, solicitudes y vínculos históricos. [Contrato vigente](api-contract.md) y [modelo](data-model.md).
+
+Validación local: suite backend completa **90 PASS, 1 SKIP** (downgrade global omitido sobre base test previamente poblada); 29 casos nuevos P01 con PostgreSQL real, autorización 401/403/404, transacciones, concurrencia, finalización/desactivación y restricciones. Alembic check PASS en test y desarrollo. Migración `b601coaching01` aplicada a desarrollo tras respaldo privado verificado; igualdad exacta de los 8 usuarios y 10 invitaciones preexistentes. FastAPI health/OpenAPI HTTP 200; 12 rutas de coaching publicadas.
+
+HU08–HU13, HU31 y HU32 mantienen pendiente integración y aceptación Android. No se acredita P01 completo, CI, FCM, rutinas ni aceptación total de rúbrica. Backend listo para P01.B, sin iniciarla automáticamente. Sin commit ni push.
