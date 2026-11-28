@@ -27,3 +27,10 @@ class GetRequests(private val repository: CoachingRepository) { suspend operator
 class GetAthlete(private val repository: CoachingRepository) { suspend operator fun invoke(id: String) = repository.athlete(id) }
 class ResolveRequest(private val repository: CoachingRepository) { suspend operator fun invoke(id: String, accept: Boolean) = if (accept) repository.accept(id) else repository.reject(id) }
 class EndRelationship(private val repository: CoachingRepository) { suspend operator fun invoke(id: String) = repository.end(id) }
+
+class GetTrainers(private val r: CoachingRepository) { suspend operator fun invoke(query: String? = null) = r.trainers(query) }
+class GetTrainer(private val r: CoachingRepository) { suspend operator fun invoke(id: String) = r.trainer(id) }
+class SendRequest(private val r: CoachingRepository) { suspend operator fun invoke(id: String) = r.request(id) }
+class GetSentRequests(private val r: CoachingRepository) { suspend operator fun invoke() = r.sent() }
+class CancelRequest(private val r: CoachingRepository) { suspend operator fun invoke(id: String) = r.cancel(id) }
+class GetCurrentCoaching(private val r: CoachingRepository) { suspend operator fun invoke() = r.current() }

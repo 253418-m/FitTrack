@@ -16,6 +16,7 @@ import com.upchiapas.fittrack.features.coaching.presentation.*
 
 @Serializable data object LoginDestination
 @Serializable data object RegisterDestination
+@Serializable data object AthleteCoachingDestination
 @Serializable data object AthleteHome
 @Serializable data object TrainerHome
 @Serializable data object TrainerIdentityDestination
@@ -57,8 +58,12 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit) {
     var confirm by remember { mutableStateOf(false) }
     NavHost(nav, if (user.role == Role.ATHLETE) AthleteHome else TrainerHome) {
         if (user.role == Role.ATHLETE) composable<AthleteHome> {
-            HomeContent("Hoy", user, "El seguimiento de hábitos estará disponible en una próxima etapa.", { nav.navigate(SettingsDestination) })
+            Column {
+                HomeContent("Hoy", user, "El seguimiento de hábitos estará disponible en una próxima etapa.", { nav.navigate(SettingsDestination) })
+                FitTrackButton("Mi entrenador", { nav.navigate(AthleteCoachingDestination) })
+            }
         }
+        if (user.role == Role.ATHLETE) composable<AthleteCoachingDestination> { AthleteCoachingArea({ nav.popBackStack() }) }
         if (user.role == Role.TRAINER) composable<TrainerHome> {
             TrainerArea(user, { nav.navigate(SettingsDestination) })
         }

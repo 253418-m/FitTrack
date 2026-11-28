@@ -17,4 +17,10 @@ object CoachingModule {
     @Provides fun athlete(r: CoachingRepository) = GetAthlete(r)
     @Provides fun resolve(r: CoachingRepository) = ResolveRequest(r)
     @Provides fun end(r: CoachingRepository) = EndRelationship(r)
+    @Provides fun trainers(r: CoachingRepository) = GetTrainers(r)
+    @Provides fun trainer(r: CoachingRepository) = GetTrainer(r)
+    @Provides fun send(r: CoachingRepository) = SendRequest(r)
+    @Provides fun sent(r: CoachingRepository) = GetSentRequests(r)
+    @Provides fun cancel(r: CoachingRepository) = CancelRequest(r)
+    @Provides fun current(r: CoachingRepository) = GetCurrentCoaching(r)
 }
