@@ -1,4 +1,32 @@
-# Inventario de mockups aprobados v5.0 y FitTrack v5.1 aprobado
+# Inventario de mockups aprobados v5.0 y FitTrack v6.1
+
+## Inventario y especificación objetivo v6.1 · R3.0 · 28-11-2026
+
+Los PNG/PDF/variantes enumerados en el inventario histórico son referencias reales previamente registradas; esta etapa no abre ni audita de nuevo esos recursos y no genera imágenes. Las siguientes son especificaciones para R3.3, **no nuevos mockups existentes ni Compose implementado**. Cobertura visual integral pendiente aun con aprobación funcional manual.
+
+| Referencia real previa | Conservar | Retirar/adaptar/nuevo objetivo |
+|---|---|---|
+| 07 Rutinas y variante 07–10 | Tarjetas jerárquicas oscuras, navegación y acciones rojas | Estado CANCELLED con texto/motivo; historial propio y fecha diaria |
+| 08 Mis atletas | Identidad pública, tarjetas y acceso al detalle | Sustituir contador solicitudes por capacidad total/ocupada/disponible administrada por gimnasio |
+| 09 Detalle rutina | Encabezado, ejercicios ordenados, bloques de datos | Nivel exacto, cancelación explícita y acciones bloqueadas según vínculo/revisión |
+| 10 Formulario y variante sin atletas | Distribución de campos y tarjetas de ejercicios | Selector Material 3 de tres niveles; conservar selección al editar. Sin atletas: identificación y orientación a selección directa, retirar Ver solicitudes |
+| 11 Mi entrenador sin vínculo | Vacío ilustrado/contextual y CTA | Buscar/seleccionar entrenador, sin solicitud pendiente |
+| 12 Buscar entrenador | Búsqueda, tarjetas y vacío sin resultados | Capacidad disponible/total, filtro Con cupos, orden por valoración, sin opiniones explícito |
+| 13 Perfil público | Identidad, jerarquía y acción principal | Agregados reales, lista opiniones; Seleccionar deshabilitado sin cupo, Cambiar con vínculo actual |
+| 14 Estado solicitud | Estructura de confirmación y feedback | Sustituir por asignación confirmada, cupo agotado y resultado del cambio; retirar estados PENDING/ACCEPTED de solicitudes |
+| 15 Entrenador activo | Identidad, fecha y acciones confirmadas | Cambiar entrenador y finalizar propio con consecuencias; historial independiente |
+| 16 Solicitudes recibidas | Estructura lista/tarjetas y encabezado | Sustituir por Opiniones recibidas: rating, comentario opcional, autor público y fecha; vacío Sin opiniones, sin aceptar/rechazar |
+| 17 Detalle atleta | Carga explícita, identidad y rutinas | Capacidad contextual si útil; retirar finalización unilateral del entrenador y solicitudes |
+
+Composiciones pendientes de dibujar/implementar: valoración (selector 1–5 accesible y comentario con contador 500, publicar voluntario y elegibilidad explicada); sin opiniones (sin estrellas/promedio ficticio); sin cupos (perfil legible, acción bloqueada); confirmar cambio (entrenador actual/destino y cancelación de rutinas pendientes); cambio fallido (anterior conservado, Actualizar); resultado ambiguo (sin éxito, reconciliar GET). Opinión propia editable solo si elegible.
+
+Navegación TRAINER objetivo Rutinas/Atletas/Opiniones, Configuración e identificación accesibles; ATHLETE Hoy/Mi entrenador. Notificaciones objetivo de asignación/cambio/rutina sustituyen aceptación/rechazo. Mantener fondo oscuro, rojo y texto blanco de acción, tipografía/espaciado/tarjetas FitTrack; etiquetas además del color, táctiles 48dp, carga/vacío/error separados, contraste y fuentes escalables. Especificaciones no acreditan accesibilidad ni fidelidad global.
+
+Trazabilidad: HU08/HU38/HU42→12/13; HU39/HU40→11/14/15; HU44→16; HU45→10; HU46→09/15/17; HU37/HU41 CLI sin vista móvil. Variante 11–16 previa acredita solo búsqueda sin resultados, no sustituye todas estas composiciones.
+
+## Archivo histórico de implementación y decisiones previas
+
+Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados incompatibles quedan sustituidos por el apartado vigente v6.1 anterior; no constituyen planes simultáneos.
 
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 

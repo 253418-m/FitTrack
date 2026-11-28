@@ -1,5 +1,44 @@
 # Contrato REST de FitTrack
 
+## Contrato objetivo v6.1 · R3.0 · 28-11-2026 · NO IMPLEMENTADO
+
+El contrato v6.0/P02.A posterior se conserva como descripción de código operativo; no acredita estos cambios. No reutilizar E01–E26. JSON snake_case, UUID completos, UTC ISO8601, envoltura de error existente. Roles activos y membresía por invitación consumida; perfiles sin email ni secretos.
+
+| ID | Objetivo /api/v1 | Entrada / autorización | Respuesta |
+|---|---|---|---|
+| E01 | GET /trainers | ATHLETE; query <=100 normalizado, available_only bool=false, sort=name o rating | 200 TrainerProfile[] |
+| E02 | GET /trainers/{trainer_id} | ATHLETE; UUID | 200 TrainerProfile |
+| E03–E08 | Rutas históricas solicitudes | Retiradas del objetivo; tras transición JWT/rol primero, luego 410 FEATURE_RETIRED tanto lectura como escritura | Nunca crear/resolver pendientes; cliente requiere actualización |
+| E09 | GET /coaching/me | ATHLETE | 200 {relationship: RelationshipResponse o null} |
+| E10,E11 | GET /coaching/athletes y /coaching/athletes/{athlete_id} | TRAINER propietario activo | DTO vigente sin datos privados |
+| E12 | POST /coaching/relationships/{id}/end | Objetivo solo ATHLETE participante; sin body; TRAINER 403 | 200 relación terminada |
+| E27 | POST /coaching/relationships | ATHLETE; {trainer_id: UUID}; sin vínculo actual | 201 RelationshipResponse |
+| E28 | POST /coaching/relationships/change | ATHLETE; {trainer_id: UUID, expected_relationship_id: UUID} | 200 RelationshipResponse del nuevo vínculo |
+| E29 | GET /trainers/{trainer_id}/reviews | ATHLETE; limit 1–50 default20, offset>=0 default0 | 200 ReviewPage |
+| E30 | GET /trainers/{trainer_id}/reviews/me | ATHLETE | 200 {review: ReviewResponse o null, eligible: bool} |
+| E31 | PUT /trainers/{trainer_id}/reviews/me | ATHLETE elegible; {rating: entero1–5, comment: string<=500 o null} | 200 ReviewResponse persistida |
+| E32 | GET /trainers/me/reviews | TRAINER; limit/offset iguales E29 | 200 ReviewPage propia |
+| E33 | GET /coaching/capacity | TRAINER | 200 {capacity_total,capacity_occupied,capacity_available} enteros |
+
+Registrar /trainers/me/reviews antes de rutas dinámicas; no interpretar me como UUID. sort=rating: promedio descendente, null al final, desempate name normalizado e id; sort=name mismo desempate por id. available_only filtra disponibles>0. Sin filtro conserva todos los entrenadores activos autorizados; query nombre/username parcial o UUID exacto, normaliza espacios/@.
+
+TrainerProfile extiende PublicMember {id,name,username} con capacity_total, capacity_occupied, capacity_available, rating_average (número nullable), review_count (entero>=0). No extender PublicMember global para romper DTO existentes. RelationshipResponse conserva id,athlete,trainer,started_at,ended_at,ended_by,end_reason; motivos objetivo PARTICIPANT, ACCOUNT_DEACTIVATED, TRAINER_CHANGED, ADMINISTRATIVE.
+
+ReviewResponse {id,author:PublicMember,trainer_id,rating,comment:null|string,created_at,updated_at}; ReviewPage {items:ReviewResponse[],total,limit,offset}. Orden updated_at desc,id estable. Promedio derivado sin redondear el dato persistido (no se almacena promedio); UI puede formatear. Elegibilidad para crear/editar exige relación activa y routine_completions de rutina cuyo vínculo original pertenezca al entrenador evaluado. Campos extra rechazados; autor/promedio/conteo nunca enviados por cliente. Sin borrado público; al perder vínculo opinión permanece legible pero no editable.
+
+Errores: 401 UNAUTHENTICATED; 403 FORBIDDEN/MEMBERSHIP_REQUIRED; 404 TRAINER_NOT_FOUND/RELATIONSHIP_NOT_FOUND sin enumerar recursos privados; 409 TRAINER_CAPACITY_FULL, ACTIVE_RELATIONSHIP_EXISTS, RELATIONSHIP_NOT_ACTIVE, VERSION_CONFLICT (vínculo esperado obsoleto); 403 REVIEW_NOT_ELIGIBLE; 422 VALIDATION_ERROR; 503 SERVICE_UNAVAILABLE. Destino igual al actual devuelve 409 ACTIVE_RELATIONSHIP_EXISTS sin recrear. Reintento de E27 con vínculo existente no duplica; E28 con expected antiguo devuelve VERSION_CONFLICT. Si se pierde respuesta consultar E09/capacidad antes de decidir otro envío; estado coincidente no demuestra causalidad. No reintentar POST automáticamente.
+
+### Extensión objetivo de rutinas
+E13–E17/E26 conservan rutas y propiedad; level admite exclusivamente Principiante/Intermedio/Avanzado en escrituras. RoutineResponse agrega cancelled_at UTC nullable y cancellation_reason nullable (RELATIONSHIP_ENDED), status agrega CANCELLED. Precedencia COMPLETED → CANCELLED → SCHEDULED/PENDING/MISSED por fecha America/Merida. Lista/detalle TRAINER incluyen canceladas históricas propias no eliminadas, ATHLETE solo vínculo activo. Canceladas no editables/eliminables/completables; 409 respectivos existentes. Borrado voluntario sigue deleted_at, no se confunde con cancelación.
+
+Fin/cambio/desactivación cancela hoy/futuro no completadas en misma transacción; pasadas y completadas preservadas; nueva relación no reactiva contenido. Rutina completada sigue ocupando fecha. expected_revision sigue obligatorio en PUT/DELETE; cancelación incrementa revisión. Los límites de ejercicios/duración y E26 idempotente del contrato implementado permanecen.
+
+FCM futuro: ROUTINE_ASSIGNED, COACHING_ASSIGNED, COACHING_CHANGED tras commit; retirar eventos aceptación/rechazo. Validar al menos una entrega real de negocio, sin afirmar Firebase operativo. Contratos ajenos (auth/contacto/hábitos/dispositivos) conservan su estado previo.
+
+## Archivo histórico de implementación y decisiones previas
+
+Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados incompatibles quedan sustituidos por el apartado vigente v6.1 anterior; no constituyen planes simultáneos.
+
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 
 **Estado vigente 03.R.4 (27-11-2026):** alcance v5.1 aprobado expresamente por el usuario mediante D01–D11, registradas en [decisiones](decisions.md). Las menciones anteriores a aprobación pendiente de esas decisiones son históricas y quedan sustituidas por este registro. Funcionalidades futuras: PLANNED; aprobación de alcance no acredita implementación, pruebas ni aprobación docente. Cobertura visual global parcial; verificaciones externas pendientes.

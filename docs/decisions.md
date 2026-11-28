@@ -1,4 +1,38 @@
-# Decisiones y asuntos pendientes · FitTrack v5.1 aprobado
+# Decisiones y asuntos pendientes · FitTrack v6.1
+
+## Fuente normativa R3.0 · FitTrack v6.1 · 28-11-2026
+
+Este apartado prevalece sobre reglas anteriores incompatibles. Aprobación del usuario, no nueva indicación docente. Los registros D01–D11 anteriores conservan sus IDs históricos; se utiliza el prefijo V61. Implementación vigente: v6.0; objetivo v6.1 todavía PLANNED.
+
+| Decisión aprobada | Regla vigente objetivo |
+|---|---|
+| V61-D01 | Atleta autorizado selecciona entrenador; servidor crea vínculo directamente sin aceptación/rechazo. |
+| V61-D02 | Capacidad individual inicial 10 atletas activos por entrenador, configurable; límites globales 100 atletas/10 entrenadores se conservan. |
+| V61-D03 | Solo operador privado mediante CLI consulta/configura cupos; ningún ADMIN móvil ni API administrativa pública. |
+| V61-D04 | Catálogo autorizado con identidad pública, capacidad total/ocupada/disponible y promedio/cantidad reales; búsqueda, disponibilidad y orden por valoración. Sin cupo permite consulta, no selección. |
+| V61-D05 | Opiniones son Must; publicar es voluntario y nunca condiciona rutina o cambio. |
+| V61-D06 | Una opinión editable por atleta/entrenador, rating entero 1–5, comentario opcional hasta 500; vínculo activo y al menos una rutina completada del propietario original para publicar/editar. Persistencia tras finalizar vínculo; promedio null y cantidad 0 sin registros. |
+| V61-D07 | Cambio atómico: validar vínculo esperado y destino; finalizar anterior y crear UUID nuevo o rollback íntegro. |
+| V61-D08 | Preservar usuarios, invitaciones, solicitudes históricas, relaciones, rutinas, ejercicios y cumplimientos; no reactivar relaciones ni alterar Carlos–Luis. Retirar escrituras de solicitudes. |
+| V61-D09 | Navegación TRAINER Rutinas/Atletas/Opiniones; Opiniones sustituye Solicitudes, Mis atletas muestra capacidad del gimnasio. |
+| V61-D10 | Fidelidad visual requiere revisión propia respecto a referencias finales; aprobación funcional no la acredita. |
+
+Requisito adicional aprobado V61-NIVEL: valores exactos Principiante, Intermedio, Avanzado, selector Material 3 conservando valor al editar; dominio/API/SQL coherentes, previa revisión histórica sin conversiones arbitrarias.
+
+### Precisiones técnicas propuestas (no aprobación expresa docente)
+
+- V61-T01: ocupación derivada de trainer_athletes activos; disponibles = capacidad menos ocupados. CLI no reduce por debajo de ocupación. Si ocupación inicial supera 10, detener migración y pedir ajuste explícito; nunca desvincular automáticamente.
+- V61-T02: atleta termina/cambia; entrenador deja de finalizar unilateralmente desde app. Operador CLI finaliza con motivo y auditoría, ended_by null y motivo ADMINISTRATIVE. Desactivación sigue liberando plazas.
+- V61-T03: bajo lock coaching 61001, terminar/cambiar/desactivar cancela rutinas no completadas de hoy/futuro, preservando filas/ejercicios; cancelled_at UTC y cancellation_reason RELATIONSHIP_ENDED. COMPLETED y MISSED históricos intactos. CANCELLED se distingue de borrado e incumplimiento; libera fecha. Propiedad histórica y revocación de acceso del atleta se conservan.
+- V61-T04: orden cupo global 60001/60002 cuando proceda → coaching 61001 → filas. Selección, cambio, CLI de capacidad, desactivación y mutaciones/cumplimiento de rutinas revalidan dentro de la transacción. No contar plazas mediante contadores editables.
+- V61-T05: autor público de opinión = PublicMember (id,name,username), sin email ni hábitos; solo autor edita y solo mientras cumpla elegibilidad. Sin borrado público en este MVP. Paginación por offset/limit propuesta.
+- V61-T06: conservar escrituras ambiguas bloqueadas hasta reconciliación GET; nunca repetir POST a ciegas ni atribuir causalidad a una coincidencia observada.
+
+Ver [requisitos](requirements.md), [contrato objetivo](api-contract.md), [migraciones](data-model.md) y [plan único](development-plan.md).
+
+## Archivo histórico de implementación y decisiones previas
+
+Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados incompatibles quedan sustituidos por el apartado vigente v6.1 anterior; no constituyen planes simultáneos.
 
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 

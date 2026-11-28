@@ -1,4 +1,18 @@
-# Trazabilidad de la rúbrica · FitTrack v5.1 aprobado
+# Trazabilidad de la rúbrica · FitTrack v6.1
+
+## Trazabilidad vigente v6.1 · R3.0 · 28-11-2026
+
+Se conservan íntegros C01–C09 y sus pesos oficiales en la tabla histórica siguiente; no se recalifica ni se declara LOGRADO global. La aprobación del usuario de V61-D01–D10 no equivale a aprobación docente ni implementación. La numeración C01–C09 sigue siendo referencia común de [historias](user-stories.md).
+
+P01 v6.0 integrado PR5, auth PR4; P02 backend/entrenador versionados localmente. Evidencia previa, no repetida: backend 125 PASS/1 SKIP, HTTP TCP adicional 1 PASS, Android 54 unitarias/28 instrumentadas PASS, lint 0 errores/22 advertencias. Las 12 comprobaciones manuales P02.B son confirmación aportada por el usuario. Fidelidad visual integral pendiente; previews limitadas por NoSuchMethodError.
+
+Obligaciones se mantienen: tres procesos completos, auth/roles, Contactame e Intent, API propia HTTPS/PostgreSQL, MVVM/Clean/Hilt, Retrofit/Serialization/OkHttp, Room consultable offline, FCM real, pasos/vibración/biometría, pruebas UseCase/ViewModel con fakes, Version Catalog, contribuciones reales de ambos y README con URL backend pública real. Riesgo biometría pendiente de validación docente. R3.0 solo actualiza trazabilidad, sin acreditar pendientes.
+
+Opiniones pasan a Must; solicitudes se sustituyen sin reciclar HU/RF. [Requisitos](requirements.md) contiene conteos vigentes y [plan](development-plan.md) la única secuencia. Fidelidad, accesibilidad, HTTPS y simplificación segura de invitaciones conservan pendientes; no cambiar pesos por ampliación de alcance.
+
+## Archivo histórico de implementación y decisiones previas
+
+Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados incompatibles quedan sustituidos por el apartado vigente v6.1 anterior; no constituyen planes simultáneos.
 
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 

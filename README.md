@@ -1,4 +1,12 @@
-# FitTrack
+# FitTrack Gym · v6.1
+
+**R3.0 · 28-11-2026:** alcance objetivo aprobado por el usuario. [Decisiones normativas](docs/decisions.md), [plan único](docs/development-plan.md) y [contrato objetivo](docs/api-contract.md). Contrato operativo todavía v6.0: auth PR4, P01 PR5/50bf766, backend P02.A 98cd0d0 y Android entrenador P02.B 53b39f5. Selección directa/capacidad individual, opiniones Must, cambio atómico, cancelación y niveles predefinidos son objetivos pendientes R3.1–R3.3.
+
+P02.B aprobado funcionalmente mediante 12 comprobaciones manuales reportadas por el usuario; fidelidad visual integral pendiente. P02.C, P03, Room, FCM, hardware, Contactame y HTTPS AWS siguen pendientes. Se incorporará URL pública real tras despliegue; no existe una URL HTTPS pública acreditada.
+
+## Archivo histórico
+
+Estados y reglas anteriores incompatibles se conservan como evidencia histórica y quedan sustituidos por este resumen y documentos enlazados.
 
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 

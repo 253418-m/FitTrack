@@ -1,5 +1,27 @@
 # Modelo relacional de FitTrack
 
+## Modelo objetivo v6.1 y migración · R3.0 · 28-11-2026
+
+Diseño PLANNED, ninguna migración creada/aplicada en R3.0; revisión implementada c602routines01. Se comprobó en modelo existente que las tablas se llaman routines, exercises y routine_completions; propietario original deriva de trainer_athletes.
+
+R3.1 incremental posterior a c602routines01:
+- Añadir capacidad individual por entrenador (propuesta trainer_capacities: trainer_id UUID PK/FK users, capacity entero>=0 default10, updated_at UTC). Ocupados por COUNT de vínculos activos, disponibles derivados; roles/autorización en servicio. No bajar bajo ocupación.
+- Mantener trainer_athletes y unicidad parcial por atleta activo; ampliar motivos de finalización con TRAINER_CHANGED/ADMINISTRATIVE. Operador administrativo no se atribuye al atleta: ended_by null, motivo y auditoría CLI privada con identidad real del operador.
+- Mantener trainer_requests íntegra; PENDING pasa a CANCELLED con resolved_at y razón de retiro auditable en migración; resueltas intactas. No crear vínculos desde pendientes. Servicio retirado devuelve 410 y no puede eludir capacidad.
+- routines agrega cancelled_at TIMESTAMPTZ nullable, cancellation_reason nullable; CHECK ambos nulos o ambos presentes con motivo admitido. Propietario, FK compuesta atleta/vínculo y ejercicios intactos. Índice único parcial (athlete_id,scheduled_date) WHERE deleted_at IS NULL AND cancelled_at IS NULL. Cancelación solo hoy/futuro no completado; misma transacción de fin/cambio; revisión aumenta.
+- Auditar niveles históricos antes de CHECK level IN ('Principiante','Intermedio','Avanzado'). Si existen incompatibles, bloquear esa restricción hasta decisión explícita de compatibilidad; no cambiar valores arbitrariamente. API puede rechazar escrituras nuevas inválidas mientras se resuelve historial.
+- Preflight R3.1 adicional: identificar rutinas no eliminadas de hoy o fechas futuras ligadas a relaciones ya terminadas y comprobar si el índice único actual bloquea nuevas asignaciones para esas fechas. Definir reconciliación explícita preservando rutinas y ejercicios (p. ej. cancelación histórica solo con motivo verificable); no inventar cancelled_at retroactivo ni modificar datos durante R3.0. Ocupación >10 también requiere ajuste autorizado previo, sin desvinculación automática.
+
+R3.2 incremental sobre R3.1: trainer_reviews (id UUID PK, athlete_id/trainer_id FK users RESTRICT, rating entero, comment nullable varchar500, created_at/updated_at TIMESTAMPTZ). UNIQUE(athlete_id,trainer_id), CHECK rating 1–5, participantes distintos, longitud comentario<=500; índice trainer_id/updated_at/id para listado. Promedio y conteo por agregación real, no contadores almacenados. Elegibilidad se verifica con routine_completions→routines→trainer_athletes original y vínculo activo; identidad autor viene del JWT.
+
+Estrategia: respaldo privado pg_dump verificable/ACL fuera del repo, verificar current_database, revisión y único head; upgrade/downgrade y restricciones/concurrencia exclusivamente fittrack_test. Solo tras pruebas y respaldo aplicar upgrade a fittrack_dev; nunca downgrade desarrollo. Comparar registros previos/posteriores, incluidos Carlos–Luis, invitaciones, solicitudes, ejercicios y cumplimientos. Resoluciones de PENDING y cancelaciones deben quedar auditadas como transición, no destrucción.
+
+Concurrencia: locks globales de cupo 60001/60002 cuando necesarios → coaching 61001 → filas; mismo orden en CLI capacidad/desactivación, asignación/cambio y rutinas. Bajo lock revalidar miembros, ocupación, vínculo esperado y revisión; carrera con completar/editar/eliminar se serializa. Commit antes de éxito; rollback conserva vínculo anterior. Ver [decisiones técnicas](decisions.md) y [contrato objetivo](api-contract.md).
+
+## Archivo histórico de implementación y decisiones previas
+
+Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados incompatibles quedan sustituidos por el apartado vigente v6.1 anterior; no constituyen planes simultáneos.
+
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 
 **Estado vigente 03.R.4 (27-11-2026):** alcance v5.1 aprobado expresamente por el usuario mediante D01–D11, registradas en [decisiones](decisions.md). Las menciones anteriores a aprobación pendiente de esas decisiones son históricas y quedan sustituidas por este registro. Funcionalidades futuras: PLANNED; aprobación de alcance no acredita implementación, pruebas ni aprobación docente. Cobertura visual global parcial; verificaciones externas pendientes.

@@ -1,4 +1,16 @@
-# Cobertura académica FitTrack · alcance v5.1 aprobado
+# Cobertura académica FitTrack · v6.1
+
+## Cobertura vigente R3.0 · v6.1 · 28-11-2026
+
+Formalización documental, sin implementación adicional ni nuevas pruebas. Auth integrado PR4; P01 v6.0 PR5/50bf766; backend P02.A 98cd0d0, Android entrenador P02.B 53b39f5 versionados localmente. Evidencia previa: backend 125 PASS/0 FAIL/1 SKIP y HTTP TCP adicional 1 PASS; Android 54 unitarias y 28 instrumentadas PASS, lint 0 errores/22 advertencias. Usuario confirma 12 pruebas manuales de rutinas satisfactorias; se conserva como evidencia aportada, no ejecución automatizada de esta etapa.
+
+Objetivo v6.1 aprobado: [decisiones](decisions.md), [requisitos](requirements.md), [historias](user-stories.md), [procesos](business-processes.md). Cupos individuales, selección/cambio, opiniones Must, cancelación y niveles siguen PLANNED R3.1–R3.3; contrato v6.0 aún operativo. P02.C y P03, Room, hardware, Contactame/Intent, FCM real, AWS/HTTPS y URL pública siguen pendientes según [plan único](development-plan.md).
+
+Trazabilidad documental consolidada: 64 RF vigentes/10 RNF/43 HU; historias sustituidas no cuentan. No implica tres procesos completos ni LOGRADO global. Fidelidad visual, accesibilidad integral y limitación biométrica docente permanecen abiertas. No se inspeccionan PDFs docentes ni se atribuyen nuevas instrucciones al docente en R3.0.
+
+## Archivo histórico de implementación y decisiones previas
+
+Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados incompatibles quedan sustituidos por el apartado vigente v6.1 anterior; no constituyen planes simultáneos.
 
 **Estado vigente 03.R.4 (27-11-2026):** alcance v5.1 aprobado expresamente por el usuario mediante D01–D11, registradas en [decisiones](decisions.md). Las menciones anteriores a aprobación pendiente de esas decisiones son históricas y quedan sustituidas por este registro. Funcionalidades futuras: PLANNED; aprobación de alcance no acredita implementación, pruebas ni aprobación docente. Cobertura visual global parcial; verificaciones externas pendientes.
 

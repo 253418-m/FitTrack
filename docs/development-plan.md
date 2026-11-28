@@ -1,4 +1,37 @@
-# Plan incremental FitTrack · alcance v5.1 aprobado
+# Plan incremental FitTrack · v6.1
+
+## Plan único vigente v6.1 · R3.0 · 28-11-2026
+
+Este plan sustituye todas las secuencias/tablas anteriores incompatibles, conservadas como historial. Fecha límite **02-12-2026**. Mantener feat/daily-routines hasta integrar compatiblemente P01 v6.1/P02; no iniciar etapas por este documento.
+
+Base acreditada: auth PR4, P01 v6.0 PR5 merge 50bf766; P02.A 98cd0d0 y P02.B 53b39f5 versionados localmente. Backend 125 PASS/0 FAIL/1 SKIP, HTTP TCP adicional 1 PASS; Android 54 unitarias/28 instrumentadas PASS, lint 0 errores/22 advertencias. Usuario reportó 12 comprobaciones manuales satisfactorias P02.B; fidelidad integral pendiente. Ninguna prueba nueva en R3.0.
+
+| Orden | Entrega / dependencia | Responsable planificado (no autoría anticipada) |
+|---|---|---|
+| R3.0 | Formalización documental v6.1, revisión y versionado posterior | 253699-bot |
+| R3.1 | Backend capacidad/CLI, selección/cambio, cancelación y niveles; migración segura y pruebas PostgreSQL | 253699-bot |
+| R3.2 | Backend opiniones Must y agregados reales sobre R3.1 | 253699-bot |
+| R3.3 | Android v6.1, Opiniones, selección/cambio, selector nivel y alineación visual | 253418-m |
+| P02.C | Rutinas del atleta sobre contrato estable | 253418-m |
+| P02.D | Validación conjunta e integración compatible P01/P02 | Ambos |
+| P03.A | Backend hábitos/observaciones idempotentes, cuatro hábitos privados | 253699-bot |
+| P03.B | Android hábitos/Hoy, rutina independiente | 253418-m |
+| Room | Caché rutinas privada, offline JWT vigente, limpieza y revalidación | 253418-m |
+| Hardware | Pasos automáticos, vibración, biometría; validación docente de limitación biométrica | 253418-m |
+| Contactame | API persistente e Intent real, manejo sin app | 253699-bot y 253418-m |
+| FCM | Instalación segura y al menos un evento real de negocio tras commit | Ambos |
+| AWS/HTTPS | API/PostgreSQL, URL pública real en README, prueba TLS | 253699-bot |
+| Aceptación final | Tres procesos, seguridad, accesibilidad, visual, evidencias y contribuciones reales | Ambos |
+
+Preparación AWS/Firebase puede avanzar en paralelo por el otro integrante cuando proceda y exista autorización; no acredita despliegue ni integración. Priorizar Must; posponer calculadora, rachas, Deshacer, recordatorios y preferencias avanzadas si comprometen fecha.
+
+Refinamiento de invitaciones: 12 caracteres alfanuméricos en tres bloques (ejemplo ficticio K7MP-9X4R-T8NW), después del MVP y antes de aceptación final sujeto a tiempo; exige aleatoriedad criptográfica, alfabeto inequívoco, normalización, compatibilidad, hash seguro, rate limiting, vigencia/consumo y pruebas. No implementado.
+
+Nivel predefinido: R3.0 formalizado; R3.1 dominio/API/persistencia con auditoría de valores existentes; R3.3 selector Material 3 conserva valor al editar. No corregir datos históricos sin decisión explícita. Detalles normativos en [decisiones](decisions.md), [modelo](data-model.md) y [contrato](api-contract.md).
+
+## Archivo histórico de implementación y decisiones previas
+
+Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados incompatibles quedan sustituidos por el apartado vigente v6.1 anterior; no constituyen planes simultáneos.
 
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 

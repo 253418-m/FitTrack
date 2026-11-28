@@ -1,4 +1,10 @@
-# Notificaciones planificadas
+# Notificaciones planificadas · v6.1
+
+**R3.0 · 28-11-2026:** objetivo FCM todavía pendiente. Eventos de negocio vigentes objetivo ROUTINE_ASSIGNED, COACHING_ASSIGNED y COACHING_CHANGED, originados tras commit; aceptación/rechazo de solicitudes queda SUPERSEDED por RF-73. Priorizar una entrega FCM real verificada con dispositivo, diferenciando persistencia, aceptación por transporte y recepción. WorkManager no sustituye FCM. Seguridad de instalación y logout se conserva. Ver [contrato](api-contract.md) y [plan único](development-plan.md).
+
+## Archivo histórico
+
+Eventos de solicitudes, etapas y prioridades siguientes incompatibles se conservan solo como historial.
 
 **Estado vigente 03.R.4 (27-11-2026):** alcance v5.1 aprobado expresamente por el usuario mediante D01–D11, registradas en [decisiones](decisions.md). Las menciones anteriores a aprobación pendiente de esas decisiones son históricas y quedan sustituidas por este registro. Funcionalidades futuras: PLANNED; aprobación de alcance no acredita implementación, pruebas ni aprobación docente. Cobertura visual global parcial; verificaciones externas pendientes.
 

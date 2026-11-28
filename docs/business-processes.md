@@ -1,4 +1,32 @@
-# Procesos de negocio · FitTrack v5.1 aprobado
+# Procesos de negocio · FitTrack v6.1
+
+## Procesos y matriz vigente v6.1 · R3.0 · 28-11-2026
+
+Los flujos anteriores incompatibles son históricos. Normas en [decisiones](decisions.md); trazabilidad en [historias](user-stories.md).
+
+| Operación | ATHLETE | TRAINER | Operador CLI |
+|---|---|---|---|
+| Catálogo/opiniones públicas autorizadas | Consulta | Sus opiniones recibidas | Capacidad privada |
+| Seleccionar/cambiar/finalizar vínculo | Propio, confirmación | Consulta atletas; sin finalización unilateral objetivo | Finalización motivada/auditada |
+| Capacidad individual | Consulta pública | Solo consulta propia | Configura >= ocupación |
+| Opinión | Publica/edita propia si elegible | Solo lectura recibida | Sin edición pública |
+| Rutina | Lee/completa propia del vínculo activo hoy | CRUD propio permitido e historial | Sin suplantar cumplimiento |
+| Hábitos | Solo propios | Sin acceso | Sin exposición en app |
+
+### P01 · Selección y asignación de entrenador
+Actores atleta, entrenador y operador privado. Precondición membresías activas/autorizadas. Atleta consulta catálogo, filtros y opiniones, confirma selección; API toma lock 61001, revalida disponibilidad y crea vínculo UUID nuevo tras commit. Sin cupo por concurrencia: 409 sin vínculo parcial. Cambio exige vínculo actual esperado; valida destino antes de terminar anterior, cancela rutinas elegibles y crea nuevo en una transacción; cualquier fallo conserva vínculo/rutinas anteriores. Destino igual al actual: conflicto sin recrear. Atleta termina propio; CLI puede finalizar con motivo según propuesta V61-T02. Entrenador consulta capacidad/atletas/opiniones. Opinión voluntaria requiere vínculo activo y cumplimiento; persiste al terminar. Ante conexión perdida se consulta E09 antes de otro intento; no simular éxito ni repetir escritura. Solicitudes solo historial retirado. HU08/HU12/HU13/HU31/HU32/HU37–HU44.
+
+### P02 · Gestión de rutinas diarias
+Entrenador propietario elige atleta vinculado, fecha hoy/futura America/Merida, nivel predefinido y ejercicios consecutivos desde cero; API confirma una asignación por atleta/fecha. Consulta propia histórica, filtros, edición y borrado lógico con revisión esperada, vínculo exacto activo y sin cumplimiento. Atleta solo lee vínculo activo y confirma hoy de forma idempotente (E26); entrenador no completa. Revisión obsoleta/fecha ocupada: 409 sin sobrescribir. Fin/cambio cancela hoy/futuro pendiente, libera fecha mediante índice parcial y conserva ejercicios; completadas/pasadas intactas. Nuevo entrenador no lee historial ajeno y nuevo vínculo no reactiva rutinas antiguas. Fallo ambiguo exige GET y conservación del borrador. HU14–HU17/HU30/HU35/HU36/HU45/HU46.
+
+### P03 · Seguimiento diario
+Atleta abre Hoy: rutina y cuatro hábitos con meta 3/4; confirma rutina independientemente. Agua/sueño/estiramiento se registran/corrigen remotamente con control concurrente; pasos solo observaciones del sensor, permisos y baseline cuenta/dispositivo/día/reinicio. Sin sensor no puede completar manualmente. Offline se conserva observación local diferenciada del dato remoto; Room de rutinas respeta sesión y revalidación. Conflictos no sobrescriben sin decisión; logout limpia datos privados y seguimiento. Entrenador ve cumplimiento de sus asignaciones, nunca hábitos personales. HU18–HU22/HU25/HU26/HU35.
+
+Resultado objetivo: tres procesos completos; P01 v6.0 integrado, P02 backend/entrenador aprobados localmente y P03 pendiente no equivalen a aprobación v6.1.
+
+## Archivo histórico de implementación y decisiones previas
+
+Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados incompatibles quedan sustituidos por el apartado vigente v6.1 anterior; no constituyen planes simultáneos.
 
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 
