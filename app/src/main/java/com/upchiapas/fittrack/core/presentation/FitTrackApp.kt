@@ -12,11 +12,13 @@ import com.upchiapas.fittrack.core.designsystem.components.*
 import com.upchiapas.fittrack.features.auth.domain.*
 import com.upchiapas.fittrack.features.auth.presentation.*
 import kotlinx.serialization.Serializable
+import com.upchiapas.fittrack.features.coaching.presentation.*
 
 @Serializable data object LoginDestination
 @Serializable data object RegisterDestination
 @Serializable data object AthleteHome
 @Serializable data object TrainerHome
+@Serializable data object TrainerIdentityDestination
 @Serializable data object SettingsDestination
 
 @Composable
@@ -58,14 +60,16 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit) {
             HomeContent("Hoy", user, "El seguimiento de hábitos estará disponible en una próxima etapa.", { nav.navigate(SettingsDestination) })
         }
         if (user.role == Role.TRAINER) composable<TrainerHome> {
-            HomeContent("Mis rutinas", user, "La gestión de rutinas estará disponible en una próxima etapa.", { nav.navigate(SettingsDestination) })
+            TrainerArea(user, { nav.navigate(SettingsDestination) })
         }
+        if (user.role == Role.TRAINER) composable<TrainerIdentityDestination> { TrainerIdentity(user) { nav.popBackStack() } }
         composable<SettingsDestination> {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text("Configuración", style = MaterialTheme.typography.headlineMedium)
                 Text(user.name)
                 Text("@${user.username}")
                 Text("Rol de la cuenta: ${if (user.role == Role.ATHLETE) "Atleta" else "Entrenador"}")
+                if (user.role == Role.TRAINER) FitTrackButton("Mi identificación", { nav.navigate(TrainerIdentityDestination) })
                 FitTrackButton("Volver", { nav.popBackStack() })
                 FitTrackButton("Cerrar sesión", { confirm = true })
             }
