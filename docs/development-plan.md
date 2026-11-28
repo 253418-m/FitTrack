@@ -1,5 +1,13 @@
 # Plan incremental FitTrack · v6.1
 
+## Cierre técnico R3.1.1 · 28-11-2026
+
+Corregidos CHECK de cancelación, lecturas coherentes de capacidad/perfil y confirmación CLI tras commit. Head Alembic d603direct02; R3.1 acumulado listo para revisión/versionado sujeto a autoría confirmada. Suite consolidada 138 PASS/0 FAIL/1 SKIP; no Gradle. R3.2 opiniones, R3.3 Android y fidelidad visual permanecen pendientes.
+
+## Avance R3.1 · 28-11-2026
+
+Backend implementado localmente: cupos/CLI, asignación directa, cambio, finalización, cancelación y niveles. Migración d603direct01 aplicada tras respaldo y pruebas; revisión/versionado pendientes. No integrar en develop mientras Android use solicitudes v6.0. R3.2 opiniones, R3.3 Android/alineación visual y P02.C conservan secuencia; no iniciados automáticamente.
+
 ## Plan único vigente v6.1 · R3.0 · 28-11-2026
 
 Este plan sustituye todas las secuencias/tablas anteriores incompatibles, conservadas como historial. Fecha límite **02-12-2026**. Mantener feat/daily-routines hasta integrar compatiblemente P01 v6.1/P02; no iniciar etapas por este documento.

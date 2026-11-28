@@ -1,5 +1,17 @@
 # Modelo relacional de FitTrack
 
+## Corrección R3.1.1 · d603direct02 · 28-11-2026
+
+Nueva revisión incremental sin modificar d603direct01: ck_routine_cancellation exige ambos campos nulos o fecha y motivo no nulo RELATIONSHIP_ENDED; evita UNKNOWN aceptado por PostgreSQL. Metadata consistente. Auditoría previa: cero incompatibles en ambas bases. Upgrade y downgrade focalizado solo entre d603direct01/d603direct02 probados en fittrack_test; historial anterior permanece bloqueado. Desarrollo actualizado tras respaldo custom privado verificado con pg_restore, SHA-256 y ACL; comparación íntegra de filas confirma preservación. cancelled_at se normaliza UTC; deleted_at sigue independiente.
+
+## Implementación R3.1 · d603direct01 · 28-11-2026
+
+Aplicada en fittrack_test y fittrack_dev; nuevo head único d603direct01. trainer_capacities y coaching_audit persistidos; retirement_reason audita retiro de PENDING. Nuevos campos de cancelación/índice parcial y CHECK de niveles. Nuevos TRAINER reciben capacidad 10 dentro del registro autorizado sin cambiar auth externo. Downgrade explícitamente bloqueado por pérdida de información; upgrade y check aprobados en esquema aislado, sin downgrade desarrollo.
+
+Preflight desarrollo: 8 usuarios, 10 invitaciones, 3 solicitudes resueltas (ninguna pendiente), 1 vínculo activo, 1 rutina Principiante, 2 ejercicios, 0 cumplimientos, 2 entrenadores activos autorizados. Ocupación máxima 1; cero rutinas actuales/futuras de vínculos terminados. No requirió reconciliación histórica. Respaldo custom privado fuera del repositorio, lectura completa pg_restore, SHA-256 y ACL restringida verificados. Comparación de todos los campos anteriores por fila confirmó preservación, no solo conteos; Carlos–Luis intactos.
+
+El modelo objetivo siguiente es ahora operativo para R3.1; trainer_reviews permanece pendiente R3.2.
+
 ## Modelo objetivo v6.1 y migración · R3.0 · 28-11-2026
 
 Diseño PLANNED, ninguna migración creada/aplicada en R3.0; revisión implementada c602routines01. Se comprobó en modelo existente que las tablas se llaman routines, exercises y routine_completions; propietario original deriva de trainer_athletes.

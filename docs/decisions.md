@@ -1,8 +1,14 @@
 # Decisiones y asuntos pendientes · FitTrack v6.1
 
+## Aplicación técnica R3.1 · 28-11-2026
+
+V61-T01–T04/T06 aplicadas como criterios técnicos autorizados para esta etapa. Serialización global coaching 61001, con locks de cupo antes cuando procedan; servicios internos no hacen commit. Cambio valida destino antes de finalizar y rollback conserva anterior. Operador CLI se identifica por cuenta del sistema operativo (getpass.getuser), auditoría persistente motivo/fecha/relación; acceso al servidor debe seguir restringido.
+
+Downgrade d603direct01 bloqueado explícitamente para evitar pérdida de capacidad/auditoría/cancelación. No hay reconciliación histórica necesaria en desarrollo según preflight. V61-T05 y opiniones quedan pendientes R3.2; no nuevas instrucciones docentes.
+
 ## Fuente normativa R3.0 · FitTrack v6.1 · 28-11-2026
 
-Este apartado prevalece sobre reglas anteriores incompatibles. Aprobación del usuario, no nueva indicación docente. Los registros D01–D11 anteriores conservan sus IDs históricos; se utiliza el prefijo V61. Implementación vigente: v6.0; objetivo v6.1 todavía PLANNED.
+Este apartado prevalece sobre reglas anteriores incompatibles. Aprobación del usuario, no nueva indicación docente. Los registros D01–D11 anteriores conservan sus IDs históricos; se utiliza el prefijo V61. Estado actualizado: R3.1 implementa localmente capacidad, selección/cambio, finalización, cancelación y niveles; opiniones R3.2 y Android v6.1 R3.3 siguen pendientes. El registro de aprobación R3.0 conserva su fecha y no acredita por sí mismo implementación.
 
 | Decisión aprobada | Regla vigente objetivo |
 |---|---|

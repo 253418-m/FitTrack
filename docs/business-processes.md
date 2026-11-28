@@ -1,5 +1,9 @@
 # Procesos de negocio · FitTrack v6.1
 
+## Estado operativo R3.1 · 28-11-2026
+
+P01 backend usa selección directa y cambio atómico con capacidad individual, finalización ATHLETE/CLI y retiro de solicitudes. P02 cancela hoy/futuro sin cumplimiento al terminar/cambiar/desactivar vínculo, conserva pasado/completadas e impide escribir canceladas. Las reglas descritas abajo pasan a operativas en backend salvo opiniones (R3.2), Android v6.1 y futuras integraciones. Incompatibilidad temporal del APK v6.0 registrada; P01/P02 v6.1 no se acreditan completos.
+
 ## Procesos y matriz vigente v6.1 · R3.0 · 28-11-2026
 
 Los flujos anteriores incompatibles son históricos. Normas en [decisiones](decisions.md); trazabilidad en [historias](user-stories.md).

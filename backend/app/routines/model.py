@@ -11,8 +11,10 @@ class Routine(Base):
         ForeignKeyConstraint(["trainer_athlete_id", "athlete_id"], ["trainer_athletes.id", "trainer_athletes.athlete_id"], name="fk_routine_relationship_athlete", ondelete="RESTRICT"),
         CheckConstraint("duration_min BETWEEN 1 AND 1440", name="ck_routine_duration"),
         CheckConstraint("revision > 0", name="ck_routine_revision"),
+        CheckConstraint("level IN ('Principiante','Intermedio','Avanzado')", name="ck_routine_level"),
+        CheckConstraint("(cancelled_at IS NULL AND cancellation_reason IS NULL) OR (cancelled_at IS NOT NULL AND cancellation_reason IS NOT NULL AND cancellation_reason = 'RELATIONSHIP_ENDED')", name="ck_routine_cancellation"),
         CheckConstraint("length(trim(name)) > 0 AND length(trim(muscle_group)) > 0 AND length(trim(level)) > 0", name="ck_routine_text"),
-        Index("uq_routine_athlete_date", "athlete_id", "scheduled_date", unique=True, postgresql_where=text("deleted_at IS NULL")),
+        Index("uq_routine_athlete_date", "athlete_id", "scheduled_date", unique=True, postgresql_where=text("deleted_at IS NULL AND cancelled_at IS NULL")),
         Index("ix_routine_relationship_date", "trainer_athlete_id", "scheduled_date"),
     )
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
@@ -27,6 +29,8 @@ class Routine(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancellation_reason: Mapped[str | None] = mapped_column(String(30))
     exercises: Mapped[list["Exercise"]] = relationship(cascade="all, delete-orphan", order_by="Exercise.position", lazy="selectin")
     completion: Mapped["RoutineCompletion | None"] = relationship(uselist=False, lazy="selectin")
 

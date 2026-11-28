@@ -19,6 +19,8 @@ def gym_today(now=None):
 def status(item, today):
     if item.completion is not None:
         return "COMPLETED"
+    if item.cancelled_at is not None:
+        return "CANCELLED"
     return "SCHEDULED" if item.scheduled_date > today else "MISSED" if item.scheduled_date < today else "PENDING"
 
 def visible(db, user):
@@ -33,6 +35,7 @@ def response(db, item, link, trainer, athlete=None, today=None):
         trainer=PublicMember.model_validate(trainer), scheduled_date=item.scheduled_date, name=item.name,
         muscle_group=item.muscle_group, level=item.level, duration_minutes=item.duration_min,
         status=status(item, today or gym_today()), completed_at=item.completion.completed_at if item.completion else None,
+        cancelled_at=item.cancelled_at, cancellation_reason=item.cancellation_reason,
         created_at=item.created_at, updated_at=item.updated_at, revision=item.revision,
         exercises=[ExerciseResponse.model_validate(e) for e in item.exercises])
 
@@ -104,7 +107,7 @@ def mutate(db, user_id, routine_id, revision, data=None):
     code = "ROUTINE_NOT_EDITABLE" if data is not None else "ROUTINE_NOT_DELETABLE"
     if item.revision != revision:
         conflict("VERSION_CONFLICT")
-    if link.ended_at or item.completion or item.scheduled_date < gym_today():
+    if item.cancelled_at or link.ended_at or item.completion or item.scheduled_date < gym_today():
         conflict(code)
     authorized(db, link.athlete_id)
     if data is not None and data.scheduled_date < gym_today():
@@ -126,7 +129,7 @@ def complete(db, user_id, routine_id):
     if user.role != "ATHLETE":
         raise ApiError(403,"FORBIDDEN","Acceso no permitido.")
     authorized(db, link.trainer_id)
-    if item.scheduled_date != gym_today():
+    if item.cancelled_at or item.scheduled_date != gym_today():
         conflict("ROUTINE_NOT_COMPLETABLE")
     if item.completion is None:
         now = db.scalar(select(func.clock_timestamp()))

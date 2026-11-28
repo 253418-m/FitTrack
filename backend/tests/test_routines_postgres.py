@@ -116,7 +116,8 @@ def test_history_new_link_not_reactivated(assigned):
     assert call(g,"put","/routines/"+r["id"],"t",json=update_body(r)).status_code==409
     assert link(g)["id"]!=rel["id"]
     assert call(g,"get","/routines").json()==[]
-    assert call(g,"post","/routines","t",json=body(g,1)).json()["error"]["code"]=="ROUTINE_DATE_CONFLICT"
+    assert call(g,"get","/routines/"+r["id"],"t").json()["status"]=="CANCELLED"
+    assert call(g,"post","/routines","t",json=body(g,1)).status_code==201
 
 @pytest.mark.parametrize("key",["a","t"])
 def test_deactivation(assigned,key):
@@ -198,9 +199,11 @@ def test_migration_roundtrip_schema(database):
             cfg=Config("alembic.ini");cfg.attributes["connection"]=c
             command.upgrade(cfg,"b601coaching01")
             command.upgrade(cfg,"head")
-            assert c.scalar(text("select version_num from alembic_version"))=="c602routines01"
+            assert c.scalar(text("select version_num from alembic_version"))=="d603direct02"
             command.check(cfg)
-            command.downgrade(cfg,"b601coaching01")
+            with pytest.raises(RuntimeError,match="Downgrade bloqueado"):
+                command.downgrade(cfg,"b601coaching01")
+            # Corrective d603direct02 may have been safely relaxed before the historical boundary blocks.
             command.upgrade(cfg,"head")
             command.check(cfg)
         finally:tx.rollback()

@@ -1,8 +1,12 @@
 # Historias de usuario · FitTrack v6.1
 
+## Avance backend R3.1 · 28-11-2026
+
+HU37–HU41, HU45–HU46 tienen componente backend implementado; aceptación Android v6.1 pendiente. HU38 solo capacidad: opiniones y valoración real pendientes R3.2. HU42–HU44 siguen PLANNED. No declarar estas historias completas por pruebas backend; evidencias en [cobertura](course-coverage.md).
+
 ## Historias vigentes v6.1 · R3.0 · 28-11-2026
 
-HU09, HU10 y HU11: **SUPERSEDED** por HU39/HU40/HU42–HU44; no renumerar ni contar como vigentes. HU12 conserva finalización propia ATHLETE, retira unilateral TRAINER según V61-T02. HU08 incluye disponibilidad/opiniones; HU31 distingue relación actual e historial; HU14/16 usan nivel predefinido y cancelación. Trazabilidad de vistas existentes: HU14 crear → 08 Mis atletas, 10 Formulario de rutina; HU15 editar/eliminar → 09 Detalle de rutina entrenador, 10 Formulario; HU16 gestionar rutinas → 07 Mis rutinas entrenador, 08 Mis atletas; HU17 consultar rutina atleta/offline → 03 Hoy, 05 Mis rutinas atleta, 06 Detalle de rutina atleta (variantes offline 05.A–D y 06.A); HU30 historial entrenador → 07 Mis rutinas entrenador, 09 Detalle rutina entrenador; HU35 cumplimiento → 03 Hoy, 05 Mis rutinas atleta, 06 Detalle rutina atleta; HU36 historial → 07 Mis rutinas entrenador, 08 Mis atletas, 09 Detalle rutina entrenador, 17 Detalle del atleta cuando corresponda. Son referencias existentes; adaptaciones v6.1 están pendientes y no crean nuevos mockups. HU01–HU08, HU12–HU36 conservan criterios compatibles con cuatro hábitos/meta3/4, invitaciones, pasos automáticos y contrato actual; los textos históricos incompatibles no son criterios vigentes.
+HU09, HU10 y HU11: **SUPERSEDED** por HU39/HU40/HU42–HU44; no renumerar ni contar como vigentes. HU12 conserva finalización propia ATHLETE, retira unilateral TRAINER según V61-T02. HU08 incluye disponibilidad/opiniones; HU31 distingue relación actual e historial; HU14/16 usan nivel predefinido y cancelación. Trazabilidad de vistas existentes: HU14 crear → 08 y 10; HU15 consultar rutina atleta → 05 y 06; HU16 editar/eliminar → 09 y 10; HU17 offline → 05.A–D y 06.A; HU30 rutinas propias entrenador → 07 y 09; HU35 cumplimiento → 03,05,06; HU36 historial entrenador → 07,09,17 cuando corresponda. Las adaptaciones v6.1 permanecen pendientes y no crean nuevos mockups. HU01–HU08, HU12–HU36 conservan criterios compatibles con cuatro hábitos/meta3/4, invitaciones, pasos automáticos y contrato actual; los textos históricos incompatibles no son criterios vigentes.
 
 Cada nueva historia tiene estado PLANNED, actor autenticado/autorizado salvo CLI privada, y exige error/reintento sin éxito ficticio; 401 sesión, 403 permiso, 409 conflicto se prueban independientemente.
 
@@ -21,7 +25,7 @@ Cada nueva historia tiene estado PLANNED, actor autenticado/autorizado salvo CLI
 
 Inventario: **46 IDs, 3 sustituidos, 43 HU vigentes: 37 Must, 5 Should (HU24–HU27,HU29), 1 Could (HU28)**. HU23 conserva FCM Must con RF-73. Los criterios C01–C09 oficiales y pesos permanecen en [rúbrica](rubric-compliance.md); referencias visuales son trazabilidad, no imágenes nuevas.
 
-Trazabilidad vigente heredada: HU01–05→RF01–05/E auth y users; HU06–07→RF47–48/contacto; HU08→RF19–20,64/E01–02/mockups12–13; HU12–13→RF27,29,67/E09–12/mockups15,17; HU14–17,30,35–36→RF10–18,49–52,60–61/E13–17,E26/mockups01,04,07,09,10,17; HU18–22,25–26→RF08–09,40–45,53–55,62/P03/hábitos y hardware; HU23→RF31,35,38–39,46,73/dispositivos y eventos; HU24→RF06–07/calculadora; HU27→RF16/E18 futuro; HU28,32→RF30/identificación; HU29→RF37/preferencias; HU31→RF26/E09/mockup15; HU33–34→RF57–59/auth y CLI. IDs endpoint previos permanecen reservados; nuevos de esta revisión son E27–E33.
+Trazabilidad vigente heredada: HU01–05→RF01–05/E auth y users; HU06–07→RF47–48/contacto; HU08→RF19–20,64/E01–02/mockups12–13; HU12–13→RF27,29,67/E09–12/mockups15,17; HU14–17,30,35–36→RF10–18,49–52,60–61/E13–17,E26; vistas por historia: HU14→08/10, HU15→05/06, HU16→09/10, HU17→05.A–D/06.A, HU30→07/09, HU35→03/05/06, HU36→07/09/17 cuando corresponda; HU18–22,25–26→RF08–09,40–45,53–55,62/P03/hábitos y hardware; HU23→RF31,35,38–39,46,73/dispositivos y eventos; HU24→RF06–07/calculadora; HU27→RF16/E18 futuro; HU28,32→RF30/identificación; HU29→RF37/preferencias; HU31→RF26/E09/mockup15; HU33–34→RF57–59/auth y CLI. IDs endpoint previos permanecen reservados; nuevos de esta revisión son E27–E33.
 
 ## Archivo histórico de implementación y decisiones previas
 

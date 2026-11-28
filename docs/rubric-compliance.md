@@ -1,5 +1,13 @@
 # Trazabilidad de la rúbrica · FitTrack v6.1
 
+## R3.1.1 · Correcciones verificadas · 28-11-2026
+
+138 PASS/0 FAIL/1 SKIP backend consolidado, incluidas 13 regresiones nuevas; detalle en [cobertura](course-coverage.md). Restricción SQL, lectura coherente y salida CLI tras commit verificadas. No acredita opiniones, Android v6.1, fidelidad visual ni rúbrica global; C01–C09 y pesos intactos.
+
+## R3.1 · Evidencia backend parcial · 28-11-2026
+
+Capacidad/selección/cambio, cancelación y nivel implementados y probados en backend; fuente de conteos y distinción TCP/fakes en [cobertura](course-coverage.md). No se repiten pruebas Android ni se añaden evidencias docentes. C01–C09/pesos intactos, sin LOGRADO global. Opiniones, Android v6.1, fidelidad, accesibilidad, Room/FCM/hardware/HTTPS mantienen pendientes.
+
 ## Trazabilidad vigente v6.1 · R3.0 · 28-11-2026
 
 Se conservan íntegros C01–C09 y sus pesos oficiales en la tabla histórica siguiente; no se recalifica ni se declara LOGRADO global. La aprobación del usuario de V61-D01–D10 no equivale a aprobación docente ni implementación. La numeración C01–C09 sigue siendo referencia común de [historias](user-stories.md).

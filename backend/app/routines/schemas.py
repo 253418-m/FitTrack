@@ -16,7 +16,7 @@ class RoutineFields(BaseModel):
     scheduled_date: date
     name: str = Field(min_length=1, max_length=100)
     muscle_group: str = Field(min_length=1, max_length=100)
-    level: str = Field(min_length=1, max_length=50)
+    level: Literal["Principiante", "Intermedio", "Avanzado"]
     duration_minutes: StrictInt = Field(ge=1, le=1440)
     exercises: list[ExerciseInput] = Field(min_length=1, max_length=100)
 
@@ -55,14 +55,16 @@ class RoutineResponse(BaseModel):
     muscle_group: str
     level: str
     duration_minutes: int
-    status: Literal["COMPLETED", "SCHEDULED", "PENDING", "MISSED"]
+    status: Literal["COMPLETED", "CANCELLED", "SCHEDULED", "PENDING", "MISSED"]
+    cancelled_at: datetime | None
+    cancellation_reason: str | None
     completed_at: datetime | None
     created_at: datetime
     updated_at: datetime
     revision: int
     exercises: list[ExerciseResponse]
 
-    @field_validator("created_at", "updated_at", "completed_at")
+    @field_validator("created_at", "updated_at", "completed_at", "cancelled_at")
     @classmethod
     def utc_instants(cls, value):
         return value.astimezone(timezone.utc) if value is not None else None

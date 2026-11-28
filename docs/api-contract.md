@@ -1,8 +1,18 @@
 # Contrato REST de FitTrack
 
-## Contrato objetivo v6.1 · R3.0 · 28-11-2026 · NO IMPLEMENTADO
+## Correcciones R3.1.1 · 28-11-2026
 
-El contrato v6.0/P02.A posterior se conserva como descripción de código operativo; no acredita estos cambios. No reutilizar E01–E26. JSON snake_case, UUID completos, UTC ISO8601, envoltura de error existente. Roles activos y membresía por invitación consumida; perfiles sin email ni secretos.
+E01/E02/E33 conservan DTO y rutas. Capacidad/ocupación/disponibles se obtienen en una sola sentencia con JOIN/agregación y una instantánea coherente, sin max artificial ni N+1. Perfil por ID devuelve 404 TRAINER_NOT_FOUND si no está disponible, sin next()/StopIteration. rating_average null/review_count 0 siguen transitorios R3.2. cancelled_at serializa UTC como los demás instantes; sin cambio de reglas de negocio.
+
+## Operativo R3.1 · 28-11-2026
+
+Implementados E01/E02 TrainerProfile, E09–E11 vigentes, E12 solo ATHLETE, E27 selección 201, E28 cambio 200 y E33 capacidad propia TRAINER. E03–E08 devuelven 410 FEATURE_RETIRED después de JWT/rol/membresía. La especificación objetivo siguiente rige estos endpoints ya operativos; E29–E32 siguen PLANNED R3.2. rating_average=null y review_count=0 son transición sin opiniones implementadas; sort=rating empata por nombre/ID hasta agregados reales R3.2.
+
+RoutineResponse incorpora cancelled_at/cancellation_reason; CANCELLED tras COMPLETED y antes de estados por fecha. E15/E16 level exacto Principiante/Intermedio/Avanzado. Revisión/propiedad y límites anteriores se conservan. Cambio responde solo tras commit, usa expected_relationship_id, no reintenta escrituras. APK v6.0 temporalmente incompatible con rutas retiradas hasta R3.3.
+
+## Contrato objetivo v6.1 · R3.0 · 28-11-2026 · estado actualizado por R3.1
+
+La tabla conserva el diseño aprobado en R3.0; el apartado Operativo R3.1 anterior identifica qué endpoints ya están implementados. E29–E32 y las valoraciones reales siguen pendientes. El contrato v6.0/P02.A posterior se conserva como evidencia histórica donde fue sustituido. No reutilizar E01–E26. JSON snake_case, UUID completos, UTC ISO8601, envoltura de error existente. Roles activos y membresía por invitación consumida; perfiles sin email ni secretos.
 
 | ID | Objetivo /api/v1 | Entrada / autorización | Respuesta |
 |---|---|---|---|

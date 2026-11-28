@@ -66,7 +66,7 @@ def test_migration_roundtrip_on_fresh_isolated_database(database):
     if not fresh_database:
         pytest.skip("La base de pruebas ya contenía tablas; no se ejecuta downgrade destructivo")
     with engine.connect() as connection:
-        assert connection.scalar(text("select version_num from alembic_version")) == "c602routines01"
+        assert connection.scalar(text("select version_num from alembic_version")) == "d603direct02"
 
 
 @pytest.fixture
@@ -95,6 +95,9 @@ def api(database):
                 if item is not None:
                     session.delete(item)
             session.flush()
+            from app.coaching.model import TrainerCapacity
+            from sqlalchemy import delete
+            session.execute(delete(TrainerCapacity).where(TrainerCapacity.trainer_id.in_(ids)))
             for user_id in ids:
                 user = session.get(User, user_id)
                 if user is not None:
@@ -238,7 +241,7 @@ def test_database_rejects_invalid_role(api):
 def test_migration_is_at_head(api):
     _, _, engine = api
     with engine.connect() as connection:
-        assert connection.scalar(text("select version_num from alembic_version")) == "c602routines01"
+        assert connection.scalar(text("select version_num from alembic_version")) == "d603direct02"
 
 
 def test_role_dependency_rejects_other_role(api):
@@ -412,7 +415,8 @@ def test_incremental_migration_preserves_existing_users(database):
             command.upgrade(config, "head")
             row = connection.execute(text("SELECT id, is_active FROM users")).one()
             assert row.id == user_id and row.is_active is True
-            command.downgrade(config, "bd7cce2c8602")
+            with pytest.raises(RuntimeError, match="Downgrade bloqueado"):
+                command.downgrade(config, "bd7cce2c8602")
             assert connection.scalar(text("SELECT count(*) FROM users")) == 1
             command.upgrade(config, "head")
             assert connection.scalar(text("SELECT is_active FROM users WHERE id=:id"), {"id": user_id}) is True

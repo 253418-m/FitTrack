@@ -32,7 +32,22 @@ class RelationshipResponse(BaseModel):
     started_at: datetime
     ended_at: datetime | None
     ended_by: UUID | None
-    end_reason: Literal["PARTICIPANT", "ACCOUNT_DEACTIVATED"] | None
+    end_reason: Literal["PARTICIPANT", "ACCOUNT_DEACTIVATED", "TRAINER_CHANGED", "ADMINISTRATIVE"] | None
+
+
+class ChangeInput(RequestInput):
+    expected_relationship_id: UUID
+
+
+class CapacityResponse(BaseModel):
+    capacity_total: int
+    capacity_occupied: int
+    capacity_available: int
+
+
+class TrainerProfile(PublicMember, CapacityResponse):
+    rating_average: float | None = None
+    review_count: int = 0
 
 
 class CurrentCoaching(BaseModel):

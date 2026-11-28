@@ -1,5 +1,17 @@
 # Cobertura académica FitTrack · v6.1
 
+## Evidencia focalizada R3.1.1 · 28-11-2026
+
+13 casos nuevos PASS: cinco combinaciones SQL de cancelación, UTC/borrado independiente, MISSED real preservado, rollback de cambio conservando rutina y vínculo, consulta única/perfil no disponible, cupos durante cambio concurrente, dos resultados CLI tras commit y migración correctiva reversible. Suite consolidada final XML: 138 PASS, 0 FAIL, 1 SKIP; incluye TCP previo, no sumar ejecuciones focalizadas. Primera ejecución consolidada encontró expectativa antigua de revisión tras downgrade parcial; corregida, ejecución final aprobada. SKIP preexistente evita downgrade destructivo de base poblada. Sin nueva evidencia Android/manual/visual.
+
+fittrack_test y fittrack_dev en d603direct02 y Alembic check sin diferencias. Auditoría cancelaciones sin incompatibles, respaldo privado completo y contenido de nueve tablas conservado; vínculo Carlos–Luis intacto.
+
+## Evidencia R3.1 · 28-11-2026
+
+Suite revisada v6.1: solicitudes sustituidas por retiro y asignación directa; los conteos no se suman al baseline v6.0. Ejecución completa inicial final 115 PASS/0 FAIL/1 SKIP tras adaptar expectativa de downgrade; 9 regresiones adicionales de carreras/cancelación/niveles PASS y 1 prueba TCP real PASS. Suite consolidada final: 125 PASS, 0 FAIL, 1 SKIP (incluye el caso TCP); conteos de XML JUnit. No sumar ejecuciones focalizadas ni interpretar como 125 casos nuevos. La omisión preexistente evita downgrade destructivo de base test poblada. No Gradle ni nueva evidencia manual/visual.
+
+TCP real Uvicorn con fixtures invitados en fittrack_test: catálogo/capacidad 200, asignación 201, cambio 200, cupo agotado 409, retiro 410 y nivel inválido 422. No TestClient para ese transporte. Desarrollo health/OpenAPI 200 tras reinicio de única instancia propia; contenido previo preservado. Opiniones/valoraciones reales y APK compatible pendientes R3.2/R3.3.
+
 ## Cobertura vigente R3.0 · v6.1 · 28-11-2026
 
 Formalización documental, sin implementación adicional ni nuevas pruebas. Auth integrado PR4; P01 v6.0 PR5/50bf766; backend P02.A 98cd0d0, Android entrenador P02.B 53b39f5 versionados localmente. Evidencia previa: backend 125 PASS/0 FAIL/1 SKIP y HTTP TCP adicional 1 PASS; Android 54 unitarias y 28 instrumentadas PASS, lint 0 errores/22 advertencias. Usuario confirma 12 pruebas manuales de rutinas satisfactorias; se conserva como evidencia aportada, no ejecución automatizada de esta etapa.
