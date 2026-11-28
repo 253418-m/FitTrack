@@ -28,6 +28,8 @@ import androidx.compose.ui.semantics.*
 @Serializable data object TrainerAthletes
 @Serializable data object TrainerRequests
 @Serializable data class TrainerDetail(val athleteId: String)
+@Serializable data class AthleteRoutines(val athleteId:String)
+@Serializable data object RoutineIdentity
 @Composable fun TrainerArea(user: User, settings: () -> Unit, vm: TrainerViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val nav=rememberNavController()
@@ -39,14 +41,16 @@ import androidx.compose.ui.semantics.*
         }
         Box(Modifier.weight(1f)) { NavHost(nav,TrainerRoutines) {
             composable<TrainerRoutines> {
-                Column(Modifier.padding(24.dp)) { Text("Mis rutinas",style=MaterialTheme.typography.headlineLarge); Text("La gestión de rutinas estará disponible en una próxima etapa."); FitTrackButton("Configuración",settings) }
+                com.upchiapas.fittrack.features.routines.presentation.RoutineArea(requests={nav.navigate(TrainerRequests)},identity={nav.navigate(RoutineIdentity)})
             }
+            composable<RoutineIdentity> { TrainerIdentity(user){nav.popBackStack()} }
+            composable<AthleteRoutines> { entry -> com.upchiapas.fittrack.features.routines.presentation.RoutineArea(initialAthlete=entry.toRoute<AthleteRoutines>().athleteId,requests={nav.navigate(TrainerRequests)},identity={nav.navigate(RoutineIdentity)}) }
             composable<TrainerAthletes> { RefreshOnResume { vm.refresh() }; TrainerScreen(state,"Mis atletas", {vm.refresh()}, {nav.navigate(TrainerDetail(it))}, {nav.navigate(TrainerRequests)}, vm::resolve, vm::finish) }
             composable<TrainerRequests> { RefreshOnResume { vm.refresh() }; TrainerScreen(state,"Solicitudes recibidas", {vm.refresh()}, {}, {}, vm::resolve, vm::finish) }
             composable<TrainerDetail> { entry ->
                 val id=entry.toRoute<TrainerDetail>().athleteId
                 RefreshOnResume { vm.refresh(id) }
-                TrainerScreen(state,"Detalle del atleta", {vm.refresh(id)}, {}, {}, vm::resolve, vm::finish, expectedAthleteId=id)
+                TrainerScreen(state,"Detalle del atleta", {vm.refresh(id)}, {}, {}, vm::resolve, vm::finish, expectedAthleteId=id, routines={nav.navigate(AthleteRoutines(id))})
                 if(!state.loading && state.message=="Vínculo finalizado.") LaunchedEffect(state.message) { nav.popBackStack() }
             }
         } }
@@ -66,7 +70,7 @@ import androidx.compose.ui.semantics.*
     }
 }
 private fun date(value: java.time.Instant) = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm",Locale.forLanguageTag("es-MX")).withZone(ZoneId.systemDefault()).format(value)
-@Composable fun TrainerScreen(state: TrainerState, title: String, refresh: () -> Unit, open: (String)->Unit, requests: ()->Unit, resolve: (String,Boolean)->Unit, finish: ()->Unit, expectedAthleteId: String? = null) {
+@Composable fun TrainerScreen(state: TrainerState, title: String, refresh: () -> Unit, open: (String)->Unit, requests: ()->Unit, resolve: (String,Boolean)->Unit, finish: ()->Unit, expectedAthleteId: String? = null, routines:()->Unit = {}) {
     var reject by remember { mutableStateOf<String?>(null) }
     var ending by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -100,6 +104,7 @@ private fun date(value: java.time.Instant) = DateTimeFormatter.ofPattern("d MMM 
             }
             else -> state.detail?.let { item ->
                 Text(item.athlete.name);Text("@"+item.athlete.username);Text("Vinculado desde "+date(item.startedAt));Text("Estado activo")
+                FitTrackButton("Consultar rutinas o asignar nueva",routines)
                 FitTrackButton("Finalizar vínculo",{ending=true},enabled=!state.busy && !state.loadFailed)
             }
         }
