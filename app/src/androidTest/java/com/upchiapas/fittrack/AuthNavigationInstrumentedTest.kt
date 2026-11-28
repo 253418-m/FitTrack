@@ -37,7 +37,9 @@ class AuthNavigationInstrumentedTest {
                 authViewModel = { androidx.lifecycle.viewmodel.compose.viewModel(factory = factory) })
         } }
         compose.onNodeWithText("Hoy").assertIsDisplayed()
+        compose.onNodeWithText("Mis atletas").assertDoesNotExist()
         compose.onNodeWithText("Configuración").performClick()
+        compose.onNodeWithText("Mi identificación").assertDoesNotExist()
         compose.onNodeWithText("Cerrar sesión").performClick()
         compose.onNodeWithText("¿Quieres cerrar tu sesión en este dispositivo?").assertIsDisplayed()
         compose.onAllNodesWithText("Cerrar sesión").onLast().performClick()

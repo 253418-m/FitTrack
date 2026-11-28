@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from app.coaching.router import router as coaching_router
 
 from app.auth.router import router as auth_router
 from app.core.errors import install_error_handlers
@@ -8,6 +9,7 @@ app = FastAPI(title="FitTrack API")
 install_error_handlers(app)
 app.include_router(auth_router)
 app.include_router(users_router)
+app.include_router(coaching_router)
 
 
 @app.get("/health")

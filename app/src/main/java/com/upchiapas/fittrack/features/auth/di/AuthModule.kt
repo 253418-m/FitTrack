@@ -25,17 +25,22 @@ import java.util.concurrent.TimeUnit
 object AuthModule {
     @Provides @Singleton fun json() = Json { ignoreUnknownKeys = true }
     @Provides @Singleton fun snapshot() = SessionSnapshot()
-    @Provides @Singleton fun api(json: Json, snapshot: SessionSnapshot): AuthApi {
+    @Provides @Singleton fun retrofit(json: Json, snapshot: SessionSnapshot): Retrofit {
         val configured = BuildConfig.API_BASE_URL
         val enabled = configured.isNotBlank() && (BuildConfig.DEBUG || configured.startsWith("https://"))
         val origin = (if (enabled) configured else "https://localhost/").toHttpUrl()
         val client = OkHttpClient.Builder()
             .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
+            // Local Uvicorn closes idle sockets after 5s; retire emulator sockets first, without replaying requests.
+            .apply { if(BuildConfig.DEBUG && origin.host == "10.0.2.2") connectionPool(okhttp3.ConnectionPool(5, 3, TimeUnit.SECONDS)) }
             .connectTimeout(15, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).callTimeout(30, TimeUnit.SECONDS)
-            .addInterceptor(AuthInterceptor(origin, snapshot, enabled)).build()
+            .addInterceptor(AuthInterceptor(origin, snapshot, enabled))
+
+            .build()
         return Retrofit.Builder().baseUrl(origin).client(client)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType())).build().create(AuthApi::class.java)
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType())).build()
     }
+    @Provides @Singleton fun api(retrofit: Retrofit): AuthApi = retrofit.create(AuthApi::class.java)
     @Provides @Singleton fun store(@ApplicationContext context: Context): SessionStore = ProtectedSessionStore(context, SessionCipher())
     @Provides @Singleton fun repository(api: AuthApi, store: SessionStore, snapshot: SessionSnapshot, json: Json) =
         AuthRepositoryImpl(api, store, snapshot, json, CoroutineScope(SupervisorJob() + Dispatchers.IO))
