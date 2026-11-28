@@ -14,11 +14,12 @@ class AthleteCoachingTest {
     private class Fake : CoachingRepository {
         val a=PublicMember("a","Athlete","athlete");val t=PublicMember("t","Trainer","trainer")
         val relation=CoachingRelationship("relationship",a,t,Instant.EPOCH,null,null,null)
+        var reads=0;var readGate: CompletableDeferred<Unit>?=null
         var link: CoachingRelationship?=null
         var history=listOf<CoachingRequest>()
         var conflict=false;var fail=false;var ambiguous=false;var sends=0;var ended="";var queries=mutableListOf<String?>()
         var gate: CompletableDeferred<Unit>?=null
-        override suspend fun current(): CoachingRelationship? { if(fail) throw CoachingFailure("OFFLINE");return link }
+        override suspend fun current(): CoachingRelationship? { reads++;readGate?.await(); if(fail) throw CoachingFailure("OFFLINE");return link }
         override suspend fun sent(): List<CoachingRequest> { if(fail) throw CoachingFailure("OFFLINE");return history }
         override suspend fun trainers(query: String?): List<PublicMember> { queries.add(query);return listOf(t) }
         override suspend fun trainer(id: String)=t
@@ -42,6 +43,15 @@ class AthleteCoachingTest {
         override suspend fun logout() { state.value=SessionState.SignedOut() }
     }
     private fun vm(f: Fake,s: Session)=AthleteCoachingViewModel(GetTrainers(f),GetTrainer(f),SendRequest(f),GetSentRequests(f),CancelRequest(f),GetCurrentCoaching(f),EndRelationship(f),ObserveSession(s))
+    @Test fun identicalRefreshDoesNotCancelInitialReadAndManualRefreshWorks()=runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val f=Fake();f.readGate=CompletableDeferred();val session=Session();val v=vm(f,session)
+            runCurrent();v.refresh();v.refresh();runCurrent();assertEquals(1,f.reads)
+            f.readGate!!.complete(Unit);runCurrent();assertTrue(v.state.value.confirmed)
+            v.refresh();runCurrent();assertEquals(2,f.reads);session.logout();runCurrent()
+        } finally { Dispatchers.resetMain() }
+    }
     @Test fun currentEligibilityAndHistory()=runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {

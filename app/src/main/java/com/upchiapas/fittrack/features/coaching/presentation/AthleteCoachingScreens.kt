@@ -54,7 +54,7 @@ fun AthleteCoachingArea(back: () -> Unit, vm: AthleteCoachingViewModel = hiltVie
                 }
             }
             DisposableEffect(id) { onDispose { vm.leaveResource() } }
-            AthleteCoachingScreen(state,"Perfil del entrenador",{ nav.popBackStack() },{ vm.profile(id) },{}, { nav.navigate(SentRequests) },{},vm::send,vm::cancel,vm::finish,{})
+            AthleteCoachingScreen(state,"Perfil del entrenador",{ nav.popBackStack() },{ vm.profile(id) },{}, { nav.navigate(SentRequests) },{},vm::send,vm::cancel,vm::finish,{},expectedProfileId=id)
         }
         composable<SentRequests> {
             LaunchedEffect(Unit) { vm.refresh() }
@@ -66,7 +66,7 @@ fun AthleteCoachingArea(back: () -> Unit, vm: AthleteCoachingViewModel = hiltVie
 fun AthleteCoachingScreen(
     state: AthleteCoachingState, title: String, back: () -> Unit = {}, refresh: () -> Unit = {},
     catalog: () -> Unit = {}, history: () -> Unit = {}, profile: (String) -> Unit = {},
-    send: () -> Unit = {}, cancel: (String) -> Unit = {}, finish: () -> Unit = {}, query: (String) -> Unit = {}
+    send: () -> Unit = {}, cancel: (String) -> Unit = {}, finish: () -> Unit = {}, query: (String) -> Unit = {}, expectedProfileId: String? = null
 ) {
     var confirmation by remember(title) { mutableStateOf<String?>(null) }
     var requestId by remember { mutableStateOf<String?>(null) }
@@ -78,13 +78,13 @@ fun AthleteCoachingScreen(
         state.message?.let { Text(it) }
         when(title) {
             "Catálogo de entrenadores" -> {
-                OutlinedTextField(state.query,query,label={Text("Nombre, username o UUID")},singleLine=true,modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(state.query,query,label={Text("Nombre, usuario o ID")},singleLine=true,modifier=Modifier.fillMaxWidth())
                 if(state.catalogLoading) CircularProgressIndicator()
                 state.catalogError?.let { Text(it) }
-                if(!state.catalogLoading && state.catalogError==null && state.catalog.isEmpty()) Text(if(state.query.isBlank()) "No hay entrenadores disponibles." else "No se encontraron coincidencias.")
+                if(state.catalogConfirmed && !state.catalogLoading && state.catalogError==null && state.catalog.isEmpty()) Text(if(state.query.isBlank()) "No hay entrenadores disponibles." else "No se encontraron coincidencias.")
                 state.catalog.forEach { member -> FitTrackButton(member.name+" · @"+member.username,{ profile(member.id) }) }
             }
-            "Perfil del entrenador" -> state.profile?.let { member ->
+            "Perfil del entrenador" -> if(state.profileLoading || (expectedProfileId!=null && state.profileId!=expectedProfileId)) { CircularProgressIndicator(); Text("Cargando información del entrenador...") } else state.profile?.let { member ->
                 Text(member.name.split(" ").mapNotNull { it.firstOrNull() }.take(2).joinToString(""),style=MaterialTheme.typography.headlineLarge)
                 Text(member.name); Text("@"+member.username); Text("Entrenador autorizado de FitTrack Gym")
                 if(state.eligible) FitTrackButton("Enviar solicitud",{ confirmation="send" })
@@ -97,7 +97,7 @@ fun AthleteCoachingScreen(
                     Text(request.trainer.name+" · @"+request.trainer.username)
                     Text(request.status.spanish()+" · "+localDate(request.createdAt))
                     if(request.status==RequestStatus.PENDING) FitTrackButton("Cancelar solicitud",{ requestId=request.id; confirmation="cancel" },enabled=!state.busy)
-                    if(request.status==RequestStatus.ACCEPTED) Text(if(state.relationship?.trainer?.id==request.trainer.id) "Vínculo activo confirmado." else "Solicitud histórica; no acredita un vínculo actual.")
+                    if(request.status==RequestStatus.ACCEPTED) Text("Solicitud histórica; consulta Mi entrenador para conocer el vínculo actual.")
                 }
                 if(state.eligible) FitTrackButton("Buscar entrenador",catalog)
             }

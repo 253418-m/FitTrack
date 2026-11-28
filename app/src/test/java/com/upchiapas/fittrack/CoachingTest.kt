@@ -73,7 +73,9 @@ class CoachingTest {
         val relation=Json.decodeFromString<RelationshipDto>(relation()).domain()
         override suspend fun athletes(): List<CoachingRelationship> { if(failRead) throw CoachingFailure("OFFLINE");return if(empty) emptyList() else listOf(relation) }
         override suspend fun received()= if(empty) emptyList() else listOf(Json.decodeFromString<RequestDto>(this@CoachingTest.request("PENDING")).domain())
-        override suspend fun athlete(id: String): CoachingRelationship { if(failRead) throw CoachingFailure("ATHLETE_NOT_FOUND");return relation }
+        var detailGate: CompletableDeferred<Unit>?=null
+        var detailFailure: String?=null
+        override suspend fun athlete(id: String): CoachingRelationship { detailGate?.await();detailFailure?.let { throw CoachingFailure(it) }; if(failRead) throw CoachingFailure("ATHLETE_NOT_FOUND");return relation }
         override suspend fun accept(id: String): CoachingRequest { resolves++;gate?.await();if(conflict) throw CoachingFailure("REQUEST_NOT_PENDING");return received().first() }
         override suspend fun reject(id: String)=accept(id)
         override suspend fun end(relationshipId: String): CoachingRelationship { ended=relationshipId;return relation }
@@ -104,6 +106,22 @@ class CoachingTest {
             fake.conflict=true;vm.resolve(r,true);runCurrent();assertFalse(vm.state.value.busy)
             fake.failRead=true;vm.refresh(a);runCurrent();assertNull(vm.state.value.detail);assertTrue(vm.state.value.loadFailed)
             session.logout();runCurrent();assertTrue(vm.state.value.athletes.isEmpty())
+        } finally { Dispatchers.resetMain() }
+    }
+    @Test fun detailTransitionsOnlyAfterConfirmedResponse() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val f=Fake();val session=Session()
+            val vm=TrainerViewModel(GetAthletes(f),GetRequests(f),GetAthlete(f),ResolveRequest(f),EndRelationship(f),ObserveSession(session))
+            runCurrent();f.detailGate=CompletableDeferred();vm.refresh(a);runCurrent()
+            assertEquals(DetailPhase.Loading,vm.state.value.detailPhase);assertNull(vm.state.value.detail)
+            f.detailGate!!.complete(Unit);runCurrent();assertEquals(DetailPhase.Content,vm.state.value.detailPhase)
+            assertEquals(a,vm.state.value.detail!!.athlete.id)
+            f.detailFailure="ATHLETE_NOT_FOUND";vm.refresh(a);runCurrent()
+            assertEquals(DetailPhase.Unavailable,vm.state.value.detailPhase)
+            f.detailFailure="OFFLINE";vm.refresh(a);runCurrent()
+            assertEquals(DetailPhase.Error,vm.state.value.detailPhase);assertNull(vm.state.value.detail)
+            session.logout();runCurrent()
         } finally { Dispatchers.resetMain() }
     }
     @Test fun emptyStateThenRecoverableReadError() = runTest {

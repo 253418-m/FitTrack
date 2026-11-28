@@ -8,7 +8,9 @@ import javax.inject.Inject
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
-data class TrainerState(val loading: Boolean = true, val loadFailed: Boolean = false, val busy: Boolean = false, val athletes: List<CoachingRelationship> = emptyList(), val requests: List<CoachingRequest> = emptyList(), val detail: CoachingRelationship? = null, val message: String? = null)
+enum class DetailPhase { Initial, Loading, Content, Unavailable, Error }
+
+data class TrainerState(val loading: Boolean = true, val loadFailed: Boolean = false, val busy: Boolean = false, val athletes: List<CoachingRelationship> = emptyList(), val requests: List<CoachingRequest> = emptyList(), val detail: CoachingRelationship? = null, val message: String? = null, val detailAthleteId: String? = detail?.athlete?.id, val detailPhase: DetailPhase = if(detail != null) DetailPhase.Content else DetailPhase.Initial)
 fun coachingMessage(code: String): String = when(code) {
     "UNAUTHENTICATED" -> "La sesión ha expirado."
     "FORBIDDEN" -> "No tienes permiso para esta operación."
@@ -27,24 +29,26 @@ fun coachingMessage(code: String): String = when(code) {
     val state = mutable.asStateFlow()
     private var job: Job? = null
     private var account: String? = null
+    private var session: SessionState.Authenticated? = null
     private var selected: String? = null
     private var reconciled = true
     private var generation = 0L
     init { viewModelScope.launch { observe().collect { session ->
-        val next = (session as? SessionState.Authenticated)?.takeIf { it.user.role==Role.TRAINER }?.user?.id
-        if(next != account) { generation++; job?.cancel(); account=next; selected=null; mutable.value=TrainerState(); if(next!=null) refresh() }
+        val authenticated = (session as? SessionState.Authenticated)?.takeIf { it.user.role==Role.TRAINER }
+        val next = authenticated?.user?.id
+        if(authenticated != this@TrainerViewModel.session) { this@TrainerViewModel.session=authenticated; generation++; job?.cancel(); account=next; selected=null; mutable.value=TrainerState(); if(next!=null) refresh() }
     } } }
     fun refresh(id: String? = null) {
-        if(mutable.value.busy) return
+        if(mutable.value.busy || (job?.isActive == true && selected == id)) return
         selected=id; job?.cancel()
         val owner=account ?: return
         val ticket=++generation
-        mutable.update { it.copy(loading=true, loadFailed=false, detail=null, message=null) }
+        mutable.update { it.copy(loading=true, loadFailed=false, detail=null, message=null,detailAthleteId=id,detailPhase=DetailPhase.Loading) }
         job=viewModelScope.launch { try {
             val a=athletes(); val r=requests(); val d=id?.let { detail(it) }
-            if(account==owner && ticket==generation) { reconciled=true; mutable.value=TrainerState(loading=false,athletes=a,requests=r,detail=d) }
+            if(account==owner && ticket==generation) { reconciled=true; mutable.value=TrainerState(loading=false,athletes=a,requests=r,detail=d,detailAthleteId=id,detailPhase=if(d!=null) DetailPhase.Content else DetailPhase.Initial) }
         } catch(e: CancellationException) { throw e } catch(e: CoachingFailure) {
-            if(account==owner && ticket==generation) mutable.update { it.copy(loading=false,loadFailed=true,detail=null,message=coachingMessage(e.code)) }
+            if(account==owner && ticket==generation) mutable.update { it.copy(loading=false,loadFailed=true,detail=null,message=coachingMessage(e.code),detailPhase=if(id!=null && e.code in setOf("ATHLETE_NOT_FOUND","RELATIONSHIP_NOT_FOUND","NOT_FOUND")) DetailPhase.Unavailable else DetailPhase.Error) }
         } }
     }
     fun resolve(id: String, accept: Boolean) { mutate { resolve.invoke(id,accept); "Solicitud actualizada." } }
@@ -62,9 +66,9 @@ fun coachingMessage(code: String): String = when(code) {
             reconciled=false
             try {
                 val a=athletes(); val r=requests(); val d=selected?.let { detail(it) }
-                if(account==owner && ticket==generation) { reconciled=true; mutable.value=TrainerState(loading=false,athletes=a,requests=r,detail=d,message=notice) }
+                if(account==owner && ticket==generation) { reconciled=true; mutable.value=TrainerState(loading=false,athletes=a,requests=r,detail=d,message=notice,detailAthleteId=selected,detailPhase=if(d!=null) DetailPhase.Content else DetailPhase.Initial) }
             } catch(e: CancellationException) { throw e }
-            catch(e: CoachingFailure) { if(account==owner && ticket==generation) mutable.update { it.copy(loading=false,loadFailed=true,busy=false,detail=null,message=notice+" No se pudo recargar: "+coachingMessage(e.code)+ " Pulsa Actualizar.") } }
+            catch(e: CoachingFailure) { if(account==owner && ticket==generation) mutable.update { it.copy(loading=false,loadFailed=true,busy=false,detail=null,detailPhase=DetailPhase.Error,message=notice+" No se pudo recargar: "+coachingMessage(e.code)+ " Pulsa Actualizar.") } }
         }
     }
 }

@@ -18,3 +18,6 @@ private val relation=CoachingRelationship("00000000-0000-4000-8000-000000000003"
 @Preview @Composable fun AthleteDetailPreview() = Frame(TrainerState(loading=false,detail=relation),"Detalle del atleta")
 @Preview @Composable fun NetworkErrorPreview() = Frame(TrainerState(loading=false,loadFailed=true,message=coachingMessage("OFFLINE")),"Mis atletas")
 @Preview @Composable fun TrainerIdentityPreview() { FitTrackTheme { Surface { TrainerIdentity(User(t.id,t.name,t.username,"example@example.com",Role.TRAINER),{}) } } }
+
+@Preview @Composable fun AthleteInitialDetailPreview() = Frame(TrainerState(loading=false),"Detalle del atleta")
+@Preview @Composable fun AthleteUnavailableDetailPreview() = Frame(TrainerState(loading=false,detailPhase=DetailPhase.Unavailable),"Detalle del atleta")

@@ -13,7 +13,8 @@ data class AthleteCoachingState(
     val loading: Boolean = true, val confirmed: Boolean = false,
     val relationship: CoachingRelationship? = null, val requests: List<CoachingRequest> = emptyList(),
     val query: String = "", val catalog: List<PublicMember> = emptyList(), val catalogLoading: Boolean = false,
-    val catalogError: String? = null, val profile: PublicMember? = null,
+    val catalogConfirmed: Boolean = false, val catalogError: String? = null, val profile: PublicMember? = null,
+    val profileId: String? = profile?.id, val profileLoading: Boolean = false,
     val busy: Boolean = false, val message: String? = null
 ) {
     val pending get() = requests.firstOrNull { it.status == RequestStatus.PENDING }
@@ -51,7 +52,7 @@ class AthleteCoachingViewModel @Inject constructor(
         catch(e: Exception) { if(ticket==epoch) mutable.update { it.copy(loading=false,confirmed=false,busy=false,relationship=null,requests=emptyList(),message=listOfNotNull(notice,"No se pudo confirmar el estado. "+message(e)+" Pulsa Actualizar.").joinToString(" ")) } }
     }
     fun refresh() {
-        if(session==null || state.value.busy) return
+        if(session==null || state.value.busy || work?.isActive==true) return
         work?.cancel(); val ticket=epoch
         mutable.update { it.copy(loading=true,confirmed=false,message=null) }
         work=viewModelScope.launch { reconcile(ticket) }
@@ -60,23 +61,23 @@ class AthleteCoachingViewModel @Inject constructor(
         if(session==null) return
         search?.cancel(); val revision=++searchEpoch; val ticket=epoch
         val q=value.take(100)
-        mutable.update { it.copy(query=q,catalog=emptyList(),catalogLoading=true,catalogError=null) }
+        mutable.update { it.copy(query=q,catalog=emptyList(),catalogLoading=true,catalogConfirmed=false,catalogError=null) }
         search=viewModelScope.launch {
             delay(300)
             try {
                 val result=trainers(q.trim().removePrefix("@").takeIf { it.isNotBlank() })
-                if(ticket==epoch && revision==searchEpoch) mutable.update { it.copy(catalog=result,catalogLoading=false) }
+                if(ticket==epoch && revision==searchEpoch) mutable.update { it.copy(catalog=result,catalogLoading=false,catalogConfirmed=true) }
             } catch(e: CancellationException) { throw e }
             catch(e: Exception) { if(ticket==epoch && revision==searchEpoch) mutable.update { it.copy(catalogLoading=false,catalogError=message(e)) } }
         }
     }
     fun profile(id: String) {
         profileWork?.cancel(); val revision=++profileEpoch; val ticket=epoch
-        mutable.update { it.copy(profile=null) }; refresh()
+        mutable.update { it.copy(profile=null,profileId=id,profileLoading=true) }; refresh()
         profileWork=viewModelScope.launch {
-            try { val member=trainer(id); if(ticket==epoch && revision==profileEpoch) mutable.update { it.copy(profile=member) } }
+            try { val member=trainer(id); if(ticket==epoch && revision==profileEpoch) mutable.update { it.copy(profile=member,profileLoading=false) } }
             catch(e: CancellationException) { throw e }
-            catch(e: Exception) { if(ticket==epoch && revision==profileEpoch) mutable.update { it.copy(profile=null,message=message(e)) } }
+            catch(e: Exception) { if(ticket==epoch && revision==profileEpoch) mutable.update { it.copy(profile=null,profileLoading=false,message=message(e)) } }
         }
     }
     fun leaveResource() { profileEpoch++; profileWork?.cancel(); searchEpoch++; search?.cancel(); mutable.update { it.copy(profile=null) } }

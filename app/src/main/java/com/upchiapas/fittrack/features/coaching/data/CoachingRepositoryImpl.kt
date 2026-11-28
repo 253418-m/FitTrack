@@ -4,6 +4,7 @@ import com.upchiapas.fittrack.features.coaching.domain.*
 import com.upchiapas.fittrack.features.auth.data.ErrorBody
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import retrofit2.HttpException
 import java.net.SocketTimeoutException
 import java.io.IOException
@@ -15,7 +16,7 @@ class CoachingRepositoryImpl(private val api: CoachingApi, private val json: Jso
         val code = try { json.decodeFromString<ErrorBody>(e.response()?.errorBody()?.string().orEmpty()).error.code } catch(_: Exception) { "" }
         throw CoachingFailure(code.ifBlank { when(e.code()) { 401 -> "UNAUTHENTICATED"; 403 -> "FORBIDDEN"; 404 -> "NOT_FOUND"; 409 -> "CONFLICT"; 422 -> "VALIDATION_ERROR"; 503 -> "SERVICE_UNAVAILABLE"; else -> "UNEXPECTED" } })
     } catch(_: SocketTimeoutException) { throw CoachingFailure("TIMEOUT") }
-    catch(_: IOException) { throw CoachingFailure("OFFLINE") }
+    catch(_: IOException) { kotlinx.coroutines.currentCoroutineContext().ensureActive(); throw CoachingFailure("OFFLINE") }
     catch(_: Exception) { throw CoachingFailure("INVALID_RESPONSE") }
     override suspend fun trainers(query: String?) = call { api.trainers(query).map { it.domain() } }
     override suspend fun trainer(id: String) = call { api.trainer(id).domain() }

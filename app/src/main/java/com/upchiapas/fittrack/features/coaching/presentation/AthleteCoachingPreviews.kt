@@ -9,7 +9,7 @@ import java.time.Instant
 private val member=PublicMember("trainer","Elena García","elena")
 private val athlete=PublicMember("athlete","Ana","ana")
 private val request=CoachingRequest("request",athlete,member,RequestStatus.PENDING,Instant.EPOCH,null)
-private val ready=AthleteCoachingState(loading=false,confirmed=true)
+private val ready=AthleteCoachingState(loading=false,confirmed=true,catalogConfirmed=true)
 @Preview @Composable fun AthleteWithoutTrainerPreview() { FitTrackTheme { Surface { AthleteCoachingScreen(ready,"Mi entrenador") } } }
 @Preview @Composable fun AthleteCatalogPreview() { FitTrackTheme { Surface { AthleteCoachingScreen(ready.copy(catalog=listOf(member)),"Catálogo de entrenadores") } } }
 @Preview @Composable fun AthleteNoResultsPreview() { FitTrackTheme { Surface { AthleteCoachingScreen(ready.copy(query="sin coincidencias"),"Catálogo de entrenadores") } } }

@@ -10,6 +10,22 @@ import com.upchiapas.fittrack.ui.theme.FitTrackTheme
 import java.time.Instant
 class AthleteCoachingScreenTest {
     @get:Rule val compose=createComposeRule()
+    @Test fun acceptedHistoryDoesNotClaimCurrentLinkToSameTrainer() {
+        val member=PublicMember("t","Coach","coach")
+        val request=CoachingRequest("old-request",member,member,RequestStatus.ACCEPTED,Instant.EPOCH,Instant.EPOCH)
+        val link=CoachingRelationship("new-link",member,member,Instant.now(),null,null,null)
+        compose.setContent { FitTrackTheme { AthleteCoachingScreen(AthleteCoachingState(loading=false,confirmed=true,requests=listOf(request),relationship=link),"Estado de solicitud") } }
+        compose.onNodeWithText("Vínculo activo confirmado.").assertDoesNotExist()
+        compose.onNodeWithText("Solicitud histórica; consulta Mi entrenador para conocer el vínculo actual.").assertExists()
+    }
+    @Test fun validLoginRemainsEnabledWithExpiredSessionMessage() {
+        compose.setContent { FitTrackTheme {
+            com.upchiapas.fittrack.features.auth.presentation.AuthScreen(
+                com.upchiapas.fittrack.features.auth.presentation.AuthUiState(login=com.upchiapas.fittrack.features.auth.domain.LoginInput("qa@example.com","test-password")),
+                false,{},{},{},{},com.upchiapas.fittrack.features.auth.domain.AuthError.Expired)
+        } }
+        compose.onNodeWithText("Iniciar sesión").assertIsEnabled()
+    }
     @Test fun unknownStateCannotSend() {
         compose.setContent { FitTrackTheme { AthleteCoachingScreen(AthleteCoachingState(loading=false,profile=PublicMember("t","Coach","coach")),"Perfil del entrenador") } }
         compose.onNodeWithText("Enviar solicitud").assertDoesNotExist()

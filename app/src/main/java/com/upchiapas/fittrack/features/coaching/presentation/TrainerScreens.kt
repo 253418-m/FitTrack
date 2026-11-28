@@ -46,7 +46,7 @@ import androidx.compose.ui.semantics.*
             composable<TrainerDetail> { entry ->
                 val id=entry.toRoute<TrainerDetail>().athleteId
                 RefreshOnResume { vm.refresh(id) }
-                TrainerScreen(state,"Detalle del atleta", {vm.refresh(id)}, {}, {}, vm::resolve, vm::finish)
+                TrainerScreen(state,"Detalle del atleta", {vm.refresh(id)}, {}, {}, vm::resolve, vm::finish, expectedAthleteId=id)
                 if(!state.loading && state.message=="Vínculo finalizado.") LaunchedEffect(state.message) { nav.popBackStack() }
             }
         } }
@@ -66,14 +66,21 @@ import androidx.compose.ui.semantics.*
     }
 }
 private fun date(value: java.time.Instant) = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm",Locale.forLanguageTag("es-MX")).withZone(ZoneId.systemDefault()).format(value)
-@Composable fun TrainerScreen(state: TrainerState, title: String, refresh: () -> Unit, open: (String)->Unit, requests: ()->Unit, resolve: (String,Boolean)->Unit, finish: ()->Unit) {
+@Composable fun TrainerScreen(state: TrainerState, title: String, refresh: () -> Unit, open: (String)->Unit, requests: ()->Unit, resolve: (String,Boolean)->Unit, finish: ()->Unit, expectedAthleteId: String? = null) {
     var reject by remember { mutableStateOf<String?>(null) }
     var ending by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Text(title,style=MaterialTheme.typography.headlineMedium)
         FitTrackButton("Actualizar",refresh,enabled=!state.busy)
         state.message?.let { Text(it, modifier=Modifier, color=MaterialTheme.colorScheme.primary) }
-        if(state.loading) CircularProgressIndicator()
+        val phase=if(expectedAthleteId!=null && state.detailAthleteId!=expectedAthleteId) DetailPhase.Initial else state.detailPhase
+        if(title=="Detalle del atleta" && phase!=DetailPhase.Content) {
+            when(phase) {
+                DetailPhase.Initial, DetailPhase.Loading -> { CircularProgressIndicator(); Text("Cargando información del atleta...") }
+                DetailPhase.Unavailable -> Text("El vínculo no está disponible. Puedes regresar.")
+                else -> Text("No se pudo cargar la información. Pulsa Actualizar.")
+            }
+        } else if(state.loading) CircularProgressIndicator()
         else if(!state.loadFailed) when(title) {
             "Mis atletas" -> {
                 FitTrackButton("Solicitudes pendientes: "+state.requests.count { it.status==RequestStatus.PENDING },requests)
@@ -94,7 +101,7 @@ private fun date(value: java.time.Instant) = DateTimeFormatter.ofPattern("d MMM 
             else -> state.detail?.let { item ->
                 Text(item.athlete.name);Text("@"+item.athlete.username);Text("Vinculado desde "+date(item.startedAt));Text("Estado activo")
                 FitTrackButton("Finalizar vínculo",{ending=true},enabled=!state.busy && !state.loadFailed)
-            } ?: Text("El vínculo no está disponible. Puedes regresar.")
+            }
         }
     }
     reject?.let { id -> FitTrackDialog("Rechazar solicitud","¿Quieres rechazar esta solicitud?","Rechazar","Cancelar",{reject=null;resolve(id,false)},{reject=null},destructive=true) }
@@ -105,9 +112,10 @@ private fun date(value: java.time.Instant) = DateTimeFormatter.ofPattern("d MMM 
     var copied by remember { mutableStateOf<String?>(null) }
     Column(Modifier.padding(24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         Text("Mi identificación",style=MaterialTheme.typography.headlineMedium)
-        Text(user.name);Text("@"+user.username);Text(user.id)
-        FitTrackButton("Copiar username",{clipboard.setText(AnnotatedString(user.username));copied="Username copiado."})
-        FitTrackButton("Copiar UUID",{clipboard.setText(AnnotatedString(user.id));copied="UUID copiado."})
+        Text("Nombre completo"); Text(user.name); Text("Nombre de usuario"); Text("@"+user.username); Text("ID de miembro"); Text(user.id)
+        Text("Comparte tu ID o nombre de usuario para que puedan encontrarte.")
+        FitTrackButton("Copiar nombre de usuario",{clipboard.setText(AnnotatedString(user.username));copied="Nombre de usuario copiado."})
+        FitTrackButton("Copiar ID",{clipboard.setText(AnnotatedString(user.id));copied="ID copiado."})
         copied?.let { Text(it, modifier=Modifier.semantics { liveRegion=androidx.compose.ui.semantics.LiveRegionMode.Polite }) }
         FitTrackButton("Volver",back)
     }
