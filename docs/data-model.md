@@ -88,3 +88,30 @@ Migración incremental `b601coaching01` posterior a `a600invites01`, aplicada y 
 `trainer_athletes`: id UUID PK; athlete_id y trainer_id FK users RESTRICT NOT NULL distintos; started_at TIMESTAMPTZ NOT NULL; ended_at TIMESTAMPTZ nullable; ended_by UUID FK users RESTRICT nullable; end_reason VARCHAR(19) nullable. UNIQUE parcial athlete_id WHERE ended_at IS NULL; índice trainer_id/ended_at. CHECK de fechas y finalización: activo sin ended_by/motivo; PARTICIPANT exige ended_by de uno de los participantes; ACCOUNT_DEACTIVATED exige ended_by NULL.
 
 Cardinalidades: usuario atleta tiene muchas solicitudes/vínculos históricos pero solo una solicitud pendiente y un vínculo activo; entrenador admite muchos atletas. No hay borrado ni reactivación ordinarios: cada nuevo vínculo obtiene UUID nuevo. La desactivación conserva historial, cancela pendientes y finaliza activos atómicamente. No se crea actor ADMIN. Autorización mediante invitación consumida y cuenta activa; propiedad del recurso se verifica en servidor. El [contrato definitivo](api-contract.md) especifica DTO sin datos privados.
+
+## P02.A · Backend de rutinas diarias · 28-11-2026
+
+P01 integrado por PR #5, merge `50bf766b7af4012177c827daefedd2494688242e`; sus comprobaciones manuales finales fueron confirmadas por el usuario. P02.A implementado localmente, sin commit ni push. Android, Room, FCM y aceptación conjunta P02 siguen pendientes.
+
+Validación PostgreSQL aislada: suite completa **125 PASS, 0 FAIL, 1 SKIP**; **35 casos nuevos** de rutinas. La omisión preexistente evita downgrade global de una base test poblada; el upgrade/downgrade de P02 sí se verificó en esquema transaccional aislado de fittrack_test. Alembic current/heads/check: c602routines01 y sin diferencias. Prueba HTTP TCP real adicional **1 PASS**, independiente de la suite: Uvicorn con fixtures en fittrack_test verificó creación 201, detalle/cumplimiento 200, ausencia de JWT 401 y rol incorrecto 403; health/OpenAPI 200. No se contabilizan reejecuciones como casos nuevos.
+
+Desarrollo: pg_dump custom validado mediante lectura completa con pg_restore, SHA-256 y ACL privada; respaldo fuera del repositorio en FitTrack-references/private-backups. Migración b601coaching01 → c602routines01 aplicada tras aprobar pruebas. Comparación de contenido anterior/posterior preservó exactamente 8 usuarios, 10 invitaciones, 3 solicitudes y 1 vínculo. Alembic check satisfactorio. FastAPI actualizado conserva 127.0.0.1:8000. No se modificó Android ni se ejecutaron sus pruebas.
+
+La cobertura visual y accesibilidad integral permanecen parciales; HTTPS AWS y futuras integraciones no se acreditan por estas pruebas.
+## Modelo implementado P02.A · c602routines01
+
+routines: id UUID PK; trainer_athlete_id + athlete_id FK compuesta hacia trainer_athletes(id,athlete_id), con índice único de identidad en el vínculo; scheduled_date DATE; name varchar100, muscle_group varchar100, level varchar50, duration_min entero 1–1440, revision >0; created_at/updated_at UTC; deleted_at nullable. UNIQUE parcial (athlete_id,scheduled_date) WHERE deleted_at IS NULL; índice vínculo/fecha. La duplicación athlete_id está protegida relacionalmente y no puede divergir del vínculo. Propietario deriva del vínculo persistido, sin trainer_id del cliente.
+
+exercises: UUID PK, routine_id FK RESTRICT, nombre no vacío, sets 1–100, repetitions 1–1000, position >=0; índice único (routine_id,position). La aplicación exige 1–100 ejercicios y posiciones consecutivas; rutina y reemplazo de ejercicios se guardan en una sola transacción. routine_completions: UUID PK, routine_id FK UNIQUE RESTRICT, completed_at UTC; no duplica atleta ni contadores. Borrado lógico conserva historial; no aplica DELETE físico D04 de hábitos.
+
+La migración incremental no modifica revisiones previas. Modelo metadata registrado en Alembic. Restricciones, rollback, upgrade/downgrade aislado y ausencia de diferencias autogeneradas comprobados.
+
+### Reglas vigentes P02.A (prevalecen sobre reasignación y eliminación históricas)
+
+Día operativo centralizado en America/Merida, independiente del SO y de la fecha UTC; scheduled_date es DATE local ISO, auditoría TIMESTAMPTZ serializada UTC. Crear solo hoy/futuro, con membresías activas/autorizadas y vínculo activo propio. Una rutina no eliminada por atleta/fecha, incluso entre vínculos históricos. Propietario y relación originales inmutables: no hay reasignación, plantillas ni recurrencia.
+
+Editar/reemplazar ejercicios o borrar lógicamente solo rutina actual/futura, sin cumplimiento y con vínculo activo. DELETE libera fecha; no borra historial ni ejercicios. Relación terminada revoca lectura/cumplimiento del atleta; entrenador conserva consulta histórica propia. Nuevo vínculo, incluso con mismo entrenador, no reactiva asignaciones previas; fecha ocupada histórica devuelve conflicto.
+
+Cumplimiento independiente de hábitos: únicamente atleta asignado, fecha igual al día servidor, recurso no eliminado y vínculo activo. POST repetido válido conserva completed_at, revisión y una única fila. Es declaración del atleta, sin verificación física. Entrenador no completa, y rutina completada no se edita ni elimina.
+
+Mutaciones comparten advisory lock transaccional coaching 61001; desactivación mantiene orden cupo 60001/60002 → coaching 61001 → filas. Rutinas no adquieren locks de cupo. Se revalidan membresía, vínculo y revisión después del lock; commit precede al éxito. Índice único parcial y FK compuesta protegen invariantes entre procesos. PUT/DELETE usan expected_revision; cumplimiento incrementa revisión solo una vez. Conflictos SQL conocidos se traducen sin exponer trazas.

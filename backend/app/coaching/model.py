@@ -31,6 +31,7 @@ class TrainerAthlete(Base):
         CheckConstraint("athlete_id <> trainer_id", name="ck_relationship_participants"),
         CheckConstraint("(ended_at IS NULL AND ended_by IS NULL AND end_reason IS NULL) OR (ended_at IS NOT NULL AND end_reason IS NOT NULL AND ((end_reason = 'PARTICIPANT' AND ended_by IS NOT NULL AND ended_by IN (athlete_id, trainer_id)) OR (end_reason = 'ACCOUNT_DEACTIVATED' AND ended_by IS NULL)))", name="ck_relationship_end"),
         CheckConstraint("ended_at IS NULL OR ended_at >= started_at", name="ck_relationship_dates"),
+        Index("uq_relationship_identity", "id", "athlete_id", unique=True),
         Index("uq_relationship_active_athlete", "athlete_id", unique=True, postgresql_where=text("ended_at IS NULL")),
         Index("ix_relationship_trainer", "trainer_id", "ended_at"),
     )

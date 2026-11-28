@@ -3,6 +3,7 @@ from sqlalchemy import create_engine, pool
 
 from app.core.config import get_settings
 from app.db.base import Base
+from app.routines import model as routines_model
 from app.coaching import model as coaching_model
 from app.invitations import model as invitation_model
 from app.users import model  # Register model metadata

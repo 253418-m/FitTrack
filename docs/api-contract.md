@@ -150,3 +150,50 @@ Ejemplo de vínculo:
 ```json
 {"id":"00000000-0000-4000-8000-000000000003","athlete":{"id":"00000000-0000-4000-8000-000000000001","name":"Atleta de ejemplo","username":"atleta_ejemplo"},"trainer":{"id":"00000000-0000-4000-8000-000000000002","name":"Entrenador de ejemplo","username":"coach_ejemplo"},"started_at":"2026-11-28T07:00:00Z","ended_at":null,"ended_by":null,"end_reason":null}
 ```
+
+## P02.A · Backend de rutinas diarias · 28-11-2026
+
+P01 integrado por PR #5, merge `50bf766b7af4012177c827daefedd2494688242e`; sus comprobaciones manuales finales fueron confirmadas por el usuario. P02.A implementado localmente, sin commit ni push. Android, Room, FCM y aceptación conjunta P02 siguen pendientes.
+
+Validación PostgreSQL aislada: suite completa **125 PASS, 0 FAIL, 1 SKIP**; **35 casos nuevos** de rutinas. La omisión preexistente evita downgrade global de una base test poblada; el upgrade/downgrade de P02 sí se verificó en esquema transaccional aislado de fittrack_test. Alembic current/heads/check: c602routines01 y sin diferencias. Prueba HTTP TCP real adicional **1 PASS**, independiente de la suite: Uvicorn con fixtures en fittrack_test verificó creación 201, detalle/cumplimiento 200, ausencia de JWT 401 y rol incorrecto 403; health/OpenAPI 200. No se contabilizan reejecuciones como casos nuevos.
+
+Desarrollo: pg_dump custom validado mediante lectura completa con pg_restore, SHA-256 y ACL privada; respaldo fuera del repositorio en FitTrack-references/private-backups. Migración b601coaching01 → c602routines01 aplicada tras aprobar pruebas. Comparación de contenido anterior/posterior preservó exactamente 8 usuarios, 10 invitaciones, 3 solicitudes y 1 vínculo. Alembic check satisfactorio. FastAPI actualizado conserva 127.0.0.1:8000. No se modificó Android ni se ejecutaron sus pruebas.
+
+La cobertura visual y accesibilidad integral permanecen parciales; HTTPS AWS y futuras integraciones no se acreditan por estas pruebas.
+## Contrato vigente P02.A · E13–E17 y E26
+
+Este apartado sustituye los ejemplos preliminares de rutinas anteriores. E01–E12 se conservan; E18 (Deshacer) no se implementa. E26 era un identificador libre.
+
+| ID | Método y ruta /api/v1 | Entrada | Resultado |
+|---|---|---|---|
+| E13 | GET /routines | scheduled_date opcional; athlete_id opcional solo TRAINER | 200 RoutineResponse[]; vacío [] confirmado |
+| E14 | GET /routines/{id} | UUID rutina | 200 RoutineResponse |
+| E15 | POST /routines | CreateRoutine | 201 tras commit |
+| E16 | PUT /routines/{id} | UpdateRoutine completo + expected_revision | 200 confirmado |
+| E17 | DELETE /routines/{id} | query expected_revision entero >=1 obligatorio | 204 sin cuerpo tras borrado lógico |
+| E26 | POST /routines/{id}/complete | Sin cuerpo (se rechaza cualquier cuerpo) | 200 confirmado, idempotente |
+
+CreateRoutine: athlete_id UUID, scheduled_date YYYY-MM-DD, name 1–100, muscle_group 1–100, level 1–50, duration_minutes entero 1–1440, exercises 1–100 elementos. Textos recortados y no vacíos; enteros estrictos (booleanos rechazados). ExerciseInput: name 1–100, sets 1–100, repetitions 1–1000, position 0–99; posiciones únicas consecutivas desde cero, ordenadas en respuesta. Son límites técnicos adoptados al no existir máximos previos. Campos adicionales rechazados; trainer_id no admitido. UpdateRoutine contiene los mismos campos editables, sin athlete_id y con expected_revision >=1: no cambia identidad ni vínculo.
+
+RoutineResponse: id UUID, relationship_id UUID, athlete/trainer PublicMember {id,name,username}, scheduled_date, name, muscle_group, level, duration_minutes, status, completed_at nullable, created_at, updated_at, revision y exercises [{id,name,sets,repetitions,position}]. UUID completos, JSON snake_case, instantes UTC. Estado derivado: COMPLETED si hay cumplimiento; en otro caso SCHEDULED futuro, PENDING hoy, MISSED pasado. No se guarda status redundante.
+
+Listado TRAINER: asignaciones propias no eliminadas, actuales e históricas; ATHLETE: solo del vínculo activo. Orden fecha descendente y UUID; ejercicios por posición. Cargas selectin y consulta agrupada de identidades evitan N+1; listo para futura caché Room, sin implementarla.
+
+Errores con envoltura existente: 401 UNAUTHENTICATED, 403 FORBIDDEN/MEMBERSHIP_REQUIRED, 404 ROUTINE_NOT_FOUND (ajeno/eliminado/revocado), 409 ROUTINE_DATE_CONFLICT, RELATIONSHIP_NOT_ACTIVE, ROUTINE_NOT_EDITABLE, ROUTINE_NOT_DELETABLE, ROUTINE_NOT_COMPLETABLE y VERSION_CONFLICT; 422 VALIDATION_ERROR; 503 SERVICE_UNAVAILABLE. Una fecha ocupada no sobrescribe historial. No se reintentan mutaciones automáticamente.
+
+Ejemplo ficticio de creación:
+```json
+{"athlete_id":"00000000-0000-4000-8000-000000000001","scheduled_date":"2026-12-02","name":"Pierna","muscle_group":"Pierna","level":"Intermedio","duration_minutes":45,"exercises":[{"name":"Sentadillas","sets":3,"repetitions":12,"position":0}]}
+```
+
+ROUTINE_ASSIGNED tendrá su punto de integración tras commit de E15. No hay envío FCM ni notification_outbox en P02.A.
+
+### Reglas vigentes P02.A (prevalecen sobre reasignación y eliminación históricas)
+
+Día operativo centralizado en America/Merida, independiente del SO y de la fecha UTC; scheduled_date es DATE local ISO, auditoría TIMESTAMPTZ serializada UTC. Crear solo hoy/futuro, con membresías activas/autorizadas y vínculo activo propio. Una rutina no eliminada por atleta/fecha, incluso entre vínculos históricos. Propietario y relación originales inmutables: no hay reasignación, plantillas ni recurrencia.
+
+Editar/reemplazar ejercicios o borrar lógicamente solo rutina actual/futura, sin cumplimiento y con vínculo activo. DELETE libera fecha; no borra historial ni ejercicios. Relación terminada revoca lectura/cumplimiento del atleta; entrenador conserva consulta histórica propia. Nuevo vínculo, incluso con mismo entrenador, no reactiva asignaciones previas; fecha ocupada histórica devuelve conflicto.
+
+Cumplimiento independiente de hábitos: únicamente atleta asignado, fecha igual al día servidor, recurso no eliminado y vínculo activo. POST repetido válido conserva completed_at, revisión y una única fila. Es declaración del atleta, sin verificación física. Entrenador no completa, y rutina completada no se edita ni elimina.
+
+Mutaciones comparten advisory lock transaccional coaching 61001; desactivación mantiene orden cupo 60001/60002 → coaching 61001 → filas. Rutinas no adquieren locks de cupo. Se revalidan membresía, vínculo y revisión después del lock; commit precede al éxito. Índice único parcial y FK compuesta protegen invariantes entre procesos. PUT/DELETE usan expected_revision; cumplimiento incrementa revisión solo una vez. Conflictos SQL conocidos se traducen sin exponer trazas.

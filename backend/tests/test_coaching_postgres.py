@@ -179,7 +179,7 @@ def test_deactivation_ends_and_cancels(gym,key):
 def test_migration_constraints_and_check(gym):
     with gym[2].connect() as conn:
         assert conn.scalar(text("select current_database()"))=="fittrack_test"
-        assert conn.scalar(text("select version_num from alembic_version"))=="b601coaching01"
+        assert conn.scalar(text("select version_num from alembic_version"))=="c602routines01"
     config=Config("alembic.ini")
     from app.core.config import Settings
     config.attributes["database_url"]=Settings().test_database_url.get_secret_value()
