@@ -1,8 +1,16 @@
 # Plan incremental FitTrack · v6.1
 
+## P02.D · Validación conjunta · 28-11-2026
+
+Flujo autenticado de 18 pasos validado desde la interfaz Android contra FastAPI y fittrack_test reales, seguido de integración TCP de escenarios secundarios. Se corrigió el retorno Atletas → Rutinas: popBackStack recupera la entrada existente y mantiene activa su observación de ciclo de vida; pulsar la pestaña seleccionada no duplica rutas. Se corrigió también el host Hilt de la prueba de logout. Resultados consolidados en [cobertura](course-coverage.md). Backend development restaurado sin cambiar .env, datos QA eliminados por UUID y vínculo Carlos–Luis conservado.
+
+Siguiente etapa P03.A: cuatro hábitos privados (agua 8 vasos, sueño 7 horas, estiramiento 10 minutos, pasos automáticos 8000), meta 3/4, racha Should desde persistencia real; el día actual abierto no la interrumpe. Rutina independiente. P03.B incorporará hábitos/racha a Hoy; V01 conserva refinamiento visual integral. Aceptación manual pospuesta. Sin iniciar estas etapas ni publicar/integrar la rama.
+
+Revisión de publicación por patrones en los siete commits locales y cambios P02.D: sin coincidencias de JWT, claves privadas ni URI PostgreSQL; no constituye auditoría exhaustiva. El README de e513070 conserva históricamente un identificador de dispositivo físico; el actual usa DEVICE_SERIAL. No se reproduce ni se reescribe el historial. Push y PR a develop con Merge Commit quedan sujetos a autorización posterior; main/develop se conservan intactas.
+
 ## P02.C.1 · Estabilización · 28-11-2026
 
-P02.C.1 estabiliza vigencia de E26/E14, invalidación de lecturas previas, recuperación E09 de operaciones inaccesibles y cierre explícito tras revisión. Atrás cierra detalle y cancela su consulta; cambiar de pestaña conserva operación/filtro y limita lecturas al recurso visible. Eliminado HomeContent sin consumidores. No se amplía alcance. Evidencia en cobertura; P02.D aún no iniciado.
+P02.C.1 estabiliza vigencia de E26/E14, invalidación de lecturas previas, recuperación E09 de operaciones inaccesibles y cierre explícito tras revisión. Atrás cierra detalle y cancela su consulta; cambiar de pestaña conserva operación/filtro y limita lecturas al recurso visible. Eliminado HomeContent sin consumidores. No se amplía alcance. Evidencia en cobertura; al cerrar P02.C.1, P02.D estaba pendiente.
 
 ## P02.C · Rutinas del atleta · 28-11-2026
 
@@ -10,7 +18,7 @@ Hoy, listado con filtro remoto de fecha E13, detalle E14 y cumplimiento voluntar
 
 Plan vigente: P03.A incorporará backend de cuatro hábitos y racha diaria; P03.B incorporará hábitos y racha a Hoy. Racha Should: días consecutivos con al menos tres de cuatro hábitos cumplidos, calculados desde persistencia real; el día actual abierto no la rompe y la rutina es independiente. No implementados en P02.C. V01 realizará refinamiento visual integral antes de validación y entrega final. Consultar obligatoriamente mockups en cada etapa funcional.
 
-Validación automatizada P02.C completada: 96 unitarias PASS/0 FAIL/0 SKIP; 11 instrumentadas focalizadas PASS en emulator-5554/API37, incluido TCP health/OpenAPI. Lint 0 errores/22 advertencias; ambos APK compilados. Evidencia y límites en cobertura e inventario visual. P02.D no iniciado.
+Validación automatizada P02.C completada: 96 unitarias PASS/0 FAIL/0 SKIP; 11 instrumentadas focalizadas PASS en emulator-5554/API37, incluido TCP health/OpenAPI. Lint 0 errores/22 advertencias; ambos APK compilados. Evidencia y límites en cobertura e inventario visual. Al cerrar P02.C, P02.D estaba pendiente.
 
 ## R3.3.5 · Cierre de R3.3 y metodología aprobada · 28-11-2026
 

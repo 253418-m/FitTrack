@@ -1,5 +1,11 @@
 # Inventario de mockups aprobados v5.0 y FitTrack v6.1
 
+## P02.D · Validación conjunta · 28-11-2026
+
+Inspeccionadas referencias 08/10/15 y trazabilidad vigente 03/05/06/07–17; se conservan adaptaciones v6.1 (elección directa, opiniones, username, nivel, calendario y refresco). Capturas reales autenticadas QA inspeccionadas fuera del repositorio en FitTrack-references/evidence/p02d: p02d-real-today.png, p02d-real-completed.png, p02d-real-review.png y p02d-real-received-review.png. Muestran rutina del día, ejercicios/cumplimiento persistido, opinión publicada y lectura del entrenador; son cuentas QA temporales, diferenciadas de fixtures de Screen anteriores.
+
+Se verificaron composición renderizada, superficies oscuras, tarjetas y navegación inferior. Sin rediseño: V01 debe ajustar iconografía, proporciones, zonas de sistema claras, espaciados y pluralización de opiniones, y medir contraste/escalado. La captura de opinión muestra contenido desplazado, no toda la pantalla simultáneamente. E32 conserva cantidad real y ratings individuales, sin promedio global calculado desde una página. No se acredita fidelidad integral ni aceptación manual.
+
 ## P02.C.1 · Estabilización · 28-11-2026
 
 Se conserva la composición 03/05/06 de P02.C. Atrás de Android vuelve del detalle al listado y las consultas del detalle se cancelan al cerrarlo; operaciones pendientes permanecen en el ViewModel autenticado. Sin rediseño ni referencias nuevas. Se mantienen las capturas de fixtures y las diferencias visuales abiertas para V01.

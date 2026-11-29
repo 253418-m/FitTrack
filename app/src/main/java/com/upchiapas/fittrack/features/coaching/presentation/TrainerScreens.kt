@@ -61,9 +61,9 @@ import com.upchiapas.fittrack.core.designsystem.components.*
    }
   }
   TrainerNavigationBar(entry?.destination?.route,
-   {nav.navigate(TrainerRoutines){popUpTo<TrainerRoutines>();launchSingleTop=true}},
-   {nav.navigate(TrainerAthletes){popUpTo<TrainerRoutines>();launchSingleTop=true}},
-   {nav.navigate(TrainerReviews){popUpTo<TrainerRoutines>();launchSingleTop=true}})
+   {if(nav.currentDestination?.route!=TrainerRoutines::class.qualifiedName)nav.popBackStack<TrainerRoutines>(inclusive=false)},
+   {if(nav.currentDestination?.route!=TrainerAthletes::class.qualifiedName)nav.navigate(TrainerAthletes){popUpTo<TrainerRoutines>()}},
+   {if(nav.currentDestination?.route!=TrainerReviews::class.qualifiedName)nav.navigate(TrainerReviews){popUpTo<TrainerRoutines>()}})
  }
 }
 @Composable internal fun TrainerNavigationBar(selected:String?,routines:()->Unit,athletes:()->Unit,reviews:()->Unit){

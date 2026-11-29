@@ -1,5 +1,9 @@
 # Trazabilidad de la rúbrica · FitTrack v6.1
 
+## P02.D · Validación conjunta · 28-11-2026
+
+P02.D acredita integración automatizada de vinculación, rutinas y opiniones: interfaz Android real con cuentas QA aisladas, TCP autenticado y persistencia PostgreSQL, diferenciados de las pruebas Compose con fixtures. Resultados y correcciones focalizadas en [cobertura](course-coverage.md). Estados de error/reintento y concurrencia se acreditan mediante regresiones, sin presentarlos como recorridos visuales E2E de fallo de red. Sin aceptación manual nueva ni fidelidad integral acreditada; V01, hábitos, Room, hardware y los tres procesos completos permanecen pendientes. No se declara LOGRADO global ni se cambian pesos oficiales.
+
 ## P02.C.1 · Estabilización · 28-11-2026
 
 Estabilización focalizada de privacidad, concurrencia y navegación de HU15/HU35; resultados en cobertura. Conserva aceptación manual pospuesta, integración autenticada pendiente P02.D y fidelidad integral pendiente V01. No acredita LOGRADO global.
