@@ -5,6 +5,7 @@ from typing import Literal
 
 class Precondition(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    expected_reset_generation: StrictInt = Field(ge=0)
     expected_id: UUID | None
     expected_revision: StrictInt | None = Field(ge=1)
     @model_validator(mode="after")
@@ -22,6 +23,7 @@ class StepsInput(Precondition):
     steps: StrictInt = Field(ge=0, le=2147483647)
 
 class DailyResponse(BaseModel):
+    reset_generation: int
     exists: bool
     id: UUID | None
     habit_date: date

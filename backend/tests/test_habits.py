@@ -10,7 +10,7 @@ from alembic.config import Config
 from tests.test_auth_postgres import database, api
 from tests.test_coaching_postgres import gym, call
 from app.habits import service as s
-from app.habits.model import DailyHabit
+from app.habits.model import DailyHabit, HabitResetGeneration
 from app.habits.schemas import StepsInput
 from app.invitations.service import deactivate_user
 
@@ -22,13 +22,14 @@ def h(gym):
         with Session(gym[2]) as db:
             ids=[UUID(m["user"]["id"]) for m in gym[1].values()]
             db.execute(delete(DailyHabit).where(DailyHabit.athlete_id.in_(ids)))
+            db.execute(delete(HabitResetGeneration).where(HabitResetGeneration.athlete_id.in_(ids)))
             db.commit()
 
 def path(day=None):
     return "/habits/daily/"+str(day or s.gym_today())
 
 def body(row=None, **changes):
-    result=dict(expected_id=row["id"] if row else None, expected_revision=row["revision"] if row else None,
+    result=dict(expected_reset_generation=row["reset_generation"] if row else 0, expected_id=row["id"] if row else None, expected_revision=row["revision"] if row else None,
         water_completed=True, sleep_completed=True, stretching_completed=True)
     result.update(changes)
     return result
@@ -44,7 +45,7 @@ def test_flow(h):
     row=made.json();assert row["completed_count"]==3 and row["goal_reached"] and row["progress_percent"]==75
     same=save(h,row).json();assert same==row
     for steps,count in [(7999,3),(8000,4),(8000,4),(42,4)]:
-        reply=call(h,"put",path()+"/steps",json=dict(expected_id=row["id"],expected_revision=row["revision"],steps=steps))
+        reply=call(h,"put",path()+"/steps",json=dict(expected_reset_generation=0,expected_id=row["id"],expected_revision=row["revision"],steps=steps))
         assert reply.status_code==200
         new=reply.json();assert new["completed_count"]==count
         if steps<=row["steps"]:assert new==row
@@ -55,7 +56,7 @@ def test_flow(h):
     params=dict(expected_id=row["id"],expected_revision=row["revision"])
     assert call(h,"delete",path(),params=params).status_code==204
     assert call(h,"delete",path(),params=params).status_code==409
-    new=save(h).json();assert new["id"]!=row["id"]
+    new=save(h,expected_reset_generation=1).json();assert new["id"]!=row["id"]
     assert save(h,row).status_code==409
     summary=call(h,"get","/habits/history").json()
     assert len(summary["week"])==7 and summary["current_streak"]==1
@@ -72,7 +73,7 @@ def test_manual_validation(h,change):
 
 @pytest.mark.parametrize("steps",[-1,True,1.5,"8000",2147483648])
 def test_steps_validation(h,steps):
-    assert call(h,"put",path()+"/steps",json=dict(expected_id=None,expected_revision=None,steps=steps)).status_code==422
+    assert call(h,"put",path()+"/steps",json=dict(expected_reset_generation=0,expected_id=None,expected_revision=None,steps=steps)).status_code==422
 
 @pytest.mark.parametrize("offset",[-1,1])
 def test_today_only(h,offset):
@@ -97,7 +98,7 @@ def test_concurrent(h,kind):
         if kind=="reset" or (kind=="steps_reset" and i==0):
             r=call(h,"delete",path(),params=dict(expected_id=row["id"],expected_revision=row["revision"]))
         elif kind=="steps_reset":
-            r=call(h,"put",path()+"/steps",json=dict(expected_id=row["id"],expected_revision=row["revision"],steps=8000))
+            r=call(h,"put",path()+"/steps",json=dict(expected_reset_generation=0,expected_id=row["id"],expected_revision=row["revision"],steps=8000))
         else:r=save(h,row,water_completed=False if kind=="update" else True)
         return r.status_code
     with ThreadPoolExecutor(2) as pool: codes=list(pool.map(operation,[0,1]))

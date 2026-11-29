@@ -36,8 +36,8 @@ def test_zero_and_unmark(h):
     assert call(h,"get","/habits/history?from=2025-01-01&to=2027-01-01").status_code==422
 
 def test_steps_create_and_stale(h):
-    r=call(h,"put",path()+"/steps",json=dict(expected_id=None,expected_revision=None,steps=8000))
+    r=call(h,"put",path()+"/steps",json=dict(expected_reset_generation=0,expected_id=None,expected_revision=None,steps=8000))
     assert r.status_code==201
     row=r.json();assert row["completed_count"]==1
     new=save(h,row).json();assert new["completed_count"]==4
-    assert call(h,"put",path()+"/steps",json=dict(expected_id=row["id"],expected_revision=row["revision"],steps=9000)).status_code==409
+    assert call(h,"put",path()+"/steps",json=dict(expected_reset_generation=0,expected_id=row["id"],expected_revision=row["revision"],steps=9000)).status_code==409

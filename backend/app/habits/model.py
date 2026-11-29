@@ -5,6 +5,13 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 from app.users.model import utc_now
 
+class HabitResetGeneration(Base):
+    __tablename__ = "habit_reset_generations"
+    __table_args__ = (CheckConstraint("generation > 0", name="ck_habit_reset_generation"),)
+    athlete_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), primary_key=True)
+    habit_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    generation: Mapped[int] = mapped_column(Integer)
+
 class DailyHabit(Base):
     __tablename__ = "daily_habits"
     __table_args__ = (

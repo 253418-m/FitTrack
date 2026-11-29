@@ -1,19 +1,19 @@
 from datetime import timedelta, timezone
-from sqlalchemy import select
+from sqlalchemy import select, literal, Date, func, and_
 from app.coaching.service import authorized, lock_coaching
 from app.core.errors import ApiError
 from app.users.model import UserRole, utc_now
 from app.routines.service import gym_today
-from app.habits.model import DailyHabit
+from app.habits.model import DailyHabit, HabitResetGeneration
 from app.habits.schemas import DailyResponse, Summary, WeekDay
 
 MANUAL = ("water_completed", "sleep_completed", "stretching_completed")
 
-def response(day, row=None):
+def response(day, row=None, generation=0):
     values = {key: bool(getattr(row, key, False)) for key in MANUAL}
     steps = row.steps if row else 0
     count = sum(values.values()) + int(steps >= 8000)
-    return DailyResponse(exists=row is not None, id=row.id if row else None, habit_date=day,
+    return DailyResponse(reset_generation=generation, exists=row is not None, id=row.id if row else None, habit_date=day,
         **values, steps=steps, steps_completed=steps >= 8000, revision=row.revision if row else None,
         created_at=row.created_at.astimezone(timezone.utc) if row else None,
         updated_at=row.updated_at.astimezone(timezone.utc) if row else None,
@@ -34,9 +34,16 @@ def streaks(reached, today):
         anchor -= timedelta(days=1)
     return current, best
 
+def records(db, athlete_id, days):
+    # Anchor dates preserve absence; both values come from the same SQL snapshot.
+    stmt = select(days.c.day, DailyHabit, func.coalesce(HabitResetGeneration.generation, 0)).select_from(days).outerjoin(
+        DailyHabit, and_(DailyHabit.athlete_id == athlete_id, DailyHabit.habit_date == days.c.day)).outerjoin(
+        HabitResetGeneration, and_(HabitResetGeneration.athlete_id == athlete_id, HabitResetGeneration.habit_date == days.c.day))
+    return {day: response(day, row, generation) for day, row, generation in db.execute(stmt)}
+
 def read(db, athlete_id, day):
-    row = db.scalar(select(DailyHabit).where(DailyHabit.athlete_id == athlete_id, DailyHabit.habit_date == day))
-    return response(day, row)
+    days = select(literal(day, type_=Date).label("day")).subquery()
+    return records(db, athlete_id, days)[day]
 
 def summary(db, athlete_id, start=None, end=None):
     today = gym_today()
@@ -45,22 +52,23 @@ def summary(db, athlete_id, start=None, end=None):
     if end < start or (end-start).days > 365:
         raise ApiError(422, "VALIDATION_ERROR", "Rango máximo de 366 fechas.")
     # One statement gives history, today, week and streak inputs a common PostgreSQL snapshot.
-    rows = list(db.scalars(select(DailyHabit).where(DailyHabit.athlete_id == athlete_id,
-        DailyHabit.habit_date <= today).order_by(DailyHabit.habit_date)))
-    records = {r.habit_date: response(r.habit_date, r) for r in rows}
-    reached = {day for day, r in records.items() if r.goal_reached}
+    days = select(DailyHabit.habit_date.label("day")).where(DailyHabit.athlete_id == athlete_id, DailyHabit.habit_date <= today).union(
+        select(HabitResetGeneration.habit_date).where(HabitResetGeneration.athlete_id == athlete_id, HabitResetGeneration.habit_date <= today),
+        *[select(literal(monday + timedelta(days=i), type_=Date)) for i in range(7)]).subquery()
+    confirmed = records(db, athlete_id, days)
+    reached = {day for day, r in confirmed.items() if r.goal_reached}
     current, best = streaks(reached, today)
     week = []
     for i in range(7):
         day = monday + timedelta(days=i)
-        r = records.get(day) or response(day)
+        r = confirmed[day]
         state = "FUTURE" if day > today else ("TODAY_REACHED" if r.goal_reached else "TODAY_PENDING") if day == today else ("PAST_REACHED" if r.goal_reached else "PAST_NOT_REACHED")
         week.append(WeekDay(date=day, state=state, record=r))
-    daily = records.get(today) or response(today)
+    daily = confirmed[today]
     return Summary(business_date=today, today=daily, completed_count=daily.completed_count,
         goal_reached=daily.goal_reached, progress_percent=daily.progress_percent,
         current_streak=current, best_streak=best, week=week,
-        history=[r for d,r in records.items() if start <= d <= end])
+        history=[r for d,r in sorted(confirmed.items()) if start <= d <= end and r.exists])
 
 def mutate(db, athlete_id, day, expected_id, expected_revision, data=None, steps=False, remove=False):
     # Reuse the existing lock ordering to serialize membership deactivation too.
@@ -70,6 +78,10 @@ def mutate(db, athlete_id, day, expected_id, expected_revision, data=None, steps
         raise ApiError(403, "FORBIDDEN", "Acceso no permitido.")
     if day != gym_today():
         raise ApiError(422, "VALIDATION_ERROR", "Solo puede modificarse el día actual.")
+    reset = db.get(HabitResetGeneration, (athlete_id, day))
+    generation = reset.generation if reset else 0
+    if not remove and data.expected_reset_generation != generation:
+        raise ApiError(409, "VERSION_CONFLICT", "El día fue restablecido; consulta su generación actual.")
     row = db.scalar(select(DailyHabit).where(DailyHabit.athlete_id == athlete_id,
         DailyHabit.habit_date == day).with_for_update())
     if row is None:
@@ -82,6 +94,10 @@ def mutate(db, athlete_id, day, expected_id, expected_revision, data=None, steps
     elif row.id != expected_id or row.revision != expected_revision:
         raise ApiError(409, "VERSION_CONFLICT", "Registro actualizado o reemplazado; consulta el estado actual.")
     elif remove:
+        if reset is None:
+            db.add(HabitResetGeneration(athlete_id=athlete_id, habit_date=day, generation=1))
+        else:
+            reset.generation += 1
         db.delete(row)
         db.flush()
         return None
@@ -96,4 +112,4 @@ def mutate(db, athlete_id, day, expected_id, expected_revision, data=None, steps
             row.revision += 1
         row.updated_at = utc_now()
     db.flush()
-    return response(day,row)
+    return response(day,row,generation)
