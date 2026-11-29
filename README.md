@@ -24,7 +24,29 @@ Ambos roles, `ATHLETE` y `TRAINER`, compartirán la aplicación, la API y Postgr
 
 ## Entorno Android
 
-Windows con Android Studio, JDK compatible con AGP 9.5.2 y SDK 37. Se reutiliza Gradle Wrapper 9.6.0. Abrir la raíz en Android Studio y sincronizar Gradle. Para validar en PowerShell:
+Windows con Android Studio, JDK compatible con AGP 9.5.2 y SDK 37. Se reutiliza Gradle Wrapper 9.6.0. Abrir la raíz en Android Studio y sincronizar Gradle. Debug usa `fittrack.debugApiBaseUrl`, que admite solo `http://10.0.2.2:8000/` (predeterminado para emulador) y `http://127.0.0.1:8000/` (teléfono por USB/ADB Reverse). Release mantiene HTTPS obligatorio. Android Studio Run sin esta propiedad puede reinstalar el APK con el host predeterminado del emulador; al probar USB, recompilar y reinstalar con el comando explícito.
+
+PowerShell, emulador:
+
+```powershell
+.\\gradlew.bat :app:assembleDebug --console=plain
+$adb = "$env:LOCALAPPDATA\\Android\\Sdk\\platform-tools\\adb.exe"
+& $adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+PowerShell, teléfono USB (sustituye el serial por el de `adb devices`):
+
+```powershell
+$adb = "$env:LOCALAPPDATA\\Android\\Sdk\\platform-tools\\adb.exe"
+& $adb -s DEVICE_SERIAL reverse tcp:8000 tcp:8000
+.\\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest '-Pfittrack.debugApiBaseUrl=http://127.0.0.1:8000/' --console=plain
+& $adb -s DEVICE_SERIAL install -r app/build/outputs/apk/debug/app-debug.apk
+& $adb -s DEVICE_SERIAL install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+```
+
+Para comprobar health/OpenAPI desde el dispositivo, ejecutar `debugHealthAndOpenApiUseConfiguredDeviceTcp` en el APK de pruebas. En API 37+ el permiso debug `ACCESS_LOCAL_NETWORK` puede requerir autorización según la configuración del dispositivo.
+
+Para validar en PowerShell:
 
 ```powershell
 .\gradlew.bat :app:assembleDebug --console=plain

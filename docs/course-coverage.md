@@ -1,5 +1,36 @@
 # Cobertura académica FitTrack · v6.1
 
+## R3.3.5 · Cierre de R3.3 y metodología aprobada · 28-11-2026
+
+Validación automatizada de R3.3 completada; la evidencia está en la sección R3.3.4.1. La aceptación manual de las últimas correcciones queda pospuesta por decisión del usuario y no se considera aprobada. La metodología futura y el estado pendiente de fidelidad visual se registran en el [plan de desarrollo](development-plan.md). No se declara cumplimiento global.
+
+
+## R3.3.4.1 · Validación USB completada
+
+Indicador de Rutinas elevado fuera de Content; indicadores coaching acotados al recurso correspondiente. Filtros de fecha/atleta se aplican localmente sobre la lista autorizada completa de E13, sin filtrado remoto; su estado local se conserva durante recarga. La aceptación manual del flujo completo con filtros permanece pendiente.
+
+Samsung SM-S711B/API36 autorizado: compilación consolidada USB satisfactoria, 80 unitarias PASS/0 FAIL/0 SKIP y lint 0 errores/22 advertencias. AndroidJUnitRunner confirmó OK (27 tests) en las tres clases afectadas: calendario selecciona 29-11-2026 desde 28-11, confirma/limpia/cancela; conversión UTC civil; gesto genera una lectura; username copiado y UUID oculto; recuperación/reconciliación conservadas. Selectores obsoletos de icono y fecha completa se corrigieron tras fallos iniciales; no se suman reejecuciones. Prueba TCP desde teléfono obtuvo HTTP200 en health/OpenAPI y verificó E32, usando BuildConfig y ADB Reverse. Sin concesión de ACCESS_LOCAL_NETWORK en API36. Backend no se volvió a probar.
+
+Ambos APK instalados con -r, sin borrar datos, con fittrack.debugApiBaseUrl=http://127.0.0.1:8000/. Aceptación manual y fidelidad integral pendientes; no acreditar cumplimiento global.
+
+## Evidencia R3.3.3 · 28-11-2026
+
+Regresiones añadidas sobre reconciliación única, navegación consumida una vez, operación retenida al recrear destino/logout, recarga antigua frente a otro perfil y páginas tardías tras refresh en ambos roles. Unitarias XML: **80 PASS, 0 FAIL, 0 SKIP**, cinco casos más que R3.3.2, sin sumar reejecuciones. Lint: **0 errores, 22 advertencias**. assembleDebug satisfactorio. Se mantienen advertencias previas y deprecación ClipboardManager; sin dependencias nuevas.
+
+Una ejecución instrumentada detectó timeout del HTTP real desde Android: el permiso runtime debug API 37 no estaba preparado tras reinstalar el APK. Se añadió concesión explícita y comprobación del permiso declarado antes del caso TCP, sin cambiar seguridad release, red ni backend. Suite instrumentada completa final XML: **37 PASS, 0 FAIL, 0 SKIP**, incluido TCP real de health/OpenAPI desde 10.0.2.2. No confundir finalización de TestRunner con aprobación. Un intento de compilación simultánea sufrió bloqueo Windows de classes.jar; repetición secuencial de unitarias/lint/assembleDebug satisfactoria, sin clean ni dependencias nuevas. Una ejecución filtrada adicional registró fallo de arranque del proceso de instrumentación aunque Gradle devolvió éxito: no se acredita ese resultado. Sus tres casos de captura se repitieron directamente con AndroidJUnitRunner (1 y 2 casos OK) y después con Gradle de forma secuencial: XML final filtrado 3 PASS/0 FAIL/0 SKIP. No se suman estas reejecuciones a los 37. XML de la suite completa preservado externamente en FitTrack-references/evidence/r333/instrumented-final37.xml.
+
+APK final instalado después de las instrumentadas mediante install -r, sin desinstalación ni limpieza manual. Arranque frío satisfactorio en emulator-5554/API 37: pantalla de inicio de sesión y proceso vivo, sin errores AndroidRuntime del proceso. Permiso debug ACCESS_LOCAL_NETWORK concedido; host health/OpenAPI HTTP 200. No hay sesión autorizada disponible: consultas y mutaciones autenticadas reales pendientes del usuario. La revisión visual utiliza capturas Compose con fixtures, separadas de un smoke autenticado real. [Inventario](design/mockup-inventory.md) identifica referencias y limitaciones. E32 ofrece total y ratings individuales, sin promedio global. Aceptación manual y publicación/edición real de opiniones junto a P02.C pendientes; no se acredita fidelidad integral ni P01 v6.1 completo. Sin pruebas backend repetidas.
+
+## Evidencia R3.3.2 · 28-11-2026
+
+Gradle :app:testDebugUnitTest y :app:compileDebugAndroidTestKotlin satisfactorios. XML consolidado: **75 PASS, 0 FAIL, 0 SKIP**; no sumar reejecuciones a este conteo. Se conservan regresiones de autenticación, Retrofit v6.1 y CRUD rutinas. Pruebas de solicitudes incompatibles se sustituyeron por selección/cambio y ausencia de rutas retiradas.
+
+Fakes controlables verifican elección/cambio/finalización, vínculo esperado obsoleto, cupo agotado conservando anterior, doble envío, incertidumbre persistente, reconciliación fallida/observada con revisión explícita, éxito con recarga fallida, logout durante mutación, generaciones de cuenta/perfil/búsqueda, debounce/filtros, elegibilidad y borrador, publicación/edición, rating inicial cero, comentarios de 500/501 puntos de código (incluidos emoji), errores independientes, paginación remota sin duplicados y reintento sin avanzar offset. CANCELLED no permite editar/eliminar en ViewModel.
+
+Compose actualizado y compilado: estados inicial/carga/error/ausencia, confirmaciones, entrenador lleno, opinión sin rating inicial, capacidad cero, identidad/copia completa, lectura de opiniones, prohibición de finalización TRAINER, barra Rutinas/Atletas/Opiniones y selector precargado al editar. **No se ejecutaron instrumentadas** ni lint completo en este bloque; no hay evidencia nueva del emulador, HTTP Android o aceptación manual. Las advertencias de ClipboardManager deprecado permanecen; no se cambió autenticación.
+
+Referencias reales inspeccionadas y adaptaciones en [inventario](design/mockup-inventory.md). Sin render de previews ni acreditación de fidelidad integral. Backend/DB/datos de demostración intactos; no se repitió suite backend.
+
 ## Evidencia R3.2 · 28-11-2026
 
 Suite consolidada: **163 PASS, 0 FAIL, 1 SKIP**; 25 casos adicionales frente a 138 previos, sin sumar reejecuciones. Primera consolidada detectó expectativa OpenAPI antigua; corregida. SKIP previo protege base test poblada. PostgreSQL real verifica entradas estrictas, normalización, límites, elegibilidad, persistencia histórica/no-op, unicidad SQL/concurrente, agregados sin N+1, paginación coherente, carreras frente a cambio/finalización/desactivación/cumplimiento y frontera segura de migración.

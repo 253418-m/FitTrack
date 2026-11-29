@@ -1,5 +1,34 @@
 # Trazabilidad de la rúbrica · FitTrack v6.1
 
+## R3.3.5 · Cierre de R3.3 y metodología aprobada · 28-11-2026
+
+Validación automatizada de R3.3 completada; la evidencia está en la sección R3.3.4.1. La aceptación manual de las últimas correcciones queda pospuesta por decisión del usuario y no se considera aprobada. La metodología futura y el estado pendiente de fidelidad visual se registran en el [plan de desarrollo](development-plan.md). No se declara cumplimiento global.
+
+
+## R3.3.4.1 · Validación USB completada
+
+Indicador de Rutinas elevado fuera de Content; indicadores coaching acotados al recurso correspondiente. Filtros de fecha/atleta se aplican localmente sobre la lista autorizada completa de E13, sin filtrado remoto; su estado local se conserva durante recarga. La aceptación manual del flujo completo con filtros permanece pendiente.
+
+Samsung SM-S711B/API36 autorizado: compilación consolidada USB satisfactoria, 80 unitarias PASS/0 FAIL/0 SKIP y lint 0 errores/22 advertencias. AndroidJUnitRunner confirmó OK (27 tests) en las tres clases afectadas: calendario selecciona 29-11-2026 desde 28-11, confirma/limpia/cancela; conversión UTC civil; gesto genera una lectura; username copiado y UUID oculto; recuperación/reconciliación conservadas. Selectores obsoletos de icono y fecha completa se corrigieron tras fallos iniciales; no se suman reejecuciones. Prueba TCP desde teléfono obtuvo HTTP200 en health/OpenAPI y verificó E32, usando BuildConfig y ADB Reverse. Sin concesión de ACCESS_LOCAL_NETWORK en API36. Backend no se volvió a probar.
+
+Ambos APK instalados con -r, sin borrar datos, con fittrack.debugApiBaseUrl=http://127.0.0.1:8000/. Aceptación manual y fidelidad integral pendientes; no acreditar cumplimiento global.
+
+## R3.3.4 · 28-11-2026
+
+R3.3.4 incorpora mejoras focalizadas solicitadas por el usuario; no cambia pesos ni acredita LOGRADO global. Aceptación manual de nuevas correcciones y P02.C pendientes.
+
+## R3.3.3 · Evidencia Android delimitada · 28-11-2026
+
+Estabilización focalizada de concurrencia, reconciliación y ciclo de navegación; resultados finales en [cobertura](course-coverage.md). Las capturas Compose del emulador contienen fixtures y la conectividad HTTP de Android no acredita operaciones autenticadas. Referencias y límites de comparación visual en [inventario](design/mockup-inventory.md). E32 mantiene total real y ratings individuales, sin promedio global calculado desde páginas.
+
+Aceptación manual de P01 v6.1, fidelidad/accesibilidad integrales y P02.C siguen pendientes. Publicación/edición real de opiniones se aceptará conjuntamente con P02.C. No se modifica elegibilidad, prioridades ni C01–C09/pesos; sin LOGRADO global. No se repitieron pruebas backend ni se atribuyeron nuevas verificaciones docentes.
+
+## R3.3.2 · Android v6.1 parcial de aceptación · 28-11-2026
+
+Presentación de HU38–HU40/HU42–HU45 y finalización propia adaptada al backend operativo, con separación Route/Screen/ViewModel/UseCase, aislamiento de sesión y reconciliación sin reintento de escrituras. Solicitudes retiradas de producción. Evidencia: 75 unitarias PASS, 0 FAIL/0 SKIP; instrumentadas compiladas, no ejecutadas. [Cobertura](course-coverage.md) delimita resultados.
+
+C01–C09 y pesos oficiales intactos. R3.3.3, aceptación manual, fidelidad visual, accesibilidad integral, P02.C, Room/FCM/hardware/HTTPS y demás obligaciones pendientes no quedan acreditados por esta compilación. Sin LOGRADO global.
+
 ## R3.2 · Backend opiniones · 28-11-2026
 
 HU38/HU42/HU43/HU44 tienen backend operativo con PostgreSQL/REST y agregados reales; aceptación Android pendiente. Evidencia consolidada 163 PASS/0 FAIL/1 SKIP y TCP en [cobertura](course-coverage.md). No acredita P01 v6.1 completo, fidelidad visual ni LOGRADO global. Pesos C01–C09 intactos.

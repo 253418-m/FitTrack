@@ -52,7 +52,8 @@ def test_catalog(gym,query):
     t=gym[1]["t"]["user"]
     q={"name":t["name"],"username":t["username"][4:],"uuid":t["id"],"at":" @"+t["username"]+" "}.get(query)
     r=call(gym,"get","/trainers",params={} if q is None else {"query":q})
-    assert r.status_code==200 and t["id"] in [p["id"] for p in r.json()]
+    assert r.status_code == 200
+    assert (t["id"] in [p["id"] for p in r.json()]) == (query != "uuid")
     for p in r.json():
         assert "email" not in p and p["rating_average"] is None and p["review_count"]==0
 

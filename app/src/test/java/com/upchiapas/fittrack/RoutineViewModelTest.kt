@@ -15,7 +15,7 @@ class RoutineViewModelTest {
  private val a=PublicMember("a","Ana","ana")
  private val t=PublicMember("t","Trainer","trainer")
  private val link=CoachingRelationship("link",a,t,Instant.EPOCH,null,null,null)
- private val input=CreateRoutineInput("a",LocalDate.of(2026,11,29),"Pierna","Pierna","Inicial",30,listOf(ExerciseInput("Squat",3,12,0)))
+ private val input=CreateRoutineInput("a",LocalDate.of(2026,11,29),"Pierna","Pierna","Principiante",30,listOf(ExerciseInput("Squat",3,12,0)))
  private fun routine(revision:Int=1)=Routine("routine","link",a,t,input.scheduledDate,input.name,input.muscleGroup,input.level,30,RoutineStatus.SCHEDULED,null,Instant.EPOCH,Instant.EPOCH,revision,listOf(RoutineExercise("e","Squat",3,12,0)))
  private inner class Fake:RoutineRepository{
   var items=listOf<Routine>();var writes=0;var error:String?=null;var failRead=false;var gate:CompletableDeferred<Unit>?=null
@@ -26,20 +26,9 @@ class RoutineViewModelTest {
   override suspend fun delete(id:String,revision:Int){writes++;items=emptyList();error?.let{throw RoutineFailure(it)}}
   override suspend fun complete(id:String)=routine()
  }
- private inner class Coaching:CoachingRepository{
+ private inner class Coaching:CoachingFake(){
   var fail=false
-  override suspend fun athletes():List<CoachingRelationship>{if(fail)throw CoachingFailure("OFFLINE");return listOf(link)}
-  override suspend fun athlete(id:String)=link
-  override suspend fun trainers(query:String?)=listOf(t)
-  override suspend fun trainer(id:String)=t
-  override suspend fun current()=link
-  override suspend fun sent()=emptyList<CoachingRequest>()
-  override suspend fun received()=emptyList<CoachingRequest>()
-  override suspend fun request(trainerId:String):CoachingRequest=error("unused")
-  override suspend fun accept(id:String):CoachingRequest=error("unused")
-  override suspend fun reject(id:String):CoachingRequest=error("unused")
-  override suspend fun cancel(id:String):CoachingRequest=error("unused")
-  override suspend fun end(relationshipId:String)=link
+  override suspend fun athletes():List<CoachingRelationship>{if(fail)throw CoachingFailure("OFFLINE");return listOf(this@RoutineViewModelTest.link)}
  }
  private class Session:SessionRepository{
   override val state=MutableStateFlow<SessionState>(SessionState.Authenticated(User("t","Trainer","trainer","t@example.com",Role.TRAINER),100))
@@ -88,6 +77,11 @@ class RoutineViewModelTest {
  @Test fun conflictPreservesOriginalRevisionAndNoNavigation()=check{f,_,_,v->
   f.error="VERSION_CONFLICT";v.save(input,routine());runCurrent()
   assertEquals(MutationPhase.BusinessError,v.state.value.mutation);assertEquals(0L,v.state.value.navigationVersion)
+ }
+ @Test fun cancelledCannotEditOrDelete()=check{f,_,_,v->
+  val cancelled=routine().copy(status=RoutineStatus.CANCELLED,cancelledAt=Instant.EPOCH,cancellationReason="RELATIONSHIP_ENDED")
+  assertFalse(v.editable(cancelled))
+  v.save(input,cancelled);v.remove(cancelled);runCurrent();assertEquals(0,f.writes)
  }
  @Test fun comparisonUsesContentAndOrder() {
   assertTrue(routineMatches(routine(),input.copy(name=" Pierna ")))

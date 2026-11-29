@@ -1,5 +1,9 @@
 # Requisitos de FitTrack · v6.1
 
+## R3.3.4 · 28-11-2026
+
+Decisión del usuario R3.3.4: RF-19/RF-64 buscan solo nombre y username; RF-30 identifica mediante nombre, @username y copia de usuario. UUID permanece técnico. Filtro de rutinas mediante calendario accesible sin restringir historial; refresco por gesto y recuperación explícita conservados.
+
 ## Requisitos normativos v6.1 · R3.0 · 28-11-2026
 
 Fuente de decisiones: [V61-D01–D10 y precisiones propuestas](decisions.md). Solo este apartado y las reglas previas compatibles son vigentes. Implementación y evidencia se consultan en [cobertura](course-coverage.md).
@@ -9,7 +13,7 @@ RF-21–RF-25, RF-28 y RF-32–RF-34: **SUPERSEDED** por RF-63–RF-70/RF-73; no
 | ID nuevo | Requisito verificable | Prioridad / HU / proceso |
 |---|---|---|
 | RF-63 | CLI consulta/configura capacidad individual inicial 10; ocupación derivada, no reducir bajo ocupación. | Must / HU37 / P01 |
-| RF-64 | Catálogo/perfil con disponibilidad, promedio real nullable y cantidad; búsqueda nombre/usuario/UUID, filtro cupo y orden valoración. | Must / HU08,HU38 / P01 |
+| RF-64 | Catálogo/perfil con disponibilidad, promedio real nullable y cantidad; búsqueda nombre/usuario, filtro cupo y orden valoración. | Must / HU08,HU38 / P01 |
 | RF-65 | Selección directa autorizada crea un único vínculo activo tras validar cupo concurrentemente. | Must / HU39 / P01 |
 | RF-66 | Cambio con vínculo esperado atómico; fallo conserva relación anterior. | Must / HU40 / P01 |
 | RF-67 | Operador finaliza mediante CLI con motivo/auditoría; atleta conserva finalización propia. | Must / HU12,HU41 / P01 |

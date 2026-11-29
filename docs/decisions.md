@@ -1,5 +1,9 @@
 # Decisiones y asuntos pendientes · FitTrack v6.1
 
+## R3.3.4 · 28-11-2026
+
+R3.3.4 · decisión expresa del usuario: búsqueda exclusiva por nombre y username; UUID interno sin cambios de esquema. Calendario Material 3 para consulta histórica y Pull to Refresh mejoran usabilidad; se conservan Reintentar y reconciliación explícita de escrituras. No equivale a aceptación manual de estas correcciones.
+
 ## Aplicación R3.2 · 28-11-2026
 
 V61-D04/D05/D06 y V61-T05/T06 aplicadas al backend de opiniones. Elegibilidad exige atleta/entrenador activos autorizados, vínculo activo y cumplimiento persistido cuyo propietario original sea ese entrenador; experiencia de relación anterior sirve si existe nuevo vínculo activo. Lectura histórica no exige elegibilidad de escritura. Opinión permanece al finalizar/desactivar y sigue aportando al promedio; entrenador fuera de catálogo no se expone al atleta.

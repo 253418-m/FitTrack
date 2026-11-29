@@ -6,6 +6,14 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val debugApiBaseUrl = providers.gradleProperty("fittrack.debugApiBaseUrl")
+    .orElse("http://10.0.2.2:8000/")
+    .get()
+val allowedDebugApiUrls = setOf("http://10.0.2.2:8000/", "http://127.0.0.1:8000/")
+require(debugApiBaseUrl in allowedDebugApiUrls) {
+    "fittrack.debugApiBaseUrl must be one of: ${allowedDebugApiUrls.joinToString()}"
+}
+
 android {
     namespace = "com.upchiapas.fittrack"
     compileSdk {
@@ -24,7 +32,7 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8000/\"")
+            buildConfigField("String", "API_BASE_URL", "\"$debugApiBaseUrl\"")
         }
         release {
             buildConfigField("String", "API_BASE_URL", "\"\"")

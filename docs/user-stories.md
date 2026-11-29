@@ -1,5 +1,9 @@
 # Historias de usuario · FitTrack v6.1
 
+## R3.3.4 · 28-11-2026
+
+R3.3.4: HU08 busca por nombre/username (incluido @), sin búsqueda especial por UUID; Las historias de identificación muestran nombre/usuario y copian username, ocultando UUID. Calendario conserva filtro al cancelar y permite quitar fecha. Actualización conserva filtros y no repite mutaciones inciertas. Aceptación manual de estas mejoras pendiente.
+
 ## Avance backend R3.2 · 28-11-2026
 
 HU38/HU42/HU43/HU44: componente backend implementado (E01/E02 y E29–E32), aceptación Android pendiente R3.3. Opiniones voluntarias, persistentes y elegibilidad real según [contrato](api-contract.md). El estado PLANNED de las tablas R3.0 conserva su contexto de diseño; no describe el avance posterior. Sin cambios de prioridad ni IDs.

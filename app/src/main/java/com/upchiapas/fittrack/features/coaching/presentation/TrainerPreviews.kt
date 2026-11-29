@@ -7,17 +7,17 @@ import com.upchiapas.fittrack.features.auth.domain.User
 import com.upchiapas.fittrack.features.auth.domain.Role
 import com.upchiapas.fittrack.ui.theme.FitTrackTheme
 import java.time.Instant
-private val a=PublicMember("00000000-0000-4000-8000-000000000001","Ana Ejemplo","ana_ejemplo")
-private val t=PublicMember("00000000-0000-4000-8000-000000000002","Luis Ejemplo","coach_ejemplo")
-private val relation=CoachingRelationship("00000000-0000-4000-8000-000000000003",a,t,Instant.parse("2026-11-28T07:00:00Z"),null,null,null)
-@Composable private fun Frame(state: TrainerState,title: String) { FitTrackTheme { Surface { TrainerScreen(state,title,{},{},{},{_,_->},{}) } } }
-@Preview @Composable fun AthletesEmptyPreview() = Frame(TrainerState(loading=false),"Mis atletas")
-@Preview @Composable fun AthletesContentPreview() = Frame(TrainerState(loading=false,athletes=listOf(relation)),"Mis atletas")
-@Preview @Composable fun PendingRequestsPreview() = Frame(TrainerState(loading=false,requests=listOf(CoachingRequest("00000000-0000-4000-8000-000000000004",a,t,RequestStatus.PENDING,relation.startedAt,null))),"Solicitudes recibidas")
-@Preview @Composable fun ResolvedRequestsPreview() = Frame(TrainerState(loading=false,requests=listOf(CoachingRequest("00000000-0000-4000-8000-000000000004",a,t,RequestStatus.ACCEPTED,relation.startedAt,relation.startedAt))),"Solicitudes recibidas")
-@Preview @Composable fun AthleteDetailPreview() = Frame(TrainerState(loading=false,detail=relation),"Detalle del atleta")
-@Preview @Composable fun NetworkErrorPreview() = Frame(TrainerState(loading=false,loadFailed=true,message=coachingMessage("OFFLINE")),"Mis atletas")
-@Preview @Composable fun TrainerIdentityPreview() { FitTrackTheme { Surface { TrainerIdentity(User(t.id,t.name,t.username,"example@example.com",Role.TRAINER),{}) } } }
-
-@Preview @Composable fun AthleteInitialDetailPreview() = Frame(TrainerState(loading=false),"Detalle del atleta")
-@Preview @Composable fun AthleteUnavailableDetailPreview() = Frame(TrainerState(loading=false,detailPhase=DetailPhase.Unavailable),"Detalle del atleta")
+private val a=PublicMember("athlete","Ana Ejemplo","ana_ejemplo")
+private val t=PublicMember("trainer","Luis Ejemplo","coach_ejemplo")
+private val relation=CoachingRelationship("relationship",a,t,Instant.EPOCH,null,null,null)
+private val ready=TrainerState(athletes=CoachingResource(LoadPhase.Content,emptyList()),capacity=CoachingResource(LoadPhase.Content,TrainerCapacity(10,0,10)))
+@Composable private fun Frame(state:TrainerState,title:String){FitTrackTheme{Surface{TrainerScreen(state,title)}}}
+@Preview @Composable fun AthletesEmptyPreview()=Frame(ready,"Mis atletas")
+@Preview @Composable fun AthletesContentPreview()=Frame(ready.copy(athletes=CoachingResource(LoadPhase.Content,listOf(relation)),capacity=CoachingResource(LoadPhase.Content,TrainerCapacity(10,1,9))),"Mis atletas")
+@Preview @Composable fun TrainerReviewsEmptyPreview()=Frame(ready.copy(reviews=ReviewFeed(LoadPhase.Content)),"Mis opiniones")
+@Preview @Composable fun TrainerReviewsContentPreview()=Frame(ready.copy(reviews=ReviewFeed(LoadPhase.Content,listOf(TrainerReview("review",a,t.id,4,"Buen seguimiento",Instant.EPOCH,Instant.EPOCH)),1,1)),"Mis opiniones")
+@Preview @Composable fun AthleteDetailPreview()=Frame(ready.copy(detail=relation,detailPhase=DetailPhase.Content),"Detalle del atleta")
+@Preview @Composable fun NetworkErrorPreview()=Frame(ready.copy(athletes=CoachingResource(LoadPhase.Error,error="No hay conexión.")),"Mis atletas")
+@Preview @Composable fun AthleteInitialDetailPreview()=Frame(TrainerState(),"Detalle del atleta")
+@Preview @Composable fun AthleteUnavailableDetailPreview()=Frame(ready.copy(detailPhase=DetailPhase.Unavailable),"Detalle del atleta")
+@Preview @Composable fun TrainerIdentityPreview(){FitTrackTheme{Surface{TrainerIdentity(User(t.id,t.name,t.username,"example@example.com",Role.TRAINER),{})}}}

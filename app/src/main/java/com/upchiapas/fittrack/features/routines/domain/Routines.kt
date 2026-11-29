@@ -3,10 +3,11 @@ package com.upchiapas.fittrack.features.routines.domain
 import com.upchiapas.fittrack.features.coaching.domain.PublicMember
 import java.time.*
 
-enum class RoutineStatus { SCHEDULED, PENDING, COMPLETED, MISSED }
+enum class RoutineStatus { SCHEDULED, PENDING, COMPLETED, MISSED, CANCELLED }
+enum class RoutineDifficulty(val label: String) { BEGINNER("Principiante"), INTERMEDIATE("Intermedio"), ADVANCED("Avanzado") }
 data class RoutineExercise(val id:String,val name:String,val sets:Int,val repetitions:Int,val position:Int)
 data class ExerciseInput(val name:String,val sets:Int,val repetitions:Int,val position:Int)
-data class Routine(val id:String,val relationshipId:String,val athlete:PublicMember,val trainer:PublicMember,val scheduledDate:LocalDate,val name:String,val muscleGroup:String,val level:String,val durationMinutes:Int,val status:RoutineStatus,val completedAt:Instant?,val createdAt:Instant,val updatedAt:Instant,val revision:Int,val exercises:List<RoutineExercise>)
+data class Routine(val id:String,val relationshipId:String,val athlete:PublicMember,val trainer:PublicMember,val scheduledDate:LocalDate,val name:String,val muscleGroup:String,val level:String,val durationMinutes:Int,val status:RoutineStatus,val completedAt:Instant?,val createdAt:Instant,val updatedAt:Instant,val revision:Int,val exercises:List<RoutineExercise>,val cancelledAt:Instant?=null,val cancellationReason:String?=null)
 data class CreateRoutineInput(val athleteId:String,val scheduledDate:LocalDate,val name:String,val muscleGroup:String,val level:String,val durationMinutes:Int,val exercises:List<ExerciseInput>)
 data class UpdateRoutineInput(val scheduledDate:LocalDate,val name:String,val muscleGroup:String,val level:String,val durationMinutes:Int,val exercises:List<ExerciseInput>,val expectedRevision:Int)
 class RoutineFailure(val code:String):Exception(code)
@@ -19,7 +20,7 @@ interface RoutineRepository {
     suspend fun complete(id:String):Routine
 }
 fun validateRoutine(name:String,group:String,level:String,duration:Int,exercises:List<ExerciseInput>) {
-    if(name.trim().length !in 1..100 || group.trim().length !in 1..100 || level.trim().length !in 1..50 || duration !in 1..1440 || exercises.size !in 1..100 || exercises.map{it.position}!=exercises.indices.toList() || exercises.any{it.name.trim().length !in 1..100 || it.sets !in 1..100 || it.repetitions !in 1..1000}) throw RoutineFailure("VALIDATION_ERROR")
+    if(name.trim().length !in 1..100 || group.trim().length !in 1..100 || RoutineDifficulty.entries.none { it.label == level } || duration !in 1..1440 || exercises.size !in 1..100 || exercises.map{it.position}!=exercises.indices.toList() || exercises.any{it.name.trim().length !in 1..100 || it.sets !in 1..100 || it.repetitions !in 1..1000}) throw RoutineFailure("VALIDATION_ERROR")
 }
 class GetRoutines(private val r:RoutineRepository){suspend operator fun invoke(date:LocalDate?=null,athleteId:String?=null)=r.list(date,athleteId)}
 class GetRoutine(private val r:RoutineRepository){suspend operator fun invoke(id:String)=r.get(id)}

@@ -1,5 +1,33 @@
 # Inventario de mockups aprobados v5.0 y FitTrack v6.1
 
+## R3.3.4.1 · Validación USB completada
+
+Indicador de Rutinas elevado fuera de Content; indicadores coaching acotados al recurso correspondiente. Filtros de fecha/atleta se aplican localmente sobre la lista autorizada completa de E13, sin filtrado remoto; su estado local se conserva durante recarga. La aceptación manual del flujo completo con filtros permanece pendiente.
+
+Samsung SM-S711B/API36 autorizado: compilación consolidada USB satisfactoria, 80 unitarias PASS/0 FAIL/0 SKIP y lint 0 errores/22 advertencias. AndroidJUnitRunner confirmó OK (27 tests) en las tres clases afectadas: calendario selecciona 29-11-2026 desde 28-11, confirma/limpia/cancela; conversión UTC civil; gesto genera una lectura; username copiado y UUID oculto; recuperación/reconciliación conservadas. Selectores obsoletos de icono y fecha completa se corrigieron tras fallos iniciales; no se suman reejecuciones. Prueba TCP desde teléfono obtuvo HTTP200 en health/OpenAPI y verificó E32, usando BuildConfig y ADB Reverse. Sin concesión de ACCESS_LOCAL_NETWORK en API36. Backend no se volvió a probar.
+
+Ambos APK instalados con -r, sin borrar datos, con fittrack.debugApiBaseUrl=http://127.0.0.1:8000/. Aceptación manual y fidelidad integral pendientes; no acreditar cumplimiento global.
+
+## R3.3.4 · 28-11-2026
+
+R3.3.4: 07 añade calendario de consulta, Todas las fechas y quitar filtro; 08/12/16 añaden refresco por gesto; detalles usan acción accesible de actualización. Identificación sustituye UUID visible por username copiable. Se conservan referencias existentes; no se crean imágenes ni se acredita fidelidad integral.
+
+## Comprobación focalizada R3.3.3 · 28-11-2026
+
+Se complementa la inspección R3.3.2 de 07–12/14–17 y variantes 07–10/11–16: MockupsFitTrack.pdf existe y tiene 27 páginas. Se intentó renderizar la página 26 solicitada para 13, pero las salidas WinRT/Edge no mostraron contenido legible. Sí se localizó el perfil del entrenador en el PNG de exportación genérica Html…Body-1 dentro de mockups/png: identidad centrada, avatar rojo y acción principal completa. La ausencia de prefijo 13 no implica ausencia de diseño. No se agregan referencias ni imágenes nuevas al inventario.
+
+Correcciones concretas: acciones principales de ancho completo, textos singulares de cupos/opiniones/atletas, distribución flexible de capacidad y etiquetas accesibles de 1 a 5 estrellas. Las capturas del emulador obtenidas por pruebas Compose usan fixtures, no datos reales: perfil/opinión, atletas/capacidad y formulario con nivel precargado. Se comparan jerarquía, superficies oscuras, avatar, tarjetas, acento y acciones con referencias existentes. Previews devolvieron también una versión antigua; no se acredita esa salida como pantalla instalada. Evidencia externa final en FitTrack-references/evidence/r333/validated-device-final: profile-top.png, profile-review.png, athletes.png y routine-form.png; smoke-login.png registra el arranque instalado sin sesión. No se incorpora al repositorio. Capturas revisadas sin desbordamiento visible de textos a escala predeterminada; formulario desplazable y selector Intermedio precargado verificados por Compose.
+
+La comprobación parcial a escala predeterminada no acredita fidelidad de todas las vistas, contraste medido, todas las escalas de fuente ni comportamiento completo con teclado. Aceptación visual integral y pantallas autenticadas reales pendientes.
+
+## Adaptación R3.3.2 · 28-11-2026
+
+Inspeccionados PNG reales de mockups/png: 07,08,09,10,11,12,14,15,16,17; y variantes mockups-v5.1/png 07–10 y 11–16. No se encontró archivo independiente con prefijo 13 en las referencias; perfil adaptado según especificación vigente y composición de identidad de 12/15. No se generaron imágenes ni se incrementó inventario.
+
+Se conservan tarjetas oscuras, avatar de iniciales, jerarquía de nombre/usuario/fecha, separación entre datos y acciones, tema/tokens FitTrack y navegación inferior. Adaptaciones: 08 muestra ocupación y capacidad; 11 elección directa sin pendientes; 12 incorpora tres filtros y disponibilidad/valoraciones reales; perfil incluye elegibilidad/opiniones; 14 se sustituye por confirmación y resultado de selección/cambio; 15 agrega perfil/cambio/valoración y fin propio; 16 se convierte en opiniones recibidas; 17 conserva identidad/rutinas y retira desvinculación unilateral. Variante sin atletas ofrece Mis atletas/identificación, sin solicitudes ni compartir ficticio. 10 conserva selector exacto y 09 cancelación explícita de solo lectura.
+
+Previews de atleta/entrenador actualizadas para contenido, vacío, sin cupos, elegibilidad, opiniones, carga/error e incertidumbre. No se renderizaron en esta etapa; comparación con emulador y fidelidad integral pendientes R3.3.3. Las composiciones nuevas son Compose, no referencias gráficas aprobadas adicionales.
+
 ## Inventario y especificación objetivo v6.1 · R3.0 · 28-11-2026
 
 Los PNG/PDF/variantes enumerados en el inventario histórico son referencias reales previamente registradas; esta etapa no abre ni audita de nuevo esos recursos y no genera imágenes. Las siguientes son especificaciones para R3.3, **no nuevos mockups existentes ni Compose implementado**. Cobertura visual integral pendiente aun con aprobación funcional manual.

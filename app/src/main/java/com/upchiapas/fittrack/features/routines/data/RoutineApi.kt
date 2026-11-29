@@ -8,12 +8,12 @@ import java.time.*
 
 @Serializable data class MemberDto(val id:String,val name:String,val username:String){fun domain()=PublicMember(id,name,username)}
 @Serializable data class ExerciseDto(val id:String,val name:String,val sets:Int,val repetitions:Int,val position:Int)
-@Serializable data class RoutineDto(val id:String,@SerialName("relationship_id")val relationshipId:String,val athlete:MemberDto,val trainer:MemberDto,@SerialName("scheduled_date")val scheduledDate:String,val name:String,@SerialName("muscle_group")val muscleGroup:String,val level:String,@SerialName("duration_minutes")val durationMinutes:Int,val status:String,@SerialName("completed_at")val completedAt:String?,@SerialName("created_at")val createdAt:String,@SerialName("updated_at")val updatedAt:String,val revision:Int,val exercises:List<ExerciseDto>){
+@Serializable data class RoutineDto(val id:String,@SerialName("relationship_id")val relationshipId:String,val athlete:MemberDto,val trainer:MemberDto,@SerialName("scheduled_date")val scheduledDate:String,val name:String,@SerialName("muscle_group")val muscleGroup:String,val level:String,@SerialName("duration_minutes")val durationMinutes:Int,val status:String,@SerialName("completed_at")val completedAt:String?,@SerialName("created_at")val createdAt:String,@SerialName("updated_at")val updatedAt:String,val revision:Int,val exercises:List<ExerciseDto>,@SerialName("cancelled_at") val cancelledAt:String?=null,@SerialName("cancellation_reason") val cancellationReason:String?=null){
  fun domain():Routine {
     listOf(id,relationshipId,athlete.id,trainer.id).forEach{require(java.util.UUID.fromString(it).toString()==it)}
     require(revision>0 && durationMinutes in 1..1440 && exercises.isNotEmpty())
     val ordered=exercises.sortedBy{it.position};require(ordered.map{it.position}==ordered.indices.toList())
-    return Routine(id,relationshipId,athlete.domain(),trainer.domain(),LocalDate.parse(scheduledDate),name,muscleGroup,level,durationMinutes,RoutineStatus.valueOf(status),completedAt?.let(Instant::parse),Instant.parse(createdAt),Instant.parse(updatedAt),revision,ordered.map{RoutineExercise(it.id,it.name,it.sets,it.repetitions,it.position)})
+    return Routine(id,relationshipId,athlete.domain(),trainer.domain(),LocalDate.parse(scheduledDate),name,muscleGroup,level,durationMinutes,RoutineStatus.valueOf(status),completedAt?.let(Instant::parse),Instant.parse(createdAt),Instant.parse(updatedAt),revision,ordered.map{RoutineExercise(it.id,it.name,it.sets,it.repetitions,it.position)},cancelledAt?.let(Instant::parse),cancellationReason)
  }
 }
 @Serializable data class ExerciseBody(val name:String,val sets:Int,val repetitions:Int,val position:Int)

@@ -54,6 +54,9 @@ private fun PublicNavigation(error: AuthError?, authViewModel: @Composable () ->
 }
 @Composable
 private fun PrivateNavigation(user: User, onLogout: () -> Unit) {
+    // Parent owner retains pending coaching operations when its destination is popped.
+    // ObserveSession still cancels work and clears private state on logout/account change.
+    val coachingOwner = checkNotNull(androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner.current)
     val nav = rememberNavController()
     var confirm by remember { mutableStateOf(false) }
     NavHost(nav, if (user.role == Role.ATHLETE) AthleteHome else TrainerHome) {
@@ -63,7 +66,7 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit) {
                 FitTrackButton("Mi entrenador", { nav.navigate(AthleteCoachingDestination) })
             }
         }
-        if (user.role == Role.ATHLETE) composable<AthleteCoachingDestination> { AthleteCoachingArea({ nav.popBackStack() }) }
+        if (user.role == Role.ATHLETE) composable<AthleteCoachingDestination> { AthleteCoachingArea({ nav.popBackStack() }, vm = hiltViewModel(viewModelStoreOwner = coachingOwner)) }
         if (user.role == Role.TRAINER) composable<TrainerHome> {
             TrainerArea(user, { nav.navigate(SettingsDestination) })
         }

@@ -39,12 +39,9 @@ def trainer(db: Session, trainer_id: UUID) -> User:
 def catalog(db: Session, query: str | None):
     stmt = select(User).where(User.role == "TRAINER", User.is_active.is_(True), membership())
     if query and (q := query.strip().removeprefix("@").strip()):
-        try:
-            stmt = stmt.where(User.id == UUID(q))
-        except ValueError:
-            escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-            stmt = stmt.where(or_(User.name.ilike("%"+escaped+"%", escape="\\"),
-                                  User.username.ilike("%"+escaped+"%", escape="\\")))
+        escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        stmt = stmt.where(or_(User.name.ilike("%"+escaped+"%", escape="\\"),
+                              User.username.ilike("%"+escaped+"%", escape="\\")))
     return list(db.scalars(stmt.order_by(User.username, User.id)))
 
 
@@ -103,12 +100,9 @@ def profiles(db, query=None, available_only=False, sort="name", trainer_id=None)
     if trainer_id is not None:
         stmt = stmt.where(User.id == trainer_id)
     if query and (q := query.strip().removeprefix("@").strip()):
-        try:
-            stmt = stmt.where(User.id == UUID(q))
-        except ValueError:
-            escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-            stmt = stmt.where(or_(User.name.ilike("%"+escaped+"%", escape="\\"),
-                                  User.username.ilike("%"+escaped+"%", escape="\\")))
+        escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        stmt = stmt.where(or_(User.name.ilike("%"+escaped+"%", escape="\\"),
+                              User.username.ilike("%"+escaped+"%", escape="\\")))
     if available_only:
         stmt = stmt.where(values.c.capacity_available > 0)
     ordering = [func.lower(User.name), User.id]

@@ -1,5 +1,37 @@
 # Plan incremental FitTrack · v6.1
 
+## R3.3.5 · Cierre de R3.3 y metodología aprobada · 28-11-2026
+
+La validación automatizada de R3.3 quedó completada según la evidencia R3.3.4.1 documentada abajo. Por decisión del usuario, la aceptación manual de estas últimas correcciones se pospone a una revisión posterior; no se registrará como aprobada. En adelante, el emulador será el dispositivo predeterminado, las compilaciones debug usarán `http://10.0.2.2:8000/` por defecto y las pruebas automatizadas de cada etapa se ejecutarán desde Codex. La configuración USB opcional se conserva. Solo se requerirá un dispositivo físico para hardware real o recepción física de notificaciones. Se evitarán ejecuciones redundantes de suites no afectadas, manteniendo las comprobaciones de seguridad, integración y regresión pertinentes. La fidelidad visual integral continúa sin acreditarse; esta decisión no declara cumplimiento global.
+
+## R3.3.4.1 · Validación USB completada
+
+Indicador de Rutinas elevado fuera de Content; indicadores coaching acotados al recurso correspondiente. Filtros de fecha/atleta se aplican localmente sobre la lista autorizada completa de E13, sin filtrado remoto; su estado local se conserva durante recarga. La aceptación manual del flujo completo con filtros permanece pendiente.
+
+Samsung SM-S711B/API36 autorizado: compilación consolidada USB satisfactoria, 80 unitarias PASS/0 FAIL/0 SKIP y lint 0 errores/22 advertencias. AndroidJUnitRunner confirmó OK (27 tests) en las tres clases afectadas: calendario selecciona 29-11-2026 desde 28-11, confirma/limpia/cancela; conversión UTC civil; gesto genera una lectura; username copiado y UUID oculto; recuperación/reconciliación conservadas. Selectores obsoletos de icono y fecha completa se corrigieron tras fallos iniciales; no se suman reejecuciones. Prueba TCP desde teléfono obtuvo HTTP200 en health/OpenAPI y verificó E32, usando BuildConfig y ADB Reverse. Sin concesión de ACCESS_LOCAL_NETWORK en API36. Backend no se volvió a probar.
+
+Ambos APK instalados con -r, sin borrar datos, con fittrack.debugApiBaseUrl=http://127.0.0.1:8000/. Aceptación manual y fidelidad integral pendientes; no acreditar cumplimiento global.
+
+## R3.3.4 · 28-11-2026
+
+R3.3.4: ajustes focalizados de búsqueda/identificación, calendario de filtro y actualización por gesto; aceptación manual pendiente. Pruebas focalizadas backend coaching/direct_fixes: 32 PASS; suite unitaria Android: 80 PASS/0 FAIL/0 SKIP; lint 0 errores/22 advertencias y APK/app de pruebas compilados para USB. La ejecución instrumentada e instalación final quedaron pendientes al desconectarse el Samsung de ADB. No acreditar TCP ni capturas nuevas de esta revisión hasta completarlas. USB debe compilarse siempre con fittrack.debugApiBaseUrl=http://127.0.0.1:8000/. No iniciar P02.C.
+
+## R3.3.3 · Estabilización y validación · 28-11-2026
+
+Corregidos reconciliación E09/E30 desde las tres pantallas, bloqueo de comprobaciones simultáneas, recargas ligadas a sesión/operación/perfil y respuestas tardías de paginación tras refresco. La navegación consume cada cambio de vínculo una vez; el ViewModel de coaching conserva operaciones al salir del destino mediante el propietario superior y limpia datos al cerrar sesión. No se promete persistencia tras muerte del proceso. Se conservaron backend, MainActivity, datos y vínculo Carlos–Luis.
+
+Validación automatizada completada: 80 unitarias y 37 instrumentadas PASS, sin fallos u omisiones finales; lint 0 errores/22 advertencias, assembleDebug e instalación satisfactoria. La evidencia final y sus límites se registran en [cobertura](course-coverage.md) y [referencias visuales](design/mockup-inventory.md). Aceptación autenticada y fidelidad integral siguen pendientes. E32 proporciona total y valoraciones individuales, sin promedio global autorizado.
+
+Aceptación manual pendiente: iniciar/cerrar sesión con ambos roles; consultar Mi entrenador, catálogo/filtros, perfil/cupos/ausencia de opiniones y elegibilidad; abrir y cancelar los diálogos de cambio y finalización; revisar atletas/capacidad/detalle/rutinas y opiniones del entrenador; comprobar selector y nivel precargado, error de red y recuperación. CRUD únicamente sobre una rutina QA nueva expresamente autorizada. Selección/cambio exitosos, cupo agotado y cancelación real necesitan datos QA controlados, sin modificar Carlos–Luis. Publicación/edición real de opiniones se validará conjuntamente con P02.C cuando el atleta pueda completar rutinas. No se inicia otra etapa.
+
+## R3.3.2 · Presentación Android v6.1 · 28-11-2026
+
+Implementados catálogo/filtros/cupos, selección directa, cambio atómico con vínculo esperado, finalización propia y opiniones elegibles. TRAINER usa Rutinas/Atletas/Opiniones, capacidad administrada de solo lectura y detalle sin desvinculación unilateral. Se retiraron tipos, UseCases, adaptadores y destinos de solicitudes. R3.1/R3.2 versionados en a543e97/4170f70; cambios Android acumulados sin commit.
+
+Escrituras conservan operación incierta y bloqueo hasta reconciliación E09/E30 y revisión explícita; éxito confirmado se distingue de fallo de recarga. Selector de tres niveles, CANCELLED histórico y CRUD entrenador preservados. Suite unitaria 75 PASS/0 FAIL/0 SKIP; compilación de instrumentadas satisfactoria. [Cobertura](course-coverage.md) e [inventario visual](design/mockup-inventory.md) detallan evidencia.
+
+R3.3.3 conserva ejecución instrumentada, lint, APK y comprobación visual/manual/HTTP desde Android como pendientes. No se acredita P01 v6.1 completo ni fidelidad integral. P02.C y aceptación conjunta siguen pendientes; ninguna etapa siguiente iniciada.
+
 ## Avance R3.2 · 28-11-2026
 
 Backend opiniones implementado localmente: E29–E32 y agregados E01/E02, migración e604reviews01 en ambas bases. R3.1 versionado a543e97. Suite consolidada 163 PASS/0 FAIL/1 SKIP incluye 25 casos adicionales y TCP real de opiniones; no sumar reejecuciones. Detalle en [cobertura](course-coverage.md). Sin commit/push en R3.2. R3.3 Android, P02.C y fidelidad visual siguen pendientes; P01 v6.1 no completo.

@@ -19,8 +19,8 @@ import com.upchiapas.fittrack.core.designsystem.components.*
 import com.upchiapas.fittrack.features.routines.domain.*
 import java.time.*
 
-fun RoutineStatus.label()=when(this){RoutineStatus.SCHEDULED->"Programada";RoutineStatus.PENDING->"Pendiente";RoutineStatus.COMPLETED->"Completada";RoutineStatus.MISSED->"No realizada"}
-@Composable fun RoutineArea(initialAthlete:String?=null,requests:()->Unit={},identity:()->Unit={},vm:RoutineViewModel=hiltViewModel()){
+fun RoutineStatus.label()=when(this){RoutineStatus.SCHEDULED->"Programada";RoutineStatus.PENDING->"Pendiente";RoutineStatus.COMPLETED->"Completada";RoutineStatus.MISSED->"No realizada";RoutineStatus.CANCELLED->"Cancelada"}
+@Composable fun RoutineArea(initialAthlete:String?=null,athletes:()->Unit={},identity:()->Unit={},vm:RoutineViewModel=hiltViewModel()){
  val state by vm.state.collectAsStateWithLifecycle()
  var selected by remember{mutableStateOf<String?>(null)}
  var form by remember{mutableStateOf(false)}
@@ -46,15 +46,17 @@ fun RoutineStatus.label()=when(this){RoutineStatus.SCHEDULED->"Programada";Routi
  fun back(){form=false;original=null;selected=null;vm.refresh()}
  BackHandler(enabled=selected!=null && !form){back()}
  if(form){
-  RoutineForm(state,original,formAthlete,{form=false;vm.refresh(selected)},{vm.save(it,original)},requests,identity,
+  RoutineForm(state,original,formAthlete,{form=false;vm.refresh(selected)},{vm.save(it,original)},athletes,identity,
    refresh={vm.refresh(selected)},review=vm::acknowledgeObserved,reload={reloadForm=true})
   if(reloadForm)FitTrackDialog("Descartar borrador y recargar","Se perderán los cambios sin guardar.","Recargar","Cancelar",
    {reloadForm=false;form=false;original=null;vm.refresh(selected)},{reloadForm=false})
   return
  }
+ com.upchiapas.fittrack.features.coaching.presentation.RefreshContent(state.phase==RoutinePhase.Loading,{if(selected==null)vm.refresh()}){
  Column(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
   Text(if(selected==null)"Rutinas" else "Detalle de rutina",style=MaterialTheme.typography.headlineMedium)
-  FitTrackButton("Actualizar",{vm.refresh(selected)},enabled=!state.busy)
+  if(state.uncertain)FitTrackButton("Comprobar resultado",{vm.refresh(selected)},enabled=!state.busy)
+  else com.upchiapas.fittrack.features.coaching.presentation.RefreshAction({vm.refresh(selected)},enabled=!state.busy)
   state.notice?.let{Text(it)}
   if(state.mutation==MutationPhase.Observed)FitTrackButton("He revisado el estado remoto",vm::acknowledgeObserved)
   when(state.phase){
@@ -63,7 +65,7 @@ fun RoutineStatus.label()=when(this){RoutineStatus.SCHEDULED->"Programada";Routi
    RoutinePhase.Error->Text("No se pudo cargar la información. Pulsa Actualizar.")
    RoutinePhase.Content->if(selected==null){
     FitTrackButton("Nueva rutina",{original=null;formAthlete=initialAthlete;form=true})
-    OutlinedTextField(date,{date=it},label={Text("Filtrar fecha (AAAA-MM-DD)")},isError=date.isNotEmpty() && runCatching{LocalDate.parse(date)}.isFailure)
+    RoutineDateFilter(date,{date=it})
     Row{TextButton({athlete=null;date=""}){Text("Quitar filtros")}}
     LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){
      item{Text("Atleta");TextButton({athlete=null}){Text("Todos")}}
@@ -76,6 +78,7 @@ fun RoutineStatus.label()=when(this){RoutineStatus.SCHEDULED->"Programada";Routi
     state.detail?.takeIf{it.id==selected}?.let{r->
      Column(Modifier.verticalScroll(rememberScrollState())){
       Text(r.name,style=MaterialTheme.typography.titleLarge);Text(r.athlete.name);Text(r.scheduledDate.toString());Text(r.status.label());Text(r.muscleGroup+" · "+r.level+" · "+r.durationMinutes+" minutos")
+      if(r.status==RoutineStatus.CANCELLED)Text("Cancelada por finalización del vínculo. Se conserva como historial.")
       r.completedAt?.let{Text("Completada: "+it.atZone(ZoneId.of("America/Merida")).toLocalDateTime())}
       r.exercises.forEach{e->Card(Modifier.fillMaxWidth().padding(vertical=6.dp)){Row(Modifier.padding(16.dp),horizontalArrangement=Arrangement.spacedBy(16.dp)){
        Surface(color=MaterialTheme.colorScheme.primary,shape=MaterialTheme.shapes.large){Text("${e.position+1}",Modifier.padding(12.dp))}
@@ -89,11 +92,26 @@ fun RoutineStatus.label()=when(this){RoutineStatus.SCHEDULED->"Programada";Routi
    }
   }
  }
+ }
  if(deleting)FitTrackDialog("Eliminar rutina","La rutina dejará de estar disponible para el atleta.","Eliminar","Cancelar",{deleting=false;state.detail?.let{vm.remove(it)}},{deleting=false},destructive=true)
+}
+internal fun pickerDate(millis:Long):LocalDate=Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable fun RoutineDateFilter(value:String,onChange:(String)->Unit){
+ var open by remember{mutableStateOf(false)}
+ OutlinedButton({open=true},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
+  Text("▦ "+if(value.isEmpty())"Todas las fechas" else LocalDate.parse(value).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy",java.util.Locale.forLanguageTag("es-MX"))))
+ }
+ if(value.isNotEmpty())TextButton({onChange("")}){Text("Quitar fecha")}
+ if(open){
+  val picker=rememberDatePickerState(initialSelectedDateMillis=value.takeIf{it.isNotEmpty()}?.let{LocalDate.parse(it).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()})
+  DatePickerDialog(onDismissRequest={open=false},confirmButton={TextButton({picker.selectedDateMillis?.let{onChange(pickerDate(it).toString())};open=false},enabled=picker.selectedDateMillis!=null){Text("Confirmar")}},
+   dismissButton={TextButton({open=false}){Text("Cancelar")}}){DatePicker(picker)}
+ }
 }
 data class ExerciseDraft(val name:String="",val sets:String="",val repetitions:String="")
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun RoutineForm(state:RoutineState,original:Routine?,initialAthlete:String?,back:()->Unit,save:(CreateRoutineInput)->Unit,requests:()->Unit,identity:()->Unit,refresh:()->Unit={},review:()->Unit={},reload:()->Unit={}){
+@Composable fun RoutineForm(state:RoutineState,original:Routine?,initialAthlete:String?,back:()->Unit,save:(CreateRoutineInput)->Unit,athletes:()->Unit,identity:()->Unit,refresh:()->Unit={},review:()->Unit={},reload:()->Unit={}){
  var athlete by remember(original?.id){mutableStateOf(original?.athlete?.id?:initialAthlete.orEmpty())}
  var name by remember(original?.id){mutableStateOf(original?.name.orEmpty())}
  var group by remember(original?.id){mutableStateOf(original?.muscleGroup.orEmpty())}
@@ -116,7 +134,7 @@ data class ExerciseDraft(val name:String="",val sets:String="",val repetitions:S
   if(original!=null && state.mutation==MutationPhase.BusinessError)FitTrackButton("Descartar borrador y recargar",reload)
   if(state.membersPhase==RoutinePhase.Loading) {CircularProgressIndicator();Text("Consultando atletas...")}
   else if(!state.membersConfirmed){Text("No se pudieron confirmar los atletas vinculados. Regresa y actualiza.")}
-  else if(state.relationships.isEmpty()){Text("Necesitas un vínculo activo antes de asignar una rutina.");FitTrackButton("Ver solicitudes",requests);FitTrackButton("Mi identificación",identity)}
+  else if(state.relationships.isEmpty()){Text("Necesitas un vínculo activo antes de asignar una rutina. Los atletas eligen entrenador directamente desde el catálogo.");FitTrackButton("Mis atletas",athletes);FitTrackButton("Mi identificación",identity)}
   if(original!=null)Text("Atleta: "+original.athlete.name)
   else {
    var expanded by remember{mutableStateOf(false)}
@@ -134,7 +152,19 @@ data class ExerciseDraft(val name:String="",val sets:String="",val repetitions:S
   fun error(value:String,max:Int)=touched && value.trim().length !in 1..max
   OutlinedTextField(name,{name=it;mark()},label={Text("Nombre de rutina")},isError=error(name,100),supportingText={if(error(name,100))Text("Escribe entre 1 y 100 caracteres.")})
   OutlinedTextField(group,{group=it;mark()},label={Text("Grupo muscular")},isError=error(group,100),supportingText={if(error(group,100))Text("Escribe entre 1 y 100 caracteres.")})
-  OutlinedTextField(level,{level=it;mark()},label={Text("Nivel")},isError=error(level,50),supportingText={if(error(level,50))Text("Escribe entre 1 y 50 caracteres.")})
+  var levelExpanded by remember { mutableStateOf(false) }
+  ExposedDropdownMenuBox(expanded=levelExpanded,onExpandedChange={if(!state.busy)levelExpanded=it}) {
+   OutlinedTextField(value=level,onValueChange={},readOnly=true,label={Text("Nivel de dificultad")},
+    trailingIcon={ExposedDropdownMenuDefaults.TrailingIcon(levelExpanded)},
+    modifier=Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = !state.busy).fillMaxWidth(),
+    isError=touched && RoutineDifficulty.entries.none{it.label==level},
+    supportingText={if(touched && level.isBlank())Text("Selecciona un nivel.")})
+   ExposedDropdownMenu(expanded=levelExpanded,onDismissRequest={levelExpanded=false}) {
+    RoutineDifficulty.entries.forEach { difficulty ->
+     DropdownMenuItem(text={Text(difficulty.label)},onClick={level=difficulty.label;levelExpanded=false;mark()})
+    }
+   }
+  }
   OutlinedTextField(duration,{duration=it;mark()},label={Text("Duración en minutos")},isError=touched && duration.toIntOrNull() !in 1..1440,supportingText={if(touched)Text("De 1 a 1440 minutos.")})
   exercises.forEachIndexed{index,e->
    Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){

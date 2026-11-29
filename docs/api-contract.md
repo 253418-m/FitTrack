@@ -1,5 +1,9 @@
 # Contrato REST de FitTrack
 
+## R3.3.4 · 28-11-2026
+
+E01: query busca únicamente nombre y username parciales, sin distinguir mayúsculas y quitando prefijo @. Un UUID no se compara con users.id. E02 y demás recursos conservan identificadores UUID. Filtros, autorización y agregados no cambian.
+
 ## Operativo R3.2 · 28-11-2026
 
 E29–E32 implementados según la tabla v6.1 siguiente. E29 ATHLETE lista opiniones públicas de entrenador activo autorizado; E30 devuelve opinión propia y elegibilidad, incluso false con opinión conservada; E31 PUT crea/edita propia tras commit; E32 TRAINER lista únicamente recibidas. Sin DELETE ni POST alternativo. Rutas estáticas registradas antes de dinámicas.

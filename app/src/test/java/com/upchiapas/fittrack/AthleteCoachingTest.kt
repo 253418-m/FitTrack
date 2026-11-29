@@ -1,109 +1,196 @@
 package com.upchiapas.fittrack
-import org.junit.Test
-import org.junit.Assert.*
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.test.*
+
 import com.upchiapas.fittrack.features.coaching.domain.*
 import com.upchiapas.fittrack.features.coaching.presentation.*
 import com.upchiapas.fittrack.features.auth.domain.*
-import java.time.Instant
+import kotlinx.coroutines.*
+import kotlinx.coroutines.test.*
+import org.junit.*
+import org.junit.Assert.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AthleteCoachingTest {
-    private class Fake : CoachingRepository {
-        val a=PublicMember("a","Athlete","athlete");val t=PublicMember("t","Trainer","trainer")
-        val relation=CoachingRelationship("relationship",a,t,Instant.EPOCH,null,null,null)
-        var reads=0;var readGate: CompletableDeferred<Unit>?=null
-        var link: CoachingRelationship?=null
-        var history=listOf<CoachingRequest>()
-        var conflict=false;var fail=false;var ambiguous=false;var sends=0;var ended="";var queries=mutableListOf<String?>()
-        var gate: CompletableDeferred<Unit>?=null
-        override suspend fun current(): CoachingRelationship? { reads++;readGate?.await(); if(fail) throw CoachingFailure("OFFLINE");return link }
-        override suspend fun sent(): List<CoachingRequest> { if(fail) throw CoachingFailure("OFFLINE");return history }
-        override suspend fun trainers(query: String?): List<PublicMember> { queries.add(query);return listOf(t) }
-        override suspend fun trainer(id: String)=t
-        override suspend fun request(trainerId: String): CoachingRequest {
-            sends++;gate?.await()
-            if(conflict) throw CoachingFailure("PENDING_REQUEST_EXISTS")
-            if(ambiguous) { fail=true;throw CoachingFailure("TIMEOUT") }
-            return CoachingRequest("request",a,t,RequestStatus.PENDING,Instant.EPOCH,null).also { history=listOf(it) }
-        }
-        override suspend fun cancel(id: String)=history.first().copy(status=RequestStatus.CANCELLED).also { history=listOf(it) }
-        override suspend fun end(relationshipId: String)=relation.copy(endedAt=Instant.EPOCH).also { ended=relationshipId;link=null }
-        override suspend fun received()=history
-        override suspend fun accept(id: String)=history.first()
-        override suspend fun reject(id: String)=history.first()
-        override suspend fun athletes()=listOf(relation)
-        override suspend fun athlete(id: String)=relation
-    }
-    private class Session : SessionRepository {
-        override val state=MutableStateFlow<SessionState>(SessionState.Authenticated(User("a","Athlete","athlete","a@example.com",Role.ATHLETE),100))
-        override suspend fun restore() {}
-        override suspend fun logout() { state.value=SessionState.SignedOut() }
-    }
-    private fun vm(f: Fake,s: Session)=AthleteCoachingViewModel(GetTrainers(f),GetTrainer(f),SendRequest(f),GetSentRequests(f),CancelRequest(f),GetCurrentCoaching(f),EndRelationship(f),ObserveSession(s))
-    @Test fun identicalRefreshDoesNotCancelInitialReadAndManualRefreshWorks()=runTest {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        try {
-            val f=Fake();f.readGate=CompletableDeferred();val session=Session();val v=vm(f,session)
-            runCurrent();v.refresh();v.refresh();runCurrent();assertEquals(1,f.reads)
-            f.readGate!!.complete(Unit);runCurrent();assertTrue(v.state.value.confirmed)
-            v.refresh();runCurrent();assertEquals(2,f.reads);session.logout();runCurrent()
-        } finally { Dispatchers.resetMain() }
-    }
-    @Test fun currentEligibilityAndHistory()=runTest {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        try {
-            val f=Fake();val s=Session();val v=vm(f,s);runCurrent();assertTrue(v.state.value.eligible)
-            f.history=listOf(CoachingRequest("r",f.a,f.t,RequestStatus.ACCEPTED,Instant.EPOCH,Instant.EPOCH))
-            v.refresh();runCurrent();assertTrue(v.state.value.eligible)
-            f.link=f.relation;v.refresh();runCurrent();assertFalse(v.state.value.eligible);assertEquals("relationship",v.state.value.relationship!!.id)
-            v.finish();runCurrent();assertEquals("relationship",f.ended);assertTrue(v.state.value.eligible)
-            f.fail=true;v.refresh();runCurrent();assertFalse(v.state.value.eligible);s.logout();runCurrent()
-        } finally { Dispatchers.resetMain() }
-    }
-    @Test fun sendDoubleTapCancelAndReconcileFailure()=runTest {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        try {
-            val f=Fake();val s=Session();val v=vm(f,s);runCurrent();v.profile("t");runCurrent()
-            f.gate=CompletableDeferred();v.send();v.send();runCurrent();assertEquals(1,f.sends)
-            f.gate!!.complete(Unit);runCurrent();assertFalse(v.state.value.eligible);assertNotNull(v.state.value.pending)
-            v.cancel("request");runCurrent();assertTrue(v.state.value.eligible)
-            f.gate=null;f.ambiguous=true;v.send();runCurrent();assertFalse(v.state.value.confirmed)
-            val calls=f.sends;v.send();runCurrent();assertEquals(calls,f.sends)
-            f.fail=false;v.refresh();runCurrent();assertTrue(v.state.value.confirmed);s.logout();runCurrent()
-        } finally { Dispatchers.resetMain() }
-    }
-    @Test fun conflictRequiresConfirmedGetAndPendingBlocksSending()=runTest {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        try {
-            val f=Fake();val s=Session();val v=vm(f,s);runCurrent();v.profile("t");runCurrent()
-            f.conflict=true;v.send();runCurrent();assertTrue(v.state.value.confirmed)
-            f.history=listOf(CoachingRequest("other",f.a,f.t,RequestStatus.PENDING,Instant.EPOCH,null))
-            v.refresh();runCurrent();v.send();runCurrent();assertEquals(1,f.sends);assertFalse(v.state.value.eligible)
-            s.logout();runCurrent()
-        } finally { Dispatchers.resetMain() }
-    }
-    @Test fun logoutDiscardsPendingMutationResponse()=runTest {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        try {
-            val f=Fake();val s=Session();val v=vm(f,s);runCurrent();v.profile("t");runCurrent()
-            f.gate=CompletableDeferred();v.send();runCurrent();s.logout();runCurrent()
-            f.gate!!.complete(Unit);runCurrent();assertNull(v.state.value.pending);assertFalse(v.state.value.confirmed)
-        } finally { Dispatchers.resetMain() }
-    }
-    @Test fun debounceAndSameAccountReloginClearState()=runTest {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        try {
-            val f=Fake();val s=Session();val v=vm(f,s);runCurrent()
-            v.query("");advanceTimeBy(301);runCurrent();assertNull(f.queries.last())
-            v.query("old");advanceTimeBy(100);v.query("@trainer");advanceTimeBy(301);runCurrent()
-            assertEquals(listOf(null,"trainer"),f.queries)
-            s.logout();runCurrent();assertTrue(v.state.value.catalog.isEmpty())
-            s.state.value=SessionState.Authenticated(User("a","Athlete","athlete","a@example.com",Role.ATHLETE),200)
-            runCurrent();assertTrue(v.state.value.catalog.isEmpty())
-            s.logout();runCurrent()
-        } finally { Dispatchers.resetMain() }
-    }
+ @Before fun before(){Dispatchers.setMain(StandardTestDispatcher())}
+ @After fun after(){Dispatchers.resetMain()}
+ private fun vm(f:CoachingFake,s:CoachingSession)=AthleteCoachingViewModel(SearchTrainers(f),GetTrainerProfile(f),GetCurrentCoaching(f),
+  SelectTrainer(f),ChangeTrainer(f),EndRelationship(f),GetTrainerReviews(f),GetMyReview(f),PutReview(f),ObserveSession(s))
+ @Test fun selectionConfirmedAndDoubleTap()=runTest{
+  val f=CoachingFake();val s=CoachingSession();val v=vm(f,s);runCurrent()
+  assertEquals(LoadPhase.Content,v.state.value.current.phase);assertNull(v.state.value.current.value)
+  v.profile("t");runCurrent();f.mutationGate=CompletableDeferred()
+  v.choose();v.choose();runCurrent();assertEquals(1,f.writes)
+  f.mutationGate!!.complete(Unit);runCurrent()
+  assertEquals("t",v.state.value.current.value!!.trainer.id)
+  assertEquals(CoachingMutationPhase.Confirmed,v.state.value.mutation);assertEquals(1L,v.state.value.relationshipVersion)
+  s.logout();runCurrent()
+ }
+ @Test fun changeUsesOriginalRelationshipAndFinishUsesRelationshipId()=runTest{
+  val f=CoachingFake().apply{link=relation};val s=CoachingSession();val v=vm(f,s);runCurrent()
+  v.profile("u");runCurrent();v.choose();runCurrent()
+  assertEquals("rel",f.lastExpected);assertEquals("u",v.state.value.current.value!!.trainer.id)
+  v.finish();runCurrent();assertEquals("changed",f.lastExpected);assertNull(v.state.value.current.value)
+  s.logout();runCurrent()
+ }
+ @Test fun fullDestinationPreservesCurrentTrainer()=runTest{
+  val f=CoachingFake().apply{link=relation;mutationError=CoachingFailure("TRAINER_CAPACITY_FULL")};val s=CoachingSession();val v=vm(f,s);runCurrent()
+  v.profile("u");runCurrent();v.choose();runCurrent()
+  assertEquals("rel",v.state.value.current.value!!.id);assertEquals(CoachingMutationPhase.BusinessError,v.state.value.mutation)
+  assertNull(v.state.value.pending);s.logout();runCurrent()
+ }
+ @Test fun obsoleteRelationshipReloadsRemoteState()=runTest{
+  val f=CoachingFake().apply{link=relation;mutationError=CoachingFailure("VERSION_CONFLICT")};val s=CoachingSession();val v=vm(f,s);runCurrent()
+  v.profile("u");runCurrent();f.link=f.relation.copy(id="external");v.choose();runCurrent()
+  assertEquals("external",v.state.value.current.value!!.id);assertTrue(f.currentReads>=2);s.logout();runCurrent()
+ }
+ @Test fun ambiguousMutationPersistsUntilObservedAndAcknowledged()=runTest{
+  val f=CoachingFake().apply{applyBeforeError=true;mutationError=CoachingFailure("TIMEOUT",true)}
+  val s=CoachingSession();val v=vm(f,s);runCurrent();v.profile("t");runCurrent();v.choose();runCurrent()
+  assertEquals(CoachingMutationPhase.Observed,v.state.value.mutation);assertNotNull(v.state.value.pending)
+  v.choose();runCurrent();assertEquals(1,f.writes)
+  v.query("new");advanceTimeBy(301);runCurrent();assertNotNull(v.state.value.pending)
+  v.acknowledgeObserved();runCurrent();assertNull(v.state.value.pending);s.logout();runCurrent()
+ }
+ @Test fun failedReconciliationKeepsWriteBlocked()=runTest{
+  val f=CoachingFake().apply{mutationError=CoachingFailure("OFFLINE",true)}
+  val s=CoachingSession();val v=vm(f,s);runCurrent();v.profile("t");runCurrent();f.currentError="OFFLINE"
+  v.choose();runCurrent();assertEquals(CoachingMutationPhase.Uncertain,v.state.value.mutation)
+  v.refresh();runCurrent();assertNotNull(v.state.value.pending)
+  v.choose();runCurrent();assertEquals(1,f.writes)
+  f.currentError=null;v.refresh();runCurrent();assertEquals(CoachingMutationPhase.Observed,v.state.value.mutation)
+  s.logout();runCurrent()
+ }
+ @Test fun confirmedWriteAndFailedReloadAreDistinct()=runTest{
+  val f=CoachingFake().apply{failReloadAfterWrite=true};val s=CoachingSession();val v=vm(f,s);runCurrent();v.profile("t");runCurrent()
+  v.choose();runCurrent()
+  assertEquals(CoachingMutationPhase.ReloadFailed,v.state.value.mutation);assertNotNull(v.state.value.current.value)
+  assertNull(v.state.value.pending);s.logout();runCurrent()
+ }
+ @Test fun logoutDuringUncooperativeMutationDiscardsLateResponse()=runTest{
+  val f=CoachingFake().apply{uncooperative=true};val s=CoachingSession();val v=vm(f,s);runCurrent();v.profile("t");runCurrent()
+  f.mutationGate=CompletableDeferred();v.choose();runCurrent();s.logout();runCurrent()
+  f.mutationGate!!.complete(Unit);runCurrent()
+  assertNull(v.state.value.current.value);assertNull(v.state.value.draft);assertNull(v.state.value.pending)
+ }
+ @Test fun debounceFilterAndInitialLoadsDoNotDuplicate()=runTest{
+  val f=CoachingFake();val s=CoachingSession();val v=vm(f,s);runCurrent()
+  v.query("old");advanceTimeBy(100);v.query(" @elena ");advanceTimeBy(301);runCurrent()
+  assertEquals(listOf(Triple("elena",false,TrainerSort.NAME)),f.queries)
+  v.filter(CatalogFilter.AVAILABLE);advanceTimeBy(301);runCurrent();assertTrue(f.queries.last().second)
+  v.filter(CatalogFilter.RATING);advanceTimeBy(301);runCurrent();assertEquals(TrainerSort.RATING,f.queries.last().third)
+  s.logout();runCurrent();s.relogin();runCurrent();assertNull(v.state.value.catalog.value)
+ }
+ @Test fun lateProfileCannotReplaceSelectedResource()=runTest{
+  val f=CoachingFake().apply{uncooperative=true;profileGate=CompletableDeferred()};val s=CoachingSession();val v=vm(f,s);runCurrent()
+  v.profile("t");runCurrent();val old=f.profileGate!!;f.profileGate=null;v.profile("u");runCurrent()
+  old.complete(Unit);runCurrent();assertEquals("u",v.state.value.profile.value!!.id)
+  s.logout();runCurrent()
+ }
+ @Test fun currentFailureBlocksSelectionAndEmptyIsConfirmedOnlyOnSuccess()=runTest{
+  val f=CoachingFake().apply{currentError="OFFLINE"};val s=CoachingSession();val v=vm(f,s);runCurrent();v.profile("t");runCurrent()
+  v.choose();assertEquals(0,f.writes);assertEquals(LoadPhase.Error,v.state.value.current.phase)
+  f.currentError=null;v.refresh();runCurrent();assertEquals(LoadPhase.Content,v.state.value.current.phase);s.logout();runCurrent()
+ }
+ @Test fun realEligibilityRequiredAndDraftSurvivesBusinessError()=runTest{
+  val f=CoachingFake().apply{own=MyReview(null,false)};val s=CoachingSession();val v=vm(f,s);runCurrent();v.profile("t");runCurrent()
+  v.editReview(5,"texto");v.saveReview();runCurrent();assertEquals(0,f.writes)
+  f.own=MyReview(null,true);v.profile("t");runCurrent();assertEquals(5,v.state.value.draft!!.rating)
+  f.mutationError=CoachingFailure("REVIEW_NOT_ELIGIBLE");f.own=MyReview(null,false)
+  v.saveReview();runCurrent();assertEquals("texto",v.state.value.draft!!.comment);assertFalse(v.state.value.mine.value!!.eligible)
+  s.logout();runCurrent()
+ }
+ @Test fun ratingMustBeSelectedUnicodeLimitAndEditing()=runTest{
+  val f=CoachingFake();val s=CoachingSession();val v=vm(f,s);runCurrent();v.profile("t");runCurrent()
+  assertEquals(0,v.state.value.draft!!.rating);v.saveReview();assertEquals(0,f.writes)
+  v.editReview(4,"😀".repeat(501));v.saveReview();assertEquals(0,f.writes)
+  v.editReview(comment="😀".repeat(500));v.saveReview();runCurrent()
+  assertEquals(1,f.writes);assertEquals(500,reviewCharacterCount(f.own.review!!.comment!!))
+  assertEquals(4,v.state.value.draft!!.rating)
+  v.editReview(3,"editado");v.saveReview();runCurrent();assertEquals(3,f.own.review!!.rating);s.logout();runCurrent()
+ }
+ @Test fun obsoleteSearchCannotReplaceNewResults()=runTest{
+  val f=CoachingFake().apply{uncooperative=true;searchGate=CompletableDeferred()};val s=CoachingSession();val v=vm(f,s);runCurrent()
+  v.query("old");advanceTimeBy(301);runCurrent();val old=f.searchGate!!
+  f.searchGate=null;f.profiles.remove("t");v.query("new");advanceTimeBy(301);runCurrent()
+  old.complete(Unit);runCurrent()
+  assertEquals(listOf("u"),v.state.value.catalog.value!!.map{it.id});s.logout();runCurrent()
+ }
+ @Test fun athletePaginationKeepsPageOnFailureAndReviewAmbiguityNeedsAcknowledgement()=runTest{
+  val f=CoachingFake()
+  val rows=(0 until 20).map{f.review("r$it")}
+  f.pages=mapOf(0 to ReviewPage(rows,22,20,0),20 to ReviewPage(listOf(rows.last(),f.review("r20")),22,20,20))
+  val s=CoachingSession();val v=vm(f,s);runCurrent();v.profile("t");runCurrent()
+  f.pageError=true;v.loadReviews();runCurrent();assertEquals(20,v.state.value.reviews.nextOffset)
+  assertEquals(20,v.state.value.reviews.items.size)
+  f.pageError=false;v.loadReviews();runCurrent();assertEquals(21,v.state.value.reviews.items.size);assertEquals(22,v.state.value.reviews.nextOffset)
+  v.editReview(5,"texto");f.applyBeforeError=true;f.mutationError=CoachingFailure("TIMEOUT",true)
+  v.saveReview();runCurrent();assertEquals(CoachingMutationPhase.Observed,v.state.value.mutation)
+  assertEquals("texto",v.state.value.mine.value!!.review!!.comment)
+  v.saveReview();assertEquals(1,f.writes)
+  v.acknowledgeObserved();runCurrent();assertNull(v.state.value.pending);s.logout();runCurrent()
+ }
+ @Test fun duplicateInitialRefreshUsesOneQuery()=runTest{
+  val f=CoachingFake().apply{currentGate=CompletableDeferred()};val s=CoachingSession();val v=vm(f,s);runCurrent()
+  v.refresh();v.refresh();runCurrent();assertEquals(1,f.currentReads)
+  f.currentGate!!.complete(Unit);runCurrent();assertEquals(LoadPhase.Content,v.state.value.current.phase)
+  s.logout();runCurrent()
+ }
+ @Test fun reconciliationIsSingleFlightAndNavigationEventConsumedOnce()=runTest{
+  val f=CoachingFake().apply{mutationError=CoachingFailure("TIMEOUT",true);applyBeforeError=true}
+  val s=CoachingSession();val v=vm(f,s);runCurrent();v.profile("t");runCurrent()
+  f.currentGate=CompletableDeferred();v.choose();runCurrent()
+  assertTrue(v.state.value.checking);val reads=f.currentReads
+  repeat(5){v.refresh()};runCurrent();assertEquals(reads,f.currentReads)
+  f.currentGate!!.complete(Unit);runCurrent()
+  assertEquals("t",v.state.value.current.value!!.trainer.id)
+  v.acknowledgeObserved();runCurrent()
+  val version=v.state.value.relationshipVersion
+  assertTrue(v.consumeRelationshipNavigation(version))
+  assertFalse(v.consumeRelationshipNavigation(version))
+  assertFalse(v.consumeRelationshipNavigation(0))
+  assertFalse(v.consumeRelationshipNavigation(version+1))
+  s.logout();runCurrent();assertFalse(v.consumeRelationshipNavigation(version))
+ }
+ @Test fun reloadCannotOverwriteDifferentProfileOrOpinionAndBlocksSecondWrite()=runTest{
+  val f=CoachingFake().apply{uncooperative=true}
+  val s=CoachingSession();val v=vm(f,s);runCurrent();v.profile("t");runCurrent();v.editReview(5,"primera")
+  f.currentGate=CompletableDeferred();v.saveReview();runCurrent()
+  assertTrue(v.state.value.reloading);v.saveReview();assertEquals(1,f.writes)
+  val delayed=f.currentGate!!;f.currentGate=null
+  v.profile("u");runCurrent()
+  assertEquals("u",v.state.value.profile.value!!.id);assertNull(v.state.value.mine.value!!.review)
+  delayed.complete(Unit);runCurrent()
+  assertEquals("u",v.state.value.profile.value!!.id);assertNull(v.state.value.mine.value!!.review)
+  assertFalse(v.state.value.reloading);assertEquals("u",v.state.value.draft!!.trainerId)
+  s.logout();runCurrent()
+ }
+ @Test fun paginationResetRejectsLatePageForSameProfile()=runTest{
+  val f=CoachingFake().apply{uncooperative=true;pageItems=(0 until 25).map{review("old$it")}}
+  val s=CoachingSession();val v=vm(f,s);runCurrent();v.profile("t");runCurrent()
+  f.pageGate=CompletableDeferred();v.loadReviews();runCurrent();val delayed=f.pageGate!!
+  f.pageItems=listOf(f.review("fresh"));f.pageGate=null;v.loadReviews(true);runCurrent()
+  delayed.complete(Unit);runCurrent()
+  assertEquals(listOf("fresh"),v.state.value.reviews.items.map{it.id})
+  assertEquals(1,v.state.value.reviews.nextOffset);s.logout();runCurrent()
+ }
+ @Test fun sharedOwnerRetainsPendingOperationAndLogoutStillClearsIt()=runTest{
+  val f=CoachingFake();val s=CoachingSession()
+  val owner=object:androidx.lifecycle.ViewModelStoreOwner{override val viewModelStore=androidx.lifecycle.ViewModelStore()}
+  val factory=object:androidx.lifecycle.ViewModelProvider.Factory{
+   @Suppress("UNCHECKED_CAST")
+   override fun <T:androidx.lifecycle.ViewModel> create(modelClass:Class<T>):T=vm(f,s) as T
+  }
+  val original=androidx.lifecycle.ViewModelProvider(owner,factory)[AthleteCoachingViewModel::class.java]
+  runCurrent();original.profile("t");runCurrent()
+  f.mutationGate=CompletableDeferred();original.choose();runCurrent()
+  val returned=androidx.lifecycle.ViewModelProvider(owner,factory)[AthleteCoachingViewModel::class.java]
+  assertSame(original,returned);assertNotNull(returned.state.value.pending)
+  s.logout();runCurrent();assertNull(returned.state.value.pending)
+  f.mutationGate!!.complete(Unit);runCurrent();owner.viewModelStore.clear()
+ }
+ @Test fun ownHistoricalOpinionRemainsReadable()=runTest{
+  val f=CoachingFake().apply{own=MyReview(review("previous"),false)}
+  val s=CoachingSession();val v=vm(f,s);runCurrent();v.profile("t");runCurrent()
+  assertEquals("previous",v.state.value.mine.value!!.review!!.id);v.saveReview();assertEquals(0,f.writes)
+  s.logout();runCurrent()
+ }
 }
