@@ -1,5 +1,20 @@
 # Backend local de FitTrack
 
+## Operación R3.1.1 · 28-11-2026
+
+Head Alembic d603direct02. trainer-capacity UUID --set N imprime resultado solo después del commit; un fallo SQL/commit devuelve salida de error sin anunciar éxito. getpass.getuser() identifica la cuenta reportada por el entorno del operador privado: no es autenticación independiente ni identidad infalsificable. El acceso privado al servidor sigue siendo el control de acceso. Comandos CLI de R3.1 y contratos se conservan.
+
+## CLI v6.1 · R3.1
+
+Desde backend con entorno privado configurado:
+- python -m app.gym_admin trainer-capacities
+- python -m app.gym_admin trainer-capacity <trainer_uuid>
+- python -m app.gym_admin trainer-capacity <trainer_uuid> --set 10
+- python -m app.gym_admin end-relationship <relationship_uuid> --reason "Motivo administrativo"
+
+Operador de finalización deriva de la cuenta real del sistema operativo; auditoría persistente. CLI exige acceso privado al servidor; sin ADMIN móvil/API administrativa. Capacidad individual no puede bajar de ocupación. Los comandos globales capacity/invite/list/revoke/deactivate permanecen. Las rutas E03–E08 ahora responden 410 tras autorización: APK v6.0 requiere R3.3 para compatibilidad. Ver [contrato operativo](../docs/api-contract.md).
+
+
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 
 **Estado vigente 03.R.4 (27-11-2026):** alcance v5.1 aprobado expresamente por el usuario mediante D01–D11, registradas en [decisiones](../docs/decisions.md). Las menciones anteriores a aprobación pendiente de esas decisiones son históricas y quedan sustituidas por este registro. Funcionalidades futuras: PLANNED; aprobación de alcance no acredita implementación, pruebas ni aprobación docente. Cobertura visual global parcial; verificaciones externas pendientes.

@@ -1,5 +1,68 @@
 # Contrato REST de FitTrack
 
+## R3.3.4 · 28-11-2026
+
+E01: query busca únicamente nombre y username parciales, sin distinguir mayúsculas y quitando prefijo @. Un UUID no se compara con users.id. E02 y demás recursos conservan identificadores UUID. Filtros, autorización y agregados no cambian.
+
+## Operativo R3.2 · 28-11-2026
+
+E29–E32 implementados según la tabla v6.1 siguiente. E29 ATHLETE lista opiniones públicas de entrenador activo autorizado; E30 devuelve opinión propia y elegibilidad, incluso false con opinión conservada; E31 PUT crea/edita propia tras commit; E32 TRAINER lista únicamente recibidas. Sin DELETE ni POST alternativo. Rutas estáticas registradas antes de dinámicas.
+
+ReviewInput rechaza extras; rating entero estricto 1–5 (sin bool, decimal ni cadena), comment nullable, recorte exterior antes de límite 500, vacío a null. ReviewResponse expone solo autor PublicMember y timestamps UTC. PUT idéntico normalizado conserva todos los timestamps; cambio real conserva id/created_at y actualiza updated_at. Última escritura autorizada confirmada; reconciliar respuesta perdida mediante E30 sin atribuir causalidad.
+
+E01/E02 ahora calculan AVG real sin redondear y COUNT real en PostgreSQL; sin opiniones null/0. Agregados independientes de ocupación evitan multiplicación; una sentencia obtiene perfil/cupos/valoraciones. sort=rating descendente NULLS LAST y nombre normalizado/UUID. E33 permanece sin opiniones.
+
+E29/E32: limit 1–50 default20, offset>=0 default0, orden updated_at DESC/id ASC. Página y total proceden de una sentencia; offset fuera de rango devuelve items vacíos y total real. Se conserva 401/403/404/422/503 y REVIEW_NOT_ELIGIBLE 403. Opiniones son texto plano; no se interpreta HTML. Evidencia y límites en [cobertura](course-coverage.md). Las menciones R3.1 a agregados transitorios describen su estado histórico.
+
+## Correcciones R3.1.1 · 28-11-2026
+
+E01/E02/E33 conservan DTO y rutas. Capacidad/ocupación/disponibles se obtienen en una sola sentencia con JOIN/agregación y una instantánea coherente, sin max artificial ni N+1. Perfil por ID devuelve 404 TRAINER_NOT_FOUND si no está disponible, sin next()/StopIteration. rating_average null/review_count 0 siguen transitorios R3.2. cancelled_at serializa UTC como los demás instantes; sin cambio de reglas de negocio.
+
+## Operativo R3.1 · 28-11-2026
+
+Implementados E01/E02 TrainerProfile, E09–E11 vigentes, E12 solo ATHLETE, E27 selección 201, E28 cambio 200 y E33 capacidad propia TRAINER. E03–E08 devuelven 410 FEATURE_RETIRED después de JWT/rol/membresía. La especificación objetivo siguiente rige estos endpoints ya operativos; E29–E32 siguen PLANNED R3.2. rating_average=null y review_count=0 son transición sin opiniones implementadas; sort=rating empata por nombre/ID hasta agregados reales R3.2.
+
+RoutineResponse incorpora cancelled_at/cancellation_reason; CANCELLED tras COMPLETED y antes de estados por fecha. E15/E16 level exacto Principiante/Intermedio/Avanzado. Revisión/propiedad y límites anteriores se conservan. Cambio responde solo tras commit, usa expected_relationship_id, no reintenta escrituras. APK v6.0 temporalmente incompatible con rutas retiradas hasta R3.3.
+
+## Contrato objetivo v6.1 · R3.0 · 28-11-2026 · estado actualizado por R3.1
+
+La tabla conserva el diseño aprobado en R3.0; el apartado Operativo R3.1 anterior identifica qué endpoints ya están implementados. E29–E32 y las valoraciones reales siguen pendientes. El contrato v6.0/P02.A posterior se conserva como evidencia histórica donde fue sustituido. No reutilizar E01–E26. JSON snake_case, UUID completos, UTC ISO8601, envoltura de error existente. Roles activos y membresía por invitación consumida; perfiles sin email ni secretos.
+
+| ID | Objetivo /api/v1 | Entrada / autorización | Respuesta |
+|---|---|---|---|
+| E01 | GET /trainers | ATHLETE; query <=100 normalizado, available_only bool=false, sort=name o rating | 200 TrainerProfile[] |
+| E02 | GET /trainers/{trainer_id} | ATHLETE; UUID | 200 TrainerProfile |
+| E03–E08 | Rutas históricas solicitudes | Retiradas del objetivo; tras transición JWT/rol primero, luego 410 FEATURE_RETIRED tanto lectura como escritura | Nunca crear/resolver pendientes; cliente requiere actualización |
+| E09 | GET /coaching/me | ATHLETE | 200 {relationship: RelationshipResponse o null} |
+| E10,E11 | GET /coaching/athletes y /coaching/athletes/{athlete_id} | TRAINER propietario activo | DTO vigente sin datos privados |
+| E12 | POST /coaching/relationships/{id}/end | Objetivo solo ATHLETE participante; sin body; TRAINER 403 | 200 relación terminada |
+| E27 | POST /coaching/relationships | ATHLETE; {trainer_id: UUID}; sin vínculo actual | 201 RelationshipResponse |
+| E28 | POST /coaching/relationships/change | ATHLETE; {trainer_id: UUID, expected_relationship_id: UUID} | 200 RelationshipResponse del nuevo vínculo |
+| E29 | GET /trainers/{trainer_id}/reviews | ATHLETE; limit 1–50 default20, offset>=0 default0 | 200 ReviewPage |
+| E30 | GET /trainers/{trainer_id}/reviews/me | ATHLETE | 200 {review: ReviewResponse o null, eligible: bool} |
+| E31 | PUT /trainers/{trainer_id}/reviews/me | ATHLETE elegible; {rating: entero1–5, comment: string<=500 o null} | 200 ReviewResponse persistida |
+| E32 | GET /trainers/me/reviews | TRAINER; limit/offset iguales E29 | 200 ReviewPage propia |
+| E33 | GET /coaching/capacity | TRAINER | 200 {capacity_total,capacity_occupied,capacity_available} enteros |
+
+Registrar /trainers/me/reviews antes de rutas dinámicas; no interpretar me como UUID. sort=rating: promedio descendente, null al final, desempate name normalizado e id; sort=name mismo desempate por id. available_only filtra disponibles>0. Sin filtro conserva todos los entrenadores activos autorizados; query nombre/username parcial o UUID exacto, normaliza espacios/@.
+
+TrainerProfile extiende PublicMember {id,name,username} con capacity_total, capacity_occupied, capacity_available, rating_average (número nullable), review_count (entero>=0). No extender PublicMember global para romper DTO existentes. RelationshipResponse conserva id,athlete,trainer,started_at,ended_at,ended_by,end_reason; motivos objetivo PARTICIPANT, ACCOUNT_DEACTIVATED, TRAINER_CHANGED, ADMINISTRATIVE.
+
+ReviewResponse {id,author:PublicMember,trainer_id,rating,comment:null|string,created_at,updated_at}; ReviewPage {items:ReviewResponse[],total,limit,offset}. Orden updated_at desc,id estable. Promedio derivado sin redondear el dato persistido (no se almacena promedio); UI puede formatear. Elegibilidad para crear/editar exige relación activa y routine_completions de rutina cuyo vínculo original pertenezca al entrenador evaluado. Campos extra rechazados; autor/promedio/conteo nunca enviados por cliente. Sin borrado público; al perder vínculo opinión permanece legible pero no editable.
+
+Errores: 401 UNAUTHENTICATED; 403 FORBIDDEN/MEMBERSHIP_REQUIRED; 404 TRAINER_NOT_FOUND/RELATIONSHIP_NOT_FOUND sin enumerar recursos privados; 409 TRAINER_CAPACITY_FULL, ACTIVE_RELATIONSHIP_EXISTS, RELATIONSHIP_NOT_ACTIVE, VERSION_CONFLICT (vínculo esperado obsoleto); 403 REVIEW_NOT_ELIGIBLE; 422 VALIDATION_ERROR; 503 SERVICE_UNAVAILABLE. Destino igual al actual devuelve 409 ACTIVE_RELATIONSHIP_EXISTS sin recrear. Reintento de E27 con vínculo existente no duplica; E28 con expected antiguo devuelve VERSION_CONFLICT. Si se pierde respuesta consultar E09/capacidad antes de decidir otro envío; estado coincidente no demuestra causalidad. No reintentar POST automáticamente.
+
+### Extensión objetivo de rutinas
+E13–E17/E26 conservan rutas y propiedad; level admite exclusivamente Principiante/Intermedio/Avanzado en escrituras. RoutineResponse agrega cancelled_at UTC nullable y cancellation_reason nullable (RELATIONSHIP_ENDED), status agrega CANCELLED. Precedencia COMPLETED → CANCELLED → SCHEDULED/PENDING/MISSED por fecha America/Merida. Lista/detalle TRAINER incluyen canceladas históricas propias no eliminadas, ATHLETE solo vínculo activo. Canceladas no editables/eliminables/completables; 409 respectivos existentes. Borrado voluntario sigue deleted_at, no se confunde con cancelación.
+
+Fin/cambio/desactivación cancela hoy/futuro no completadas en misma transacción; pasadas y completadas preservadas; nueva relación no reactiva contenido. Rutina completada sigue ocupando fecha. expected_revision sigue obligatorio en PUT/DELETE; cancelación incrementa revisión. Los límites de ejercicios/duración y E26 idempotente del contrato implementado permanecen.
+
+FCM futuro: ROUTINE_ASSIGNED, COACHING_ASSIGNED, COACHING_CHANGED tras commit; retirar eventos aceptación/rechazo. Validar al menos una entrega real de negocio, sin afirmar Firebase operativo. Contratos ajenos (auth/contacto/hábitos/dispositivos) conservan su estado previo.
+
+## Archivo histórico de implementación y decisiones previas
+
+Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados incompatibles quedan sustituidos por el apartado vigente v6.1 anterior; no constituyen planes simultáneos.
+
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 
 **Estado vigente 03.R.4 (27-11-2026):** alcance v5.1 aprobado expresamente por el usuario mediante D01–D11, registradas en [decisiones](decisions.md). Las menciones anteriores a aprobación pendiente de esas decisiones son históricas y quedan sustituidas por este registro. Funcionalidades futuras: PLANNED; aprobación de alcance no acredita implementación, pruebas ni aprobación docente. Cobertura visual global parcial; verificaciones externas pendientes.
@@ -150,3 +213,50 @@ Ejemplo de vínculo:
 ```json
 {"id":"00000000-0000-4000-8000-000000000003","athlete":{"id":"00000000-0000-4000-8000-000000000001","name":"Atleta de ejemplo","username":"atleta_ejemplo"},"trainer":{"id":"00000000-0000-4000-8000-000000000002","name":"Entrenador de ejemplo","username":"coach_ejemplo"},"started_at":"2026-11-28T07:00:00Z","ended_at":null,"ended_by":null,"end_reason":null}
 ```
+
+## P02.A · Backend de rutinas diarias · 28-11-2026
+
+P01 integrado por PR #5, merge `50bf766b7af4012177c827daefedd2494688242e`; sus comprobaciones manuales finales fueron confirmadas por el usuario. P02.A implementado localmente, sin commit ni push. Android, Room, FCM y aceptación conjunta P02 siguen pendientes.
+
+Validación PostgreSQL aislada: suite completa **125 PASS, 0 FAIL, 1 SKIP**; **35 casos nuevos** de rutinas. La omisión preexistente evita downgrade global de una base test poblada; el upgrade/downgrade de P02 sí se verificó en esquema transaccional aislado de fittrack_test. Alembic current/heads/check: c602routines01 y sin diferencias. Prueba HTTP TCP real adicional **1 PASS**, independiente de la suite: Uvicorn con fixtures en fittrack_test verificó creación 201, detalle/cumplimiento 200, ausencia de JWT 401 y rol incorrecto 403; health/OpenAPI 200. No se contabilizan reejecuciones como casos nuevos.
+
+Desarrollo: pg_dump custom validado mediante lectura completa con pg_restore, SHA-256 y ACL privada; respaldo fuera del repositorio en FitTrack-references/private-backups. Migración b601coaching01 → c602routines01 aplicada tras aprobar pruebas. Comparación de contenido anterior/posterior preservó exactamente 8 usuarios, 10 invitaciones, 3 solicitudes y 1 vínculo. Alembic check satisfactorio. FastAPI actualizado conserva 127.0.0.1:8000. No se modificó Android ni se ejecutaron sus pruebas.
+
+La cobertura visual y accesibilidad integral permanecen parciales; HTTPS AWS y futuras integraciones no se acreditan por estas pruebas.
+## Contrato vigente P02.A · E13–E17 y E26
+
+Este apartado sustituye los ejemplos preliminares de rutinas anteriores. E01–E12 se conservan; E18 (Deshacer) no se implementa. E26 era un identificador libre.
+
+| ID | Método y ruta /api/v1 | Entrada | Resultado |
+|---|---|---|---|
+| E13 | GET /routines | scheduled_date opcional; athlete_id opcional solo TRAINER | 200 RoutineResponse[]; vacío [] confirmado |
+| E14 | GET /routines/{id} | UUID rutina | 200 RoutineResponse |
+| E15 | POST /routines | CreateRoutine | 201 tras commit |
+| E16 | PUT /routines/{id} | UpdateRoutine completo + expected_revision | 200 confirmado |
+| E17 | DELETE /routines/{id} | query expected_revision entero >=1 obligatorio | 204 sin cuerpo tras borrado lógico |
+| E26 | POST /routines/{id}/complete | Sin cuerpo (se rechaza cualquier cuerpo) | 200 confirmado, idempotente |
+
+CreateRoutine: athlete_id UUID, scheduled_date YYYY-MM-DD, name 1–100, muscle_group 1–100, level 1–50, duration_minutes entero 1–1440, exercises 1–100 elementos. Textos recortados y no vacíos; enteros estrictos (booleanos rechazados). ExerciseInput: name 1–100, sets 1–100, repetitions 1–1000, position 0–99; posiciones únicas consecutivas desde cero, ordenadas en respuesta. Son límites técnicos adoptados al no existir máximos previos. Campos adicionales rechazados; trainer_id no admitido. UpdateRoutine contiene los mismos campos editables, sin athlete_id y con expected_revision >=1: no cambia identidad ni vínculo.
+
+RoutineResponse: id UUID, relationship_id UUID, athlete/trainer PublicMember {id,name,username}, scheduled_date, name, muscle_group, level, duration_minutes, status, completed_at nullable, created_at, updated_at, revision y exercises [{id,name,sets,repetitions,position}]. UUID completos, JSON snake_case, instantes UTC. Estado derivado: COMPLETED si hay cumplimiento; en otro caso SCHEDULED futuro, PENDING hoy, MISSED pasado. No se guarda status redundante.
+
+Listado TRAINER: asignaciones propias no eliminadas, actuales e históricas; ATHLETE: solo del vínculo activo. Orden fecha descendente y UUID; ejercicios por posición. Cargas selectin y consulta agrupada de identidades evitan N+1; listo para futura caché Room, sin implementarla.
+
+Errores con envoltura existente: 401 UNAUTHENTICATED, 403 FORBIDDEN/MEMBERSHIP_REQUIRED, 404 ROUTINE_NOT_FOUND (ajeno/eliminado/revocado), 409 ROUTINE_DATE_CONFLICT, RELATIONSHIP_NOT_ACTIVE, ROUTINE_NOT_EDITABLE, ROUTINE_NOT_DELETABLE, ROUTINE_NOT_COMPLETABLE y VERSION_CONFLICT; 422 VALIDATION_ERROR; 503 SERVICE_UNAVAILABLE. Una fecha ocupada no sobrescribe historial. No se reintentan mutaciones automáticamente.
+
+Ejemplo ficticio de creación:
+```json
+{"athlete_id":"00000000-0000-4000-8000-000000000001","scheduled_date":"2026-12-02","name":"Pierna","muscle_group":"Pierna","level":"Intermedio","duration_minutes":45,"exercises":[{"name":"Sentadillas","sets":3,"repetitions":12,"position":0}]}
+```
+
+ROUTINE_ASSIGNED tendrá su punto de integración tras commit de E15. No hay envío FCM ni notification_outbox en P02.A.
+
+### Reglas vigentes P02.A (prevalecen sobre reasignación y eliminación históricas)
+
+Día operativo centralizado en America/Merida, independiente del SO y de la fecha UTC; scheduled_date es DATE local ISO, auditoría TIMESTAMPTZ serializada UTC. Crear solo hoy/futuro, con membresías activas/autorizadas y vínculo activo propio. Una rutina no eliminada por atleta/fecha, incluso entre vínculos históricos. Propietario y relación originales inmutables: no hay reasignación, plantillas ni recurrencia.
+
+Editar/reemplazar ejercicios o borrar lógicamente solo rutina actual/futura, sin cumplimiento y con vínculo activo. DELETE libera fecha; no borra historial ni ejercicios. Relación terminada revoca lectura/cumplimiento del atleta; entrenador conserva consulta histórica propia. Nuevo vínculo, incluso con mismo entrenador, no reactiva asignaciones previas; fecha ocupada histórica devuelve conflicto.
+
+Cumplimiento independiente de hábitos: únicamente atleta asignado, fecha igual al día servidor, recurso no eliminado y vínculo activo. POST repetido válido conserva completed_at, revisión y una única fila. Es declaración del atleta, sin verificación física. Entrenador no completa, y rutina completada no se edita ni elimina.
+
+Mutaciones comparten advisory lock transaccional coaching 61001; desactivación mantiene orden cupo 60001/60002 → coaching 61001 → filas. Rutinas no adquieren locks de cupo. Se revalidan membresía, vínculo y revisión después del lock; commit precede al éxito. Índice único parcial y FK compuesta protegen invariantes entre procesos. PUT/DELETE usan expected_revision; cumplimiento incrementa revisión solo una vez. Conflictos SQL conocidos se traducen sin exponer trazas.

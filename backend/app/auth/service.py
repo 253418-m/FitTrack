@@ -29,6 +29,9 @@ def register(db: Session, data: RegisterRequest, settings: Settings) -> SessionR
         )
         add_user(db, user)
         db.flush()
+        if user.role == "TRAINER":
+            from app.coaching.model import TrainerCapacity
+            db.add(TrainerCapacity(trainer_id=user.id))
         invitation.consumed_at = utc_now()
         invitation.consumed_by = user.id
         db.commit()

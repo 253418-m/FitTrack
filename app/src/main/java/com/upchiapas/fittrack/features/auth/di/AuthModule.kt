@@ -32,7 +32,7 @@ object AuthModule {
         val client = OkHttpClient.Builder()
             .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
             // Local Uvicorn closes idle sockets after 5s; retire emulator sockets first, without replaying requests.
-            .apply { if(BuildConfig.DEBUG && origin.host == "10.0.2.2") connectionPool(okhttp3.ConnectionPool(5, 3, TimeUnit.SECONDS)) }
+            .apply { if(BuildConfig.DEBUG && origin.host in setOf("10.0.2.2", "127.0.0.1")) connectionPool(okhttp3.ConnectionPool(5, 3, TimeUnit.SECONDS)) }
             .connectTimeout(15, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).callTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(AuthInterceptor(origin, snapshot, enabled))
 

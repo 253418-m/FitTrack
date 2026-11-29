@@ -23,6 +23,8 @@ def gym(api):
         yield client, members, engine
     finally:
         with Session(engine) as db:
+            from app.coaching.reviews import TrainerReview
+            db.execute(delete(TrainerReview).where(TrainerReview.athlete_id.in_(ids)))
             db.execute(delete(TrainerAthlete).where(TrainerAthlete.athlete_id.in_(ids)))
             db.execute(delete(TrainerRequest).where(TrainerRequest.athlete_id.in_(ids)))
             db.commit()
@@ -37,177 +39,108 @@ def call(gym, method, path, key="a", **kwargs):
     return getattr(c, method)("/api/v1"+path, headers=headers(m,key), **kwargs)
 
 
-def send(gym, key="a", trainer="t"):
-    return call(gym, "post", "/coaching/requests", key, json={"trainer_id":gym[1][trainer]["user"]["id"]})
-
+def send(gym,key="a",trainer="t"):
+    return call(gym,"post","/coaching/relationships",key,json={"trainer_id":gym[1][trainer]["user"]["id"]})
 
 def link(gym):
-    req = send(gym)
-    assert req.status_code == 201
-    assert call(gym,"post","/coaching/requests/"+req.json()["id"]+"/accept","t").status_code == 200
-    return call(gym,"get","/coaching/me").json()["relationship"]
+    r=send(gym)
+    assert r.status_code==201,r.text
+    return r.json()
 
-
-@pytest.mark.parametrize("query", [None, "name", "username", "uuid", "at"])
-def test_catalog(gym, query):
-    _, m, _ = gym
-    t=m["t"]["user"]
+@pytest.mark.parametrize("query",[None,"name","username","uuid","at"])
+def test_catalog(gym,query):
+    t=gym[1]["t"]["user"]
     q={"name":t["name"],"username":t["username"][4:],"uuid":t["id"],"at":" @"+t["username"]+" "}.get(query)
     r=call(gym,"get","/trainers",params={} if q is None else {"query":q})
-    assert r.status_code==200
-    assert t["id"] in [x["id"] for x in r.json()]
-    assert all(set(x)=={"id","name","username"} for x in r.json())
+    assert r.status_code == 200
+    assert (t["id"] in [p["id"] for p in r.json()]) == (query != "uuid")
+    for p in r.json():
+        assert "email" not in p and p["rating_average"] is None and p["review_count"]==0
 
+def test_capacity_and_filters(gym):
+    from app.coaching.service import set_capacity
+    t=UUID(gym[1]["t"]["user"]["id"])
+    assert call(gym,"get","/coaching/capacity","t").json()["capacity_total"]==10
+    assert call(gym,"get","/coaching/capacity").status_code==403
+    with Session(gym[2]) as db:set_capacity(db,t,0);db.commit()
+    assert send(gym).json()["error"]["code"]=="TRAINER_CAPACITY_FULL"
+    assert call(gym,"get","/trainers/"+str(t)).status_code==200
+    assert str(t) not in [x["id"] for x in call(gym,"get","/trainers",params={"available_only":True}).json()]
 
-def test_catalog_empty_profile_exclusions(gym):
-    assert call(gym,"get","/trainers",params={"query":uuid4().hex}).json()==[]
-    assert call(gym,"get","/trainers/"+gym[1]["a"]["user"]["id"]).status_code==404
-    r=call(gym,"get","/trainers/"+gym[1]["t"]["user"]["id"])
-    assert set(r.json())=={"id","name","username"}
+def test_assignment_change_and_history(gym):
+    r=link(gym)
+    assert send(gym).status_code==409
+    change={"trainer_id":gym[1]["u"]["user"]["id"],"expected_relationship_id":r["id"]}
+    new=call(gym,"post","/coaching/relationships/change",json=change)
+    assert new.status_code==200 and new.json()["id"]!=r["id"]
+    assert call(gym,"post","/coaching/relationships/change",json=change).json()["error"]["code"]=="VERSION_CONFLICT"
+    assert call(gym,"post","/coaching/relationships/"+new.json()["id"]+"/end","u").status_code==403
+    assert call(gym,"post","/coaching/relationships/"+new.json()["id"]+"/end").status_code==200
+
+def test_change_failure_and_reduction(gym):
+    from app.coaching.service import set_capacity
+    from app.core.errors import ApiError
+    r=link(gym)
     with Session(gym[2]) as db:
-        deactivate_user(db,UUID(gym[1]["t"]["user"]["id"]));db.commit()
-    assert call(gym,"get","/trainers/"+gym[1]["t"]["user"]["id"]).status_code==404
+        with pytest.raises(ApiError):set_capacity(db,UUID(r["trainer"]["id"]),0)
+        db.rollback()
+        set_capacity(db,UUID(gym[1]["u"]["user"]["id"]),0);db.commit()
+    for target,code in [(r["trainer"]["id"],"ACTIVE_RELATIONSHIP_EXISTS"),(gym[1]["u"]["user"]["id"],"TRAINER_CAPACITY_FULL")]:
+        x=call(gym,"post","/coaching/relationships/change",json={"trainer_id":target,"expected_relationship_id":r["id"]})
+        assert x.json()["error"]["code"]==code
+        assert call(gym,"get","/coaching/me").json()["relationship"]["id"]==r["id"]
 
+@pytest.mark.parametrize("path,method,key",[
+    ("/coaching/requests","post","a"),("/coaching/requests/sent","get","a"),
+    ("/coaching/requests/received","get","t"),
+    ("/coaching/requests/{id}/accept","post","t"),
+    ("/coaching/requests/{id}/reject","post","t"),
+    ("/coaching/requests/{id}/cancel","post","a")])
+def test_retired(gym,path,method,key):
+    path=path.replace("{id}",str(uuid4()))
+    assert call(gym,method,path,key).status_code==410
+    assert getattr(gym[0],method)("/api/v1"+path).status_code==401
+    assert call(gym,method,path,"t" if key=="a" else "a").status_code==403
 
-def test_legacy_membership_excluded_without_changing_login(gym):
+@pytest.mark.parametrize("same_athlete",[False,True])
+def test_concurrent_assignment(gym,same_athlete):
+    from app.coaching.service import set_capacity
+    with Session(gym[2]) as db:set_capacity(db,UUID(gym[1]["t"]["user"]["id"]),1);db.commit()
+    with ThreadPoolExecutor(2) as pool:
+        results=list(pool.map(lambda key:send(gym,key).status_code,["a","a" if same_athlete else "b"]))
+    assert sorted(results)==[201,409]
+
+def test_admin_and_deactivation(gym):
+    from app.coaching.service import admin_end
+    from app.coaching.model import CoachingAudit
+    r=link(gym)
+    with Session(gym[2]) as db:
+        admin_end(db,UUID(r["id"]),"qa-operator","Prueba autorizada");db.commit()
+        assert db.scalar(select(CoachingAudit).where(CoachingAudit.relationship_id==UUID(r["id"]))).operator=="qa-operator"
+        db.execute(delete(CoachingAudit).where(CoachingAudit.relationship_id==UUID(r["id"])));db.commit()
+    r=link(gym)
+    with Session(gym[2]) as db:deactivate_user(db,UUID(r["trainer"]["id"]));db.commit()
+    assert call(gym,"get","/coaching/me").json()["relationship"] is None
+
+def test_membership_privacy(gym):
     from app.invitations.model import GymInvitation
+    uid=UUID(gym[1]["u"]["user"]["id"])
     with Session(gym[2]) as db:
-        # Only fixture-owned invitation temporarily loses its membership proof.
-        item=db.scalar(select(GymInvitation).where(GymInvitation.consumed_by==UUID(gym[1]["t"]["user"]["id"])))
-        uid=item.consumed_by
-        item.consumed_by=None;item.consumed_at=None;db.commit()
+        i=db.scalar(select(GymInvitation).where(GymInvitation.consumed_by==uid))
+        i.consumed_by=None;i.consumed_at=None;db.commit()
     assert call(gym,"get","/trainers/"+str(uid)).status_code==404
-    assert call(gym,"get","/coaching/requests/received","t").status_code==403
-    assert call(gym,"get","/users/me","t").status_code==200
+    assert call(gym,"get","/coaching/capacity","u").status_code==403
+    assert call(gym,"get","/trainers/"+gym[1]["a"]["user"]["id"]).status_code==404
 
-
-def test_pending_and_active_conflicts(gym):
-    assert call(gym,"get","/coaching/me").json()=={"relationship":None}
-    req=send(gym);assert req.status_code==201
-    assert send(gym,trainer="u").json()["error"]["code"]=="PENDING_REQUEST_EXISTS"
-    assert len(call(gym,"get","/coaching/requests/sent").json())==1
-    assert len(call(gym,"get","/coaching/requests/received","t").json())==1
-    assert call(gym,"get","/coaching/requests/sent","b").json()==[]
-    assert call(gym,"post","/coaching/requests/"+req.json()["id"]+"/accept","t").status_code==200
-    assert send(gym).json()["error"]["code"]=="ACTIVE_RELATIONSHIP_EXISTS"
-
-
-@pytest.mark.parametrize("action,key", [("reject","t"),("cancel","a")])
-def test_resolution(gym,action,key):
-    rid=send(gym).json()["id"]
-    r=call(gym,"post",f"/coaching/requests/{rid}/{action}",key)
-    assert r.status_code==200 and r.json()["resolved_at"]
-    assert call(gym,"post",f"/coaching/requests/{rid}/{action}",key).status_code==409
-    assert send(gym).status_code==201
-
-
-@pytest.mark.parametrize("action,key", [("accept","u"),("reject","u"),("cancel","b")])
-def test_request_ownership(gym,action,key):
-    rid=send(gym).json()["id"]
-    assert call(gym,"post",f"/coaching/requests/{rid}/{action}",key).status_code==404
-
-
-@pytest.mark.parametrize("ending", ["a","t"])
-def test_relationship_and_new_history(gym,ending):
-    item=link(gym)
-    aid=gym[1]["a"]["user"]["id"]
-    assert len(call(gym,"get","/coaching/athletes","t").json())==1
-    assert call(gym,"get","/coaching/athletes/"+aid,"t").json()["id"]==item["id"]
-    assert call(gym,"get","/coaching/athletes/"+aid,"u").status_code==404
-    assert call(gym,"post","/coaching/relationships/"+item["id"]+"/end","b").status_code==404
-    r=call(gym,"post","/coaching/relationships/"+item["id"]+"/end",ending)
-    assert r.status_code==200 and r.json()["end_reason"]=="PARTICIPANT"
-    assert call(gym,"get","/coaching/athletes","t").json()==[]
-    assert link(gym)["id"]!=item["id"]
-
-
-@pytest.mark.parametrize("key,path", [("t","/trainers"),("a","/coaching/athletes"),("t","/coaching/me")])
-def test_wrong_role(gym,key,path):
-    assert call(gym,"get",path,key).status_code==403
-
-
-def test_invalid_token_and_validation(gym):
-    assert gym[0].get("/api/v1/trainers",headers={"Authorization":"Bearer invalid"}).status_code==401
-    assert call(gym,"post","/coaching/requests",json={"trainer_id":"invalid"}).status_code==422
-    assert call(gym,"post","/coaching/requests",json={"trainer_id":str(uuid4())}).status_code==404
-
-
-@pytest.mark.parametrize("kind", ["requests","accept","cancel_accept","reject_accept","deactivate_accept"])
-def test_concurrent_mutations(gym,kind):
-    from fastapi.testclient import TestClient
-    from app.main import app
-    rid=None
-    if kind!="requests":rid=send(gym).json()["id"]
-    def run(i):
-        if kind=="deactivate_accept" and i==1:
-            with Session(gym[2]) as db:
-                deactivate_user(db,UUID(gym[1]["a"]["user"]["id"]));db.commit()
-            return 200
-        path="/coaching/requests"
-        key="a"
-        body={"trainer_id":gym[1]["t" if i==0 else "u"]["user"]["id"]}
-        if kind!="requests":
-            action="accept" if i==0 or kind in ("accept","deactivate_accept") else "cancel" if kind=="cancel_accept" else "reject"
-            key="a" if action=="cancel" else "t"
-            path=f"/coaching/requests/{rid}/{action}";body=None
-        with TestClient(app) as c:
-            return c.post("/api/v1"+path,headers=headers(gym[1],key),json=body).status_code
-    with ThreadPoolExecutor(max_workers=2) as pool: statuses=list(pool.map(run,[0,1]))
-    if kind=="requests": assert sorted(statuses)==[201,409]
-    elif kind!="deactivate_accept": assert sorted(statuses)==[200,409]
-    else:
-        assert all(x in (200,401,403,409) for x in statuses)
-        with Session(gym[2]) as db:
-            assert db.scalar(select(TrainerAthlete.id).where(TrainerAthlete.athlete_id==UUID(gym[1]["a"]["user"]["id"]),TrainerAthlete.ended_at.is_(None))) is None
-
-
-@pytest.mark.parametrize("key", ["a","t"])
-def test_deactivation_ends_and_cancels(gym,key):
-    item=link(gym)
-    # A trainer can simultaneously have another pending athlete.
-    assert send(gym,"b").status_code==201
+def test_change_rollback(gym,monkeypatch):
+    from app.coaching import service
+    r=link(gym)
+    original=service.relationship_response
+    def fail(db,item):
+        if str(item.id)!=r["id"]:raise RuntimeError("QA rollback")
+        return original(db,item)
     with Session(gym[2]) as db:
-        deactivate_user(db,UUID(gym[1][key]["user"]["id"]));db.commit()
-        relation=db.get(TrainerAthlete,UUID(item["id"]))
-        assert relation.end_reason=="ACCOUNT_DEACTIVATED" and relation.ended_by is None
-        if key=="t":
-            assert not list(db.scalars(select(TrainerRequest).where(TrainerRequest.trainer_id==UUID(gym[1][key]["user"]["id"]),TrainerRequest.status=="PENDING")))
-    if key=="t":
-        assert send(gym,trainer="u").status_code==201
-
-
-def test_migration_constraints_and_check(gym):
-    with gym[2].connect() as conn:
-        assert conn.scalar(text("select current_database()"))=="fittrack_test"
-        assert conn.scalar(text("select version_num from alembic_version"))=="b601coaching01"
-    config=Config("alembic.ini")
-    from app.core.config import Settings
-    config.attributes["database_url"]=Settings().test_database_url.get_secret_value()
-    command.check(config)
-
-def test_end_concurrent_with_new_request(gym):
-    item=link(gym)
-    def run(i):
-        if i==0:
-            return call(gym,"post","/coaching/relationships/"+item["id"]+"/end").status_code
-        return send(gym,trainer="u").status_code
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        statuses=list(pool.map(run,[0,1]))
-    assert statuses[0]==200 and statuses[1] in (201,409)
-    if statuses[1]==409: assert send(gym,trainer="u").status_code==201
-
-
-def test_database_constraints(gym):
-    from sqlalchemy.exc import IntegrityError
-    item=link(gym)
-    with Session(gym[2]) as db:
-        duplicate=TrainerAthlete(athlete_id=UUID(item["athlete"]["id"]),trainer_id=UUID(item["trainer"]["id"]))
-        db.add(duplicate)
-        with pytest.raises(IntegrityError):db.commit()
+        monkeypatch.setattr(service,"relationship_response",fail)
+        with pytest.raises(RuntimeError):service.assign(db,UUID(r["athlete"]["id"]),UUID(gym[1]["u"]["user"]["id"]),UUID(r["id"]))
         db.rollback()
-    # One pending request is enforced even outside the service.
-    send(gym,"b")
-    with Session(gym[2]) as db:
-        db.add(TrainerRequest(athlete_id=UUID(gym[1]["b"]["user"]["id"]),trainer_id=UUID(gym[1]["u"]["user"]["id"])))
-        with pytest.raises(IntegrityError):db.commit()
-        db.rollback()
+    assert call(gym,"get","/coaching/me").json()["relationship"]["id"]==r["id"]

@@ -1,4 +1,102 @@
-# Plan incremental FitTrack · alcance v5.1 aprobado
+# Plan incremental FitTrack · v6.1
+
+## P02.D · Validación conjunta · 28-11-2026
+
+Flujo autenticado de 18 pasos validado desde la interfaz Android contra FastAPI y fittrack_test reales, seguido de integración TCP de escenarios secundarios. Se corrigió el retorno Atletas → Rutinas: popBackStack recupera la entrada existente y mantiene activa su observación de ciclo de vida; pulsar la pestaña seleccionada no duplica rutas. Se corrigió también el host Hilt de la prueba de logout. Resultados consolidados en [cobertura](course-coverage.md). Backend development restaurado sin cambiar .env, datos QA eliminados por UUID y vínculo Carlos–Luis conservado.
+
+Siguiente etapa P03.A: cuatro hábitos privados (agua 8 vasos, sueño 7 horas, estiramiento 10 minutos, pasos automáticos 8000), meta 3/4, racha Should desde persistencia real; el día actual abierto no la interrumpe. Rutina independiente. P03.B incorporará hábitos/racha a Hoy; V01 conserva refinamiento visual integral. Aceptación manual pospuesta. Sin iniciar estas etapas ni publicar/integrar la rama.
+
+Revisión de publicación por patrones en los siete commits locales y cambios P02.D: sin coincidencias de JWT, claves privadas ni URI PostgreSQL; no constituye auditoría exhaustiva. El README de e513070 conserva históricamente un identificador de dispositivo físico; el actual usa DEVICE_SERIAL. No se reproduce ni se reescribe el historial. Push y PR a develop con Merge Commit quedan sujetos a autorización posterior; main/develop se conservan intactas.
+
+## P02.C.1 · Estabilización · 28-11-2026
+
+P02.C.1 estabiliza vigencia de E26/E14, invalidación de lecturas previas, recuperación E09 de operaciones inaccesibles y cierre explícito tras revisión. Atrás cierra detalle y cancela su consulta; cambiar de pestaña conserva operación/filtro y limita lecturas al recurso visible. Eliminado HomeContent sin consumidores. No se amplía alcance. Evidencia en cobertura; al cerrar P02.C.1, P02.D estaba pendiente.
+
+## P02.C · Rutinas del atleta · 28-11-2026
+
+Hoy, listado con filtro remoto de fecha E13, detalle E14 y cumplimiento voluntario E26 reutilizan dominio, Retrofit, repositorio, UseCases y Hilt existentes. El atleta no envía athlete_id ni dispone de creación/edición/eliminación. Fecha civil America/Merida; timestamps conservados en UTC. ViewModel propio retenido en navegación autenticada, invalidación de vínculo/sesión, consultas cancelables y operación incierta reconciliable por E14 sin reenvío automático. Aceptación manual pospuesta. Integración autenticada con QA aislado reservada a P02.D.
+
+Plan vigente: P03.A incorporará backend de cuatro hábitos y racha diaria; P03.B incorporará hábitos y racha a Hoy. Racha Should: días consecutivos con al menos tres de cuatro hábitos cumplidos, calculados desde persistencia real; el día actual abierto no la rompe y la rutina es independiente. No implementados en P02.C. V01 realizará refinamiento visual integral antes de validación y entrega final. Consultar obligatoriamente mockups en cada etapa funcional.
+
+Validación automatizada P02.C completada: 96 unitarias PASS/0 FAIL/0 SKIP; 11 instrumentadas focalizadas PASS en emulator-5554/API37, incluido TCP health/OpenAPI. Lint 0 errores/22 advertencias; ambos APK compilados. Evidencia y límites en cobertura e inventario visual. Al cerrar P02.C, P02.D estaba pendiente.
+
+## R3.3.5 · Cierre de R3.3 y metodología aprobada · 28-11-2026
+
+La validación automatizada de R3.3 quedó completada según la evidencia R3.3.4.1 documentada abajo. Por decisión del usuario, la aceptación manual de estas últimas correcciones se pospone a una revisión posterior; no se registrará como aprobada. En adelante, el emulador será el dispositivo predeterminado, las compilaciones debug usarán `http://10.0.2.2:8000/` por defecto y las pruebas automatizadas de cada etapa se ejecutarán desde Codex. La configuración USB opcional se conserva. Solo se requerirá un dispositivo físico para hardware real o recepción física de notificaciones. Se evitarán ejecuciones redundantes de suites no afectadas, manteniendo las comprobaciones de seguridad, integración y regresión pertinentes. La fidelidad visual integral continúa sin acreditarse; esta decisión no declara cumplimiento global.
+
+## R3.3.4.1 · Validación USB completada
+
+Indicador de Rutinas elevado fuera de Content; indicadores coaching acotados al recurso correspondiente. Filtros de fecha/atleta se aplican localmente sobre la lista autorizada completa de E13, sin filtrado remoto; su estado local se conserva durante recarga. La aceptación manual del flujo completo con filtros permanece pendiente.
+
+Samsung SM-S711B/API36 autorizado: compilación consolidada USB satisfactoria, 80 unitarias PASS/0 FAIL/0 SKIP y lint 0 errores/22 advertencias. AndroidJUnitRunner confirmó OK (27 tests) en las tres clases afectadas: calendario selecciona 29-11-2026 desde 28-11, confirma/limpia/cancela; conversión UTC civil; gesto genera una lectura; username copiado y UUID oculto; recuperación/reconciliación conservadas. Selectores obsoletos de icono y fecha completa se corrigieron tras fallos iniciales; no se suman reejecuciones. Prueba TCP desde teléfono obtuvo HTTP200 en health/OpenAPI y verificó E32, usando BuildConfig y ADB Reverse. Sin concesión de ACCESS_LOCAL_NETWORK en API36. Backend no se volvió a probar.
+
+Ambos APK instalados con -r, sin borrar datos, con fittrack.debugApiBaseUrl=http://127.0.0.1:8000/. Aceptación manual y fidelidad integral pendientes; no acreditar cumplimiento global.
+
+## R3.3.4 · 28-11-2026
+
+R3.3.4: ajustes focalizados de búsqueda/identificación, calendario de filtro y actualización por gesto; aceptación manual pendiente. Pruebas focalizadas backend coaching/direct_fixes: 32 PASS; suite unitaria Android: 80 PASS/0 FAIL/0 SKIP; lint 0 errores/22 advertencias y APK/app de pruebas compilados para USB. La ejecución instrumentada e instalación final quedaron pendientes al desconectarse el Samsung de ADB. No acreditar TCP ni capturas nuevas de esta revisión hasta completarlas. USB debe compilarse siempre con fittrack.debugApiBaseUrl=http://127.0.0.1:8000/. No iniciar P02.C.
+
+## R3.3.3 · Estabilización y validación · 28-11-2026
+
+Corregidos reconciliación E09/E30 desde las tres pantallas, bloqueo de comprobaciones simultáneas, recargas ligadas a sesión/operación/perfil y respuestas tardías de paginación tras refresco. La navegación consume cada cambio de vínculo una vez; el ViewModel de coaching conserva operaciones al salir del destino mediante el propietario superior y limpia datos al cerrar sesión. No se promete persistencia tras muerte del proceso. Se conservaron backend, MainActivity, datos y vínculo Carlos–Luis.
+
+Validación automatizada completada: 80 unitarias y 37 instrumentadas PASS, sin fallos u omisiones finales; lint 0 errores/22 advertencias, assembleDebug e instalación satisfactoria. La evidencia final y sus límites se registran en [cobertura](course-coverage.md) y [referencias visuales](design/mockup-inventory.md). Aceptación autenticada y fidelidad integral siguen pendientes. E32 proporciona total y valoraciones individuales, sin promedio global autorizado.
+
+Aceptación manual pendiente: iniciar/cerrar sesión con ambos roles; consultar Mi entrenador, catálogo/filtros, perfil/cupos/ausencia de opiniones y elegibilidad; abrir y cancelar los diálogos de cambio y finalización; revisar atletas/capacidad/detalle/rutinas y opiniones del entrenador; comprobar selector y nivel precargado, error de red y recuperación. CRUD únicamente sobre una rutina QA nueva expresamente autorizada. Selección/cambio exitosos, cupo agotado y cancelación real necesitan datos QA controlados, sin modificar Carlos–Luis. Publicación/edición real de opiniones se validará conjuntamente con P02.C cuando el atleta pueda completar rutinas. No se inicia otra etapa.
+
+## R3.3.2 · Presentación Android v6.1 · 28-11-2026
+
+Implementados catálogo/filtros/cupos, selección directa, cambio atómico con vínculo esperado, finalización propia y opiniones elegibles. TRAINER usa Rutinas/Atletas/Opiniones, capacidad administrada de solo lectura y detalle sin desvinculación unilateral. Se retiraron tipos, UseCases, adaptadores y destinos de solicitudes. R3.1/R3.2 versionados en a543e97/4170f70; cambios Android acumulados sin commit.
+
+Escrituras conservan operación incierta y bloqueo hasta reconciliación E09/E30 y revisión explícita; éxito confirmado se distingue de fallo de recarga. Selector de tres niveles, CANCELLED histórico y CRUD entrenador preservados. Suite unitaria 75 PASS/0 FAIL/0 SKIP; compilación de instrumentadas satisfactoria. [Cobertura](course-coverage.md) e [inventario visual](design/mockup-inventory.md) detallan evidencia.
+
+R3.3.3 conserva ejecución instrumentada, lint, APK y comprobación visual/manual/HTTP desde Android como pendientes. No se acredita P01 v6.1 completo ni fidelidad integral. P02.C y aceptación conjunta siguen pendientes; ninguna etapa siguiente iniciada.
+
+## Avance R3.2 · 28-11-2026
+
+Backend opiniones implementado localmente: E29–E32 y agregados E01/E02, migración e604reviews01 en ambas bases. R3.1 versionado a543e97. Suite consolidada 163 PASS/0 FAIL/1 SKIP incluye 25 casos adicionales y TCP real de opiniones; no sumar reejecuciones. Detalle en [cobertura](course-coverage.md). Sin commit/push en R3.2. R3.3 Android, P02.C y fidelidad visual siguen pendientes; P01 v6.1 no completo.
+
+## Cierre técnico R3.1.1 · 28-11-2026
+
+Corregidos CHECK de cancelación, lecturas coherentes de capacidad/perfil y confirmación CLI tras commit. Head Alembic d603direct02; R3.1 acumulado listo para revisión/versionado sujeto a autoría confirmada. Suite consolidada 138 PASS/0 FAIL/1 SKIP; no Gradle. R3.2 opiniones, R3.3 Android y fidelidad visual permanecen pendientes.
+
+## Avance R3.1 · 28-11-2026
+
+Backend implementado localmente: cupos/CLI, asignación directa, cambio, finalización, cancelación y niveles. Migración d603direct01 aplicada tras respaldo y pruebas; revisión/versionado pendientes. No integrar en develop mientras Android use solicitudes v6.0. R3.2 opiniones, R3.3 Android/alineación visual y P02.C conservan secuencia; no iniciados automáticamente.
+
+## Plan único vigente v6.1 · R3.0 · 28-11-2026
+
+Este plan sustituye todas las secuencias/tablas anteriores incompatibles, conservadas como historial. Fecha límite **02-12-2026**. Mantener feat/daily-routines hasta integrar compatiblemente P01 v6.1/P02; no iniciar etapas por este documento.
+
+Base acreditada: auth PR4, P01 v6.0 PR5 merge 50bf766; P02.A 98cd0d0 y P02.B 53b39f5 versionados localmente. Backend 125 PASS/0 FAIL/1 SKIP, HTTP TCP adicional 1 PASS; Android 54 unitarias/28 instrumentadas PASS, lint 0 errores/22 advertencias. Usuario reportó 12 comprobaciones manuales satisfactorias P02.B; fidelidad integral pendiente. Ninguna prueba nueva en R3.0.
+
+| Orden | Entrega / dependencia | Responsable planificado (no autoría anticipada) |
+|---|---|---|
+| R3.0 | Formalización documental v6.1, revisión y versionado posterior | 253699-bot |
+| R3.1 | Backend capacidad/CLI, selección/cambio, cancelación y niveles; migración segura y pruebas PostgreSQL | 253699-bot |
+| R3.2 | Backend opiniones Must y agregados reales sobre R3.1 | 253699-bot |
+| R3.3 | Android v6.1, Opiniones, selección/cambio, selector nivel y alineación visual | 253418-m |
+| P02.C | Rutinas del atleta sobre contrato estable | 253418-m |
+| P02.D | Validación conjunta e integración compatible P01/P02 | Ambos |
+| P03.A | Backend de cuatro hábitos privados y racha diaria Should desde persistencia real | 253699-bot |
+| P03.B | Hoy, hábitos y racha diaria Should; rutina independiente | 253418-m |
+| Room | Caché rutinas privada, offline JWT vigente, limpieza y revalidación | 253418-m |
+| Hardware | Pasos automáticos, vibración, biometría; validación docente de limitación biométrica | 253418-m |
+| Contactame | API persistente e Intent real, manejo sin app | 253699-bot y 253418-m |
+| FCM | Instalación segura y al menos un evento real de negocio tras commit | Ambos |
+| AWS/HTTPS | API/PostgreSQL, URL pública real en README, prueba TLS | 253699-bot |
+| V01 | Fidelidad visual integral antes de validación y entrega final | Ambos |
+| Aceptación final | Tres procesos, seguridad, accesibilidad, visual, evidencias y contribuciones reales | Ambos |
+
+Preparación AWS/Firebase puede avanzar en paralelo por el otro integrante cuando proceda y exista autorización; no acredita despliegue ni integración. Priorizar Must; racha Should queda planificada en P03.A/P03.B. Calculadora, Deshacer, recordatorios y preferencias avanzadas podrán posponerse si comprometen fecha.
+
+Refinamiento de invitaciones: 12 caracteres alfanuméricos en tres bloques (ejemplo ficticio K7MP-9X4R-T8NW), después del MVP y antes de aceptación final sujeto a tiempo; exige aleatoriedad criptográfica, alfabeto inequívoco, normalización, compatibilidad, hash seguro, rate limiting, vigencia/consumo y pruebas. No implementado.
+
+Nivel predefinido: R3.0 formalizado; R3.1 dominio/API/persistencia con auditoría de valores existentes; R3.3 selector Material 3 conserva valor al editar. No corregir datos históricos sin decisión explícita. Detalles normativos en [decisiones](decisions.md), [modelo](data-model.md) y [contrato](api-contract.md).
+
+## Archivo histórico de implementación y decisiones previas
+
+Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados incompatibles quedan sustituidos por el apartado vigente v6.1 anterior; no constituyen planes simultáneos.
 
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 
@@ -181,3 +279,44 @@ Regresiones nuevas: secuencia ViewModel Loading → Content, 404 → Unavailable
 
 ### Refinamiento posterior al MVP obligatorio y previo a aceptación final
 Sujeto al tiempo disponible: estudiar invitaciones de 12 caracteres alfanuméricos en tres bloques de cuatro (ejemplo ilustrativo K7MP-9X4R-T8NW). Requiere fuente criptográfica, alfabeto sin ambigüedades, normalización, compatibilidad con códigos anteriores, almacenamiento seguro, limitación de intentos, vigencia, consumo único, validaciones Android/backend y pruebas de seguridad. Debe revisarse su entropía frente a la política actual antes de aprobar su implementación. No se modifica generación, almacenamiento ni validación actuales.
+
+## P02.A · Backend de rutinas diarias · 28-11-2026
+
+P01 integrado por PR #5, merge `50bf766b7af4012177c827daefedd2494688242e`; sus comprobaciones manuales finales fueron confirmadas por el usuario. P02.A implementado localmente, sin commit ni push. Android, Room, FCM y aceptación conjunta P02 siguen pendientes.
+
+Validación PostgreSQL aislada: suite completa **125 PASS, 0 FAIL, 1 SKIP**; **35 casos nuevos** de rutinas. La omisión preexistente evita downgrade global de una base test poblada; el upgrade/downgrade de P02 sí se verificó en esquema transaccional aislado de fittrack_test. Alembic current/heads/check: c602routines01 y sin diferencias. Prueba HTTP TCP real adicional **1 PASS**, independiente de la suite: Uvicorn con fixtures en fittrack_test verificó creación 201, detalle/cumplimiento 200, ausencia de JWT 401 y rol incorrecto 403; health/OpenAPI 200. No se contabilizan reejecuciones como casos nuevos.
+
+Desarrollo: pg_dump custom validado mediante lectura completa con pg_restore, SHA-256 y ACL privada; respaldo fuera del repositorio en FitTrack-references/private-backups. Migración b601coaching01 → c602routines01 aplicada tras aprobar pruebas. Comparación de contenido anterior/posterior preservó exactamente 8 usuarios, 10 invitaciones, 3 solicitudes y 1 vínculo. Alembic check satisfactorio. FastAPI actualizado conserva 127.0.0.1:8000. No se modificó Android ni se ejecutaron sus pruebas.
+
+La cobertura visual y accesibilidad integral permanecen parciales; HTTPS AWS y futuras integraciones no se acreditan por estas pruebas.
+### Reglas vigentes P02.A (prevalecen sobre reasignación y eliminación históricas)
+
+Día operativo centralizado en America/Merida, independiente del SO y de la fecha UTC; scheduled_date es DATE local ISO, auditoría TIMESTAMPTZ serializada UTC. Crear solo hoy/futuro, con membresías activas/autorizadas y vínculo activo propio. Una rutina no eliminada por atleta/fecha, incluso entre vínculos históricos. Propietario y relación originales inmutables: no hay reasignación, plantillas ni recurrencia.
+
+Editar/reemplazar ejercicios o borrar lógicamente solo rutina actual/futura, sin cumplimiento y con vínculo activo. DELETE libera fecha; no borra historial ni ejercicios. Relación terminada revoca lectura/cumplimiento del atleta; entrenador conserva consulta histórica propia. Nuevo vínculo, incluso con mismo entrenador, no reactiva asignaciones previas; fecha ocupada histórica devuelve conflicto.
+
+Cumplimiento independiente de hábitos: únicamente atleta asignado, fecha igual al día servidor, recurso no eliminado y vínculo activo. POST repetido válido conserva completed_at, revisión y una única fila. Es declaración del atleta, sin verificación física. Entrenador no completa, y rutina completada no se edita ni elimina.
+
+Mutaciones comparten advisory lock transaccional coaching 61001; desactivación mantiene orden cupo 60001/60002 → coaching 61001 → filas. Rutinas no adquieren locks de cupo. Se revalidan membresía, vínculo y revisión después del lock; commit precede al éxito. Índice único parcial y FK compuesta protegen invariantes entre procesos. PUT/DELETE usan expected_revision; cumplimiento incrementa revisión solo una vez. Conflictos SQL conocidos se traducen sin exponer trazas.
+
+## P02.B · Implementación local en validación · 28-11-2026
+
+Feature Android routines con dominio, API/DTO, mappers, RepositoryImpl, casos de uso y Hilt reutilizando Retrofit y sesión. E13–E17 y E26 preparados; cumplimiento no expuesto a TRAINER. Listado con filtros, detalle, formulario de ejercicios y eliminación con confirmación. Acceso desde detalle del atleta; autorización de edición compara relationship_id exacto con E10 y usa revisión original. Sin Room, FCM ni cambios backend.
+
+Estado parcial: faltan completar cobertura de ViewModel/sesión, reconciliación por comparación de contenido ante escritura ambigua, refresco al retornar entre destinos y revisión visual integral. No se declara P02.B completo. Referencias PNG 07, 09 y 10 inspeccionadas; preview sin atletas intentada, bloqueada por Resources.NotFoundException de Material 3. Nuevas pruebas focalizadas de validación, fecha, JSON de propiedad, DELETE 204, complete sin cuerpo y formulario sin atletas. Gradle assembleDebug, testDebugUnitTest, lintDebug y connectedDebugAndroidTest terminaron con código 0. XML unitarios: 45 PASS, 0 FAIL, 0 SKIP (cinco casos nuevos); lint: 0 errores y 22 advertencias. La nueva prueba Compose verifica ausencia de atletas y Guardar deshabilitado; no se atribuye E2E real a fakes ni MockWebServer. Health y OpenAPI reales responden 200; CRUD real autenticado pendiente de sesión/vínculo QA autorizado. P02.C, Room, FCM y aceptación conjunta permanecen pendientes. Refinamiento de invitaciones conservado para etapa posterior.
+
+## P02.B.1 · Estabilización de rutinas · 28-11-2026
+
+Se conserva operación inmutable (tipo, campos/ejercicios, atleta/fecha y rutina/revisión original). POST ambiguo consulta por atleta/fecha y compara contenido normalizado; PUT compara contenido y revisión posterior; DELETE consulta detalle y lista, diferenciando ausencia de posible revocación. Timeout, I/O, respuesta inválida y 5xx bloquean nuevas escrituras hasta consulta y revisión explícita del estado observado. Actualizar conserva la operación; nunca repite POST/PUT/DELETE ni atribuye causalidad al resultado observado.
+
+Éxito confirmado emite navegación al detalle actualizado o listado tras eliminar. Recarga fallida se informa separadamente. Borrador y revisión original permanecen ante error; descartar y recargar exige confirmación. El filtro de atleta se separa del formulario. Lifecycle agrupa consultas en curso; detalle identifica recurso; membresía tiene carga/error propios. ViewModel revalida vínculo exacto y estado antes de escribir; cambio de sesión cancela y limpia datos. Regresiones nuevas con fakes controlables para estas condiciones. Tarjetas de ejercicios y selector de atletas adaptados a PNG 07, 09, 10 y variante final 07–10 inspeccionados; preview aún bloqueada por clases antiguas del renderizador. Validación visual integral y CRUD real autenticado requieren aceptación manual.
+
+El usuario aprobó v6.1; su formalización corresponde a R3.0 después de P02.B.2. Esta implementación conserva contrato v6.0; no implementa selección directa, cupos nuevos ni opiniones. Simplificación segura de invitaciones sigue pendiente. Validación final Gradle código 0: assembleDebug, testDebugUnitTest, lintDebug y connectedDebugAndroidTest. XML: 54 unitarias PASS (nueve nuevas), 28 instrumentadas PASS, cero fallos u omisiones; lint 0 errores y 22 advertencias. APK final instalado después de instrumentadas, con permiso debug de red local. Health/OpenAPI reales 200; no hay CRUD autenticado acreditado. La aceptación manual debe consultar, crear una rutina QA, revisar detalle, editar, verificar, eliminar solo esa rutina y comprobar ausencia y retorno entre pantallas. El renderizador sigue bloqueado por NoSuchMethodError; captura del runner no acredita fidelidad visual de la aplicación; no se acredita P02 completo, P02.C, Room ni FCM.
+
+## P02.B.2 · Cierre funcional local · 28-11-2026
+
+El usuario confirma que realizó las 12 pruebas manuales solicitadas y que todas fueron satisfactorias: listado, creación, navegación al guardar, detalle y ejercicios, edición persistida, rechazo de fecha duplicada, acceso desde detalle del atleta, retorno/carga y eliminación confirmada. Se registra como evidencia manual aportada por el usuario, distinta de las 54 pruebas unitarias y 28 instrumentadas automatizadas. P02.B queda aprobado funcionalmente en entorno local. La fidelidad visual integral sigue pendiente; las previews permanecen limitadas por NoSuchMethodError del renderizador. No se declara P02 completo ni cumplimiento total de la rúbrica.
+
+## Plan v6.1 · refinamiento de dificultad
+
+El usuario aprobó sustituir el nivel libre de rutina por Principiante, Intermedio o Avanzado. No se implementa en este bloque. R3.0 formalizará el requerimiento; R3.1 validará backend y persistencia tras revisar compatibilidad con registros históricos y sus datos existentes, sin conversiones arbitrarias; R3.3 añadirá selector Material 3 y conservará la opción actual al editar. También permanecen planificados asignación directa por cupos, opiniones y calificaciones Must, cambio transaccional de entrenador, alineación visual y simplificación segura de invitaciones. La aprobación del alcance no implica implementación; los contratos actuales no cambian aquí.

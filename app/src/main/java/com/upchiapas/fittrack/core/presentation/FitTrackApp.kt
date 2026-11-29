@@ -54,16 +54,33 @@ private fun PublicNavigation(error: AuthError?, authViewModel: @Composable () ->
 }
 @Composable
 private fun PrivateNavigation(user: User, onLogout: () -> Unit) {
+    // Parent owner retains pending coaching operations when its destination is popped.
+    // ObserveSession still cancels work and clears private state on logout/account change.
+    val coachingOwner = checkNotNull(androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner.current)
     val nav = rememberNavController()
     var confirm by remember { mutableStateOf(false) }
     NavHost(nav, if (user.role == Role.ATHLETE) AthleteHome else TrainerHome) {
         if (user.role == Role.ATHLETE) composable<AthleteHome> {
-            Column {
-                HomeContent("Hoy", user, "El seguimiento de hábitos estará disponible en una próxima etapa.", { nav.navigate(SettingsDestination) })
-                FitTrackButton("Mi entrenador", { nav.navigate(AthleteCoachingDestination) })
+            val routineVm: com.upchiapas.fittrack.features.routines.presentation.AthleteRoutineViewModel = hiltViewModel(viewModelStoreOwner = coachingOwner)
+            var tab by remember { mutableStateOf(0) }
+            Scaffold(bottomBar = {
+                NavigationBar {
+                    listOf("Hoy", "Rutinas", "Entrenador").forEachIndexed { index, label ->
+                        NavigationBarItem(selected = tab == index, onClick = {
+                            if(index == 2) nav.navigate(AthleteCoachingDestination) else tab = index
+                        }, icon = { Text(listOf("▣", "⚒", "♙")[index]) }, label = { Text(label) })
+                    }
+                }
+            }) { padding ->
+                Box(Modifier.padding(padding)) {
+                    key(tab) {
+                        com.upchiapas.fittrack.features.routines.presentation.AthleteRoutineRoute(
+                            routineVm, tab == 0, user.name, { nav.navigate(SettingsDestination) })
+                    }
+                }
             }
         }
-        if (user.role == Role.ATHLETE) composable<AthleteCoachingDestination> { AthleteCoachingArea({ nav.popBackStack() }) }
+        if (user.role == Role.ATHLETE) composable<AthleteCoachingDestination> { AthleteCoachingArea({ nav.popBackStack() }, vm = hiltViewModel(viewModelStoreOwner = coachingOwner)) }
         if (user.role == Role.TRAINER) composable<TrainerHome> {
             TrainerArea(user, { nav.navigate(SettingsDestination) })
         }
@@ -82,13 +99,4 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit) {
     }
     if (confirm) FitTrackDialog("Cerrar sesión", "¿Quieres cerrar tu sesión en este dispositivo?", "Cerrar sesión", "Cancelar",
         { confirm = false; onLogout() }, { confirm = false }, destructive = true)
-}
-@Composable private fun HomeContent(title: String, user: User, description: String, settings: () -> Unit) {
-    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        FitTrackBrandMark()
-        Text(title, style = MaterialTheme.typography.headlineLarge)
-        Text(user.name)
-        Text(description)
-        FitTrackButton("Configuración", settings)
-    }
 }

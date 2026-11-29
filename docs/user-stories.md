@@ -1,4 +1,43 @@
-# Historias de usuario · FitTrack v5.1 aprobado
+# Historias de usuario · FitTrack v6.1
+
+## R3.3.4 · 28-11-2026
+
+R3.3.4: HU08 busca por nombre/username (incluido @), sin búsqueda especial por UUID; Las historias de identificación muestran nombre/usuario y copian username, ocultando UUID. Calendario conserva filtro al cancelar y permite quitar fecha. Actualización conserva filtros y no repite mutaciones inciertas. Aceptación manual de estas mejoras pendiente.
+
+## Avance backend R3.2 · 28-11-2026
+
+HU38/HU42/HU43/HU44: componente backend implementado (E01/E02 y E29–E32), aceptación Android pendiente R3.3. Opiniones voluntarias, persistentes y elegibilidad real según [contrato](api-contract.md). El estado PLANNED de las tablas R3.0 conserva su contexto de diseño; no describe el avance posterior. Sin cambios de prioridad ni IDs.
+
+## Avance backend R3.1 · 28-11-2026
+
+HU37–HU41, HU45–HU46 tienen componente backend implementado; aceptación Android v6.1 pendiente. HU38 solo capacidad: opiniones y valoración real pendientes R3.2. HU42–HU44 siguen PLANNED. No declarar estas historias completas por pruebas backend; evidencias en [cobertura](course-coverage.md).
+
+## Historias vigentes v6.1 · R3.0 · 28-11-2026
+
+HU09, HU10 y HU11: **SUPERSEDED** por HU39/HU40/HU42–HU44; no renumerar ni contar como vigentes. HU12 conserva finalización propia ATHLETE, retira unilateral TRAINER según V61-T02. HU08 incluye disponibilidad/opiniones; HU31 distingue relación actual e historial; HU14/16 usan nivel predefinido y cancelación. Trazabilidad de vistas existentes: HU14 crear → 08 y 10; HU15 consultar rutina atleta → 05 y 06; HU16 editar/eliminar → 09 y 10; HU17 offline → 05.A–D y 06.A; HU30 rutinas propias entrenador → 07 y 09; HU35 cumplimiento → 03,05,06; HU36 historial entrenador → 07,09,17 cuando corresponda. Las adaptaciones v6.1 permanecen pendientes y no crean nuevos mockups. HU01–HU08, HU12–HU36 conservan criterios compatibles con cuatro hábitos/meta3/4, invitaciones, pasos automáticos y contrato actual; los textos históricos incompatibles no son criterios vigentes.
+
+Cada nueva historia tiene estado PLANNED, actor autenticado/autorizado salvo CLI privada, y exige error/reintento sin éxito ficticio; 401 sesión, 403 permiso, 409 conflicto se prueban independientemente.
+
+| HU / prioridad | Historia y aceptación verificable | RF / proceso / API objetivo / visual / rúbrica |
+|---|---|---|
+| HU37 Must | Operador consulta/configura cupos: con ocupación n, fijar capacidad <n falla sin cambios; concurrencia respeta plazas. | RF-63 / P01 / CLI / sin mockup móvil / C01,C03 |
+| HU38 Must | Atleta consulta disponibilidad: búsqueda/filtro devuelve solo autorizados, capacidad real; sin opiniones muestra null/0 y sin cupos impide selección. | RF-64 / P01 / E01,E02 / 12,13 / C01,C03 |
+| HU39 Must | Atleta elige entrenador: sin vínculo y con plaza confirma vínculo; dos selecciones concurrentes no crean dos relaciones ni exceden cupo; timeout obliga E09. | RF-65 / P01 / E27,E09 / 11–14 adaptados / C01,C03 |
+| HU40 Must | Atleta cambia: con vínculo esperado válido crea nuevo y termina anterior atómicamente; destino lleno, versión obsoleta o fallo conserva anterior; no POST ciego. | RF-66 / P01 / E28,E09 / 14,15 adaptados / C01,C03 |
+| HU41 Must | Operador finaliza: motivo obligatorio y auditoría privada con actor operador real; conserva historial y libera cupo, sin ADMIN ficticio. | RF-67 / P01 / CLI / no móvil / C01,C03 |
+| HU42 Must | Atleta consulta opiniones paginadas: promedio/cantidad coinciden con registros; vacío confirmado se diferencia de error, sin email/hábitos. | RF-68 / P01 / E29 / 13+composición pendiente / C01,C03 |
+| HU43 Must | Atleta publica/edita propia: vínculo activo y rutina completada permiten 1–5 y comentario <=500; sin elegibilidad falla; otro autor nunca edita; una fila por pareja. | RF-69 / P01 / E30,E31 / valoración pendiente / C01,C03 |
+| HU44 Must | Entrenador lee opiniones recibidas: solo propias con autor público y paginación; sin acciones editar; vacío confirmado sin valoración ficticia. | RF-70 / P01 / E32 / 16 sustituido / C01,C03 |
+| HU45 Must | Entrenador elige dificultad: solo tres opciones exactas; edición conserva actual válido; histórico incompatible se informa sin conversión arbitraria. | RF-71 / P02 / E15,E16 / 10 adaptado / C01,C03 |
+| HU46 Must | Participante cambia/termina: pendientes hoy/futuro quedan CANCELLED con fecha/motivo y liberan fecha; completas/pasadas y ejercicios permanecen; rollback conserva todo. | RF-72 / P01/P02 / E12,E28,E13,E14 / 09,15,17 adaptados / C01,C03 |
+
+Inventario: **46 IDs, 3 sustituidos, 43 HU vigentes: 37 Must, 5 Should (HU24–HU27,HU29), 1 Could (HU28)**. HU23 conserva FCM Must con RF-73. Los criterios C01–C09 oficiales y pesos permanecen en [rúbrica](rubric-compliance.md); referencias visuales son trazabilidad, no imágenes nuevas.
+
+Trazabilidad vigente heredada: HU01–05→RF01–05/E auth y users; HU06–07→RF47–48/contacto; HU08→RF19–20,64/E01–02/mockups12–13; HU12–13→RF27,29,67/E09–12/mockups15,17; HU14–17,30,35–36→RF10–18,49–52,60–61/E13–17,E26; vistas por historia: HU14→08/10, HU15→05/06, HU16→09/10, HU17→05.A–D/06.A, HU30→07/09, HU35→03/05/06, HU36→07/09/17 cuando corresponda; HU18–22,25–26→RF08–09,40–45,53–55,62/P03/hábitos y hardware; HU23→RF31,35,38–39,46,73/dispositivos y eventos; HU24→RF06–07/calculadora; HU27→RF16/E18 futuro; HU28,32→RF30/identificación; HU29→RF37/preferencias; HU31→RF26/E09/mockup15; HU33–34→RF57–59/auth y CLI. IDs endpoint previos permanecen reservados; nuevos de esta revisión son E27–E33.
+
+## Archivo histórico de implementación y decisiones previas
+
+Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados incompatibles quedan sustituidos por el apartado vigente v6.1 anterior; no constituyen planes simultáneos.
 
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 

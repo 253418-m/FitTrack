@@ -1,4 +1,40 @@
-# Procesos de negocio · FitTrack v5.1 aprobado
+# Procesos de negocio · FitTrack v6.1
+
+## Estado operativo R3.2 · 28-11-2026
+
+P01 backend incorpora consulta de opiniones reales, publicación/edición voluntaria propia y consulta TRAINER recibidas. Vínculo activo y experiencia mediante cumplimiento real son simultáneos para escribir; historial persiste al finalizar/desactivar sin obligar a valorar para cambiar o completar rutinas. Promedios y conteos derivados; aceptación Android y visual pendientes. Contrato y evidencia en [API](api-contract.md) y [cobertura](course-coverage.md).
+
+## Estado operativo R3.1 · 28-11-2026
+
+P01 backend usa selección directa y cambio atómico con capacidad individual, finalización ATHLETE/CLI y retiro de solicitudes. P02 cancela hoy/futuro sin cumplimiento al terminar/cambiar/desactivar vínculo, conserva pasado/completadas e impide escribir canceladas. Las reglas descritas abajo pasan a operativas en backend salvo opiniones (R3.2), Android v6.1 y futuras integraciones. Incompatibilidad temporal del APK v6.0 registrada; P01/P02 v6.1 no se acreditan completos.
+
+## Procesos y matriz vigente v6.1 · R3.0 · 28-11-2026
+
+Los flujos anteriores incompatibles son históricos. Normas en [decisiones](decisions.md); trazabilidad en [historias](user-stories.md).
+
+| Operación | ATHLETE | TRAINER | Operador CLI |
+|---|---|---|---|
+| Catálogo/opiniones públicas autorizadas | Consulta | Sus opiniones recibidas | Capacidad privada |
+| Seleccionar/cambiar/finalizar vínculo | Propio, confirmación | Consulta atletas; sin finalización unilateral objetivo | Finalización motivada/auditada |
+| Capacidad individual | Consulta pública | Solo consulta propia | Configura >= ocupación |
+| Opinión | Publica/edita propia si elegible | Solo lectura recibida | Sin edición pública |
+| Rutina | Lee/completa propia del vínculo activo hoy | CRUD propio permitido e historial | Sin suplantar cumplimiento |
+| Hábitos | Solo propios | Sin acceso | Sin exposición en app |
+
+### P01 · Selección y asignación de entrenador
+Actores atleta, entrenador y operador privado. Precondición membresías activas/autorizadas. Atleta consulta catálogo, filtros y opiniones, confirma selección; API toma lock 61001, revalida disponibilidad y crea vínculo UUID nuevo tras commit. Sin cupo por concurrencia: 409 sin vínculo parcial. Cambio exige vínculo actual esperado; valida destino antes de terminar anterior, cancela rutinas elegibles y crea nuevo en una transacción; cualquier fallo conserva vínculo/rutinas anteriores. Destino igual al actual: conflicto sin recrear. Atleta termina propio; CLI puede finalizar con motivo según propuesta V61-T02. Entrenador consulta capacidad/atletas/opiniones. Opinión voluntaria requiere vínculo activo y cumplimiento; persiste al terminar. Ante conexión perdida se consulta E09 antes de otro intento; no simular éxito ni repetir escritura. Solicitudes solo historial retirado. HU08/HU12/HU13/HU31/HU32/HU37–HU44.
+
+### P02 · Gestión de rutinas diarias
+Entrenador propietario elige atleta vinculado, fecha hoy/futura America/Merida, nivel predefinido y ejercicios consecutivos desde cero; API confirma una asignación por atleta/fecha. Consulta propia histórica, filtros, edición y borrado lógico con revisión esperada, vínculo exacto activo y sin cumplimiento. Atleta solo lee vínculo activo y confirma hoy de forma idempotente (E26); entrenador no completa. Revisión obsoleta/fecha ocupada: 409 sin sobrescribir. Fin/cambio cancela hoy/futuro pendiente, libera fecha mediante índice parcial y conserva ejercicios; completadas/pasadas intactas. Nuevo entrenador no lee historial ajeno y nuevo vínculo no reactiva rutinas antiguas. Fallo ambiguo exige GET y conservación del borrador. HU14–HU17/HU30/HU35/HU36/HU45/HU46.
+
+### P03 · Seguimiento diario
+Atleta abre Hoy: rutina y cuatro hábitos con meta 3/4; confirma rutina independientemente. Agua/sueño/estiramiento se registran/corrigen remotamente con control concurrente; pasos solo observaciones del sensor, permisos y baseline cuenta/dispositivo/día/reinicio. Sin sensor no puede completar manualmente. Offline se conserva observación local diferenciada del dato remoto; Room de rutinas respeta sesión y revalidación. Conflictos no sobrescriben sin decisión; logout limpia datos privados y seguimiento. Entrenador ve cumplimiento de sus asignaciones, nunca hábitos personales. HU18–HU22/HU25/HU26/HU35.
+
+Resultado objetivo: tres procesos completos; P01 v6.0 integrado, P02 backend/entrenador aprobados localmente y P03 pendiente no equivalen a aprobación v6.1.
+
+## Archivo histórico de implementación y decisiones previas
+
+Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados incompatibles quedan sustituidos por el apartado vigente v6.1 anterior; no constituyen planes simultáneos.
 
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 
@@ -149,3 +185,23 @@ flowchart TD
  H -->|No| I[Conservar último estado y permitir reintento]
  H -->|Sí| J[Actualizar meta 3 de4 y rutina por separado]
 ```
+
+## P02.A · Backend de rutinas diarias · 28-11-2026
+
+P01 integrado por PR #5, merge `50bf766b7af4012177c827daefedd2494688242e`; sus comprobaciones manuales finales fueron confirmadas por el usuario. P02.A implementado localmente, sin commit ni push. Android, Room, FCM y aceptación conjunta P02 siguen pendientes.
+
+Validación PostgreSQL aislada: suite completa **125 PASS, 0 FAIL, 1 SKIP**; **35 casos nuevos** de rutinas. La omisión preexistente evita downgrade global de una base test poblada; el upgrade/downgrade de P02 sí se verificó en esquema transaccional aislado de fittrack_test. Alembic current/heads/check: c602routines01 y sin diferencias. Prueba HTTP TCP real adicional **1 PASS**, independiente de la suite: Uvicorn con fixtures en fittrack_test verificó creación 201, detalle/cumplimiento 200, ausencia de JWT 401 y rol incorrecto 403; health/OpenAPI 200. No se contabilizan reejecuciones como casos nuevos.
+
+Desarrollo: pg_dump custom validado mediante lectura completa con pg_restore, SHA-256 y ACL privada; respaldo fuera del repositorio en FitTrack-references/private-backups. Migración b601coaching01 → c602routines01 aplicada tras aprobar pruebas. Comparación de contenido anterior/posterior preservó exactamente 8 usuarios, 10 invitaciones, 3 solicitudes y 1 vínculo. Alembic check satisfactorio. FastAPI actualizado conserva 127.0.0.1:8000. No se modificó Android ni se ejecutaron sus pruebas.
+
+La cobertura visual y accesibilidad integral permanecen parciales; HTTPS AWS y futuras integraciones no se acreditan por estas pruebas.
+### Reglas vigentes P02.A (prevalecen sobre reasignación y eliminación históricas)
+
+Día operativo centralizado en America/Merida, independiente del SO y de la fecha UTC; scheduled_date es DATE local ISO, auditoría TIMESTAMPTZ serializada UTC. Crear solo hoy/futuro, con membresías activas/autorizadas y vínculo activo propio. Una rutina no eliminada por atleta/fecha, incluso entre vínculos históricos. Propietario y relación originales inmutables: no hay reasignación, plantillas ni recurrencia.
+
+Editar/reemplazar ejercicios o borrar lógicamente solo rutina actual/futura, sin cumplimiento y con vínculo activo. DELETE libera fecha; no borra historial ni ejercicios. Relación terminada revoca lectura/cumplimiento del atleta; entrenador conserva consulta histórica propia. Nuevo vínculo, incluso con mismo entrenador, no reactiva asignaciones previas; fecha ocupada histórica devuelve conflicto.
+
+Cumplimiento independiente de hábitos: únicamente atleta asignado, fecha igual al día servidor, recurso no eliminado y vínculo activo. POST repetido válido conserva completed_at, revisión y una única fila. Es declaración del atleta, sin verificación física. Entrenador no completa, y rutina completada no se edita ni elimina.
+
+Mutaciones comparten advisory lock transaccional coaching 61001; desactivación mantiene orden cupo 60001/60002 → coaching 61001 → filas. Rutinas no adquieren locks de cupo. Se revalidan membresía, vínculo y revisión después del lock; commit precede al éxito. Índice único parcial y FK compuesta protegen invariantes entre procesos. PUT/DELETE usan expected_revision; cumplimiento incrementa revisión solo una vez. Conflictos SQL conocidos se traducen sin exponer trazas.
+P02 backend puede asignar, consultar, editar, eliminar lógicamente y confirmar cumplimiento. Android y las integraciones de caché/avisos del flujo permanecen pendientes. El cumplimiento de rutina de P03 ya dispone de contrato backend E26, separado de hábitos.

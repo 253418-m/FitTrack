@@ -205,14 +205,18 @@ def test_missing_bearer_token_returns_uniform_401() -> None:
 def test_openapi_has_only_current_business_routes() -> None:
     paths = app.openapi()["paths"]
     assert set(paths) == {
+        "/api/v1/routines", "/api/v1/routines/{id}", "/api/v1/routines/{id}/complete",
         "/health",
         "/api/v1/auth/register",
         "/api/v1/auth/login",
         "/api/v1/users/me",
         "/api/v1/trainers", "/api/v1/trainers/{trainer_id}",
+        "/api/v1/trainers/me/reviews", "/api/v1/trainers/{trainer_id}/reviews",
+        "/api/v1/trainers/{trainer_id}/reviews/me",
         "/api/v1/coaching/requests", "/api/v1/coaching/requests/sent",
         "/api/v1/coaching/requests/received", "/api/v1/coaching/requests/{id}/accept",
         "/api/v1/coaching/requests/{id}/reject", "/api/v1/coaching/requests/{id}/cancel",
+        "/api/v1/coaching/relationships", "/api/v1/coaching/relationships/change", "/api/v1/coaching/capacity",
         "/api/v1/coaching/me", "/api/v1/coaching/athletes",
         "/api/v1/coaching/athletes/{athlete_id}", "/api/v1/coaching/relationships/{id}/end",
     }

@@ -1,5 +1,47 @@
 # Modelo relacional de FitTrack
 
+## Implementación R3.2 · e604reviews01 · 28-11-2026
+
+trainer_reviews: UUID PK; athlete_id/trainer_id FK users RESTRICT; rating INTEGER NOT NULL CHECK 1–5; participantes distintos; UNIQUE por pareja mediante índice; comment VARCHAR(500) nullable; created_at/updated_at TIMESTAMPTZ. Índice trainer_id/updated_at/id soporta paginación. Sin contadores/promedios almacenados. Metadata registrada en Alembic.
+
+Upgrade aplicado en fittrack_test y fittrack_dev después de pruebas y respaldo custom privado verificado mediante lectura completa pg_restore, SHA-256 y ACL efectiva. Comparación íntegra de nueve tablas preservó usuarios8/invitaciones10/solicitudes3/relaciones1/rutinas1/ejercicios2/cumplimientos0/capacidades3/auditorías0. trainer_reviews vacía en desarrollo; Carlos–Luis intactos. Ambas bases e604reviews01 y check sin diferencias.
+
+Downgrade focalizado hasta d603direct02 probado en esquema aislado vacío; bloqueado explícitamente si existen opiniones, sin cruzar frontera d603direct01. No se modificaron migraciones previas.
+
+## Corrección R3.1.1 · d603direct02 · 28-11-2026
+
+Nueva revisión incremental sin modificar d603direct01: ck_routine_cancellation exige ambos campos nulos o fecha y motivo no nulo RELATIONSHIP_ENDED; evita UNKNOWN aceptado por PostgreSQL. Metadata consistente. Auditoría previa: cero incompatibles en ambas bases. Upgrade y downgrade focalizado solo entre d603direct01/d603direct02 probados en fittrack_test; historial anterior permanece bloqueado. Desarrollo actualizado tras respaldo custom privado verificado con pg_restore, SHA-256 y ACL; comparación íntegra de filas confirma preservación. cancelled_at se normaliza UTC; deleted_at sigue independiente.
+
+## Implementación R3.1 · d603direct01 · 28-11-2026
+
+Aplicada en fittrack_test y fittrack_dev; nuevo head único d603direct01. trainer_capacities y coaching_audit persistidos; retirement_reason audita retiro de PENDING. Nuevos campos de cancelación/índice parcial y CHECK de niveles. Nuevos TRAINER reciben capacidad 10 dentro del registro autorizado sin cambiar auth externo. Downgrade explícitamente bloqueado por pérdida de información; upgrade y check aprobados en esquema aislado, sin downgrade desarrollo.
+
+Preflight desarrollo: 8 usuarios, 10 invitaciones, 3 solicitudes resueltas (ninguna pendiente), 1 vínculo activo, 1 rutina Principiante, 2 ejercicios, 0 cumplimientos, 2 entrenadores activos autorizados. Ocupación máxima 1; cero rutinas actuales/futuras de vínculos terminados. No requirió reconciliación histórica. Respaldo custom privado fuera del repositorio, lectura completa pg_restore, SHA-256 y ACL restringida verificados. Comparación de todos los campos anteriores por fila confirmó preservación, no solo conteos; Carlos–Luis intactos.
+
+El modelo objetivo siguiente es ahora operativo para R3.1; trainer_reviews permanece pendiente R3.2.
+
+## Modelo objetivo v6.1 y migración · R3.0 · 28-11-2026
+
+Diseño PLANNED, ninguna migración creada/aplicada en R3.0; revisión implementada c602routines01. Se comprobó en modelo existente que las tablas se llaman routines, exercises y routine_completions; propietario original deriva de trainer_athletes.
+
+R3.1 incremental posterior a c602routines01:
+- Añadir capacidad individual por entrenador (propuesta trainer_capacities: trainer_id UUID PK/FK users, capacity entero>=0 default10, updated_at UTC). Ocupados por COUNT de vínculos activos, disponibles derivados; roles/autorización en servicio. No bajar bajo ocupación.
+- Mantener trainer_athletes y unicidad parcial por atleta activo; ampliar motivos de finalización con TRAINER_CHANGED/ADMINISTRATIVE. Operador administrativo no se atribuye al atleta: ended_by null, motivo y auditoría CLI privada con identidad real del operador.
+- Mantener trainer_requests íntegra; PENDING pasa a CANCELLED con resolved_at y razón de retiro auditable en migración; resueltas intactas. No crear vínculos desde pendientes. Servicio retirado devuelve 410 y no puede eludir capacidad.
+- routines agrega cancelled_at TIMESTAMPTZ nullable, cancellation_reason nullable; CHECK ambos nulos o ambos presentes con motivo admitido. Propietario, FK compuesta atleta/vínculo y ejercicios intactos. Índice único parcial (athlete_id,scheduled_date) WHERE deleted_at IS NULL AND cancelled_at IS NULL. Cancelación solo hoy/futuro no completado; misma transacción de fin/cambio; revisión aumenta.
+- Auditar niveles históricos antes de CHECK level IN ('Principiante','Intermedio','Avanzado'). Si existen incompatibles, bloquear esa restricción hasta decisión explícita de compatibilidad; no cambiar valores arbitrariamente. API puede rechazar escrituras nuevas inválidas mientras se resuelve historial.
+- Preflight R3.1 adicional: identificar rutinas no eliminadas de hoy o fechas futuras ligadas a relaciones ya terminadas y comprobar si el índice único actual bloquea nuevas asignaciones para esas fechas. Definir reconciliación explícita preservando rutinas y ejercicios (p. ej. cancelación histórica solo con motivo verificable); no inventar cancelled_at retroactivo ni modificar datos durante R3.0. Ocupación >10 también requiere ajuste autorizado previo, sin desvinculación automática.
+
+R3.2 incremental sobre R3.1: trainer_reviews (id UUID PK, athlete_id/trainer_id FK users RESTRICT, rating entero, comment nullable varchar500, created_at/updated_at TIMESTAMPTZ). UNIQUE(athlete_id,trainer_id), CHECK rating 1–5, participantes distintos, longitud comentario<=500; índice trainer_id/updated_at/id para listado. Promedio y conteo por agregación real, no contadores almacenados. Elegibilidad se verifica con routine_completions→routines→trainer_athletes original y vínculo activo; identidad autor viene del JWT.
+
+Estrategia: respaldo privado pg_dump verificable/ACL fuera del repo, verificar current_database, revisión y único head; upgrade/downgrade y restricciones/concurrencia exclusivamente fittrack_test. Solo tras pruebas y respaldo aplicar upgrade a fittrack_dev; nunca downgrade desarrollo. Comparar registros previos/posteriores, incluidos Carlos–Luis, invitaciones, solicitudes, ejercicios y cumplimientos. Resoluciones de PENDING y cancelaciones deben quedar auditadas como transición, no destrucción.
+
+Concurrencia: locks globales de cupo 60001/60002 cuando necesarios → coaching 61001 → filas; mismo orden en CLI capacidad/desactivación, asignación/cambio y rutinas. Bajo lock revalidar miembros, ocupación, vínculo esperado y revisión; carrera con completar/editar/eliminar se serializa. Commit antes de éxito; rollback conserva vínculo anterior. Ver [decisiones técnicas](decisions.md) y [contrato objetivo](api-contract.md).
+
+## Archivo histórico de implementación y decisiones previas
+
+Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados incompatibles quedan sustituidos por el apartado vigente v6.1 anterior; no constituyen planes simultáneos.
+
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 
 **Estado vigente 03.R.4 (27-11-2026):** alcance v5.1 aprobado expresamente por el usuario mediante D01–D11, registradas en [decisiones](decisions.md). Las menciones anteriores a aprobación pendiente de esas decisiones son históricas y quedan sustituidas por este registro. Funcionalidades futuras: PLANNED; aprobación de alcance no acredita implementación, pruebas ni aprobación docente. Cobertura visual global parcial; verificaciones externas pendientes.
@@ -88,3 +130,30 @@ Migración incremental `b601coaching01` posterior a `a600invites01`, aplicada y 
 `trainer_athletes`: id UUID PK; athlete_id y trainer_id FK users RESTRICT NOT NULL distintos; started_at TIMESTAMPTZ NOT NULL; ended_at TIMESTAMPTZ nullable; ended_by UUID FK users RESTRICT nullable; end_reason VARCHAR(19) nullable. UNIQUE parcial athlete_id WHERE ended_at IS NULL; índice trainer_id/ended_at. CHECK de fechas y finalización: activo sin ended_by/motivo; PARTICIPANT exige ended_by de uno de los participantes; ACCOUNT_DEACTIVATED exige ended_by NULL.
 
 Cardinalidades: usuario atleta tiene muchas solicitudes/vínculos históricos pero solo una solicitud pendiente y un vínculo activo; entrenador admite muchos atletas. No hay borrado ni reactivación ordinarios: cada nuevo vínculo obtiene UUID nuevo. La desactivación conserva historial, cancela pendientes y finaliza activos atómicamente. No se crea actor ADMIN. Autorización mediante invitación consumida y cuenta activa; propiedad del recurso se verifica en servidor. El [contrato definitivo](api-contract.md) especifica DTO sin datos privados.
+
+## P02.A · Backend de rutinas diarias · 28-11-2026
+
+P01 integrado por PR #5, merge `50bf766b7af4012177c827daefedd2494688242e`; sus comprobaciones manuales finales fueron confirmadas por el usuario. P02.A implementado localmente, sin commit ni push. Android, Room, FCM y aceptación conjunta P02 siguen pendientes.
+
+Validación PostgreSQL aislada: suite completa **125 PASS, 0 FAIL, 1 SKIP**; **35 casos nuevos** de rutinas. La omisión preexistente evita downgrade global de una base test poblada; el upgrade/downgrade de P02 sí se verificó en esquema transaccional aislado de fittrack_test. Alembic current/heads/check: c602routines01 y sin diferencias. Prueba HTTP TCP real adicional **1 PASS**, independiente de la suite: Uvicorn con fixtures en fittrack_test verificó creación 201, detalle/cumplimiento 200, ausencia de JWT 401 y rol incorrecto 403; health/OpenAPI 200. No se contabilizan reejecuciones como casos nuevos.
+
+Desarrollo: pg_dump custom validado mediante lectura completa con pg_restore, SHA-256 y ACL privada; respaldo fuera del repositorio en FitTrack-references/private-backups. Migración b601coaching01 → c602routines01 aplicada tras aprobar pruebas. Comparación de contenido anterior/posterior preservó exactamente 8 usuarios, 10 invitaciones, 3 solicitudes y 1 vínculo. Alembic check satisfactorio. FastAPI actualizado conserva 127.0.0.1:8000. No se modificó Android ni se ejecutaron sus pruebas.
+
+La cobertura visual y accesibilidad integral permanecen parciales; HTTPS AWS y futuras integraciones no se acreditan por estas pruebas.
+## Modelo implementado P02.A · c602routines01
+
+routines: id UUID PK; trainer_athlete_id + athlete_id FK compuesta hacia trainer_athletes(id,athlete_id), con índice único de identidad en el vínculo; scheduled_date DATE; name varchar100, muscle_group varchar100, level varchar50, duration_min entero 1–1440, revision >0; created_at/updated_at UTC; deleted_at nullable. UNIQUE parcial (athlete_id,scheduled_date) WHERE deleted_at IS NULL; índice vínculo/fecha. La duplicación athlete_id está protegida relacionalmente y no puede divergir del vínculo. Propietario deriva del vínculo persistido, sin trainer_id del cliente.
+
+exercises: UUID PK, routine_id FK RESTRICT, nombre no vacío, sets 1–100, repetitions 1–1000, position >=0; índice único (routine_id,position). La aplicación exige 1–100 ejercicios y posiciones consecutivas; rutina y reemplazo de ejercicios se guardan en una sola transacción. routine_completions: UUID PK, routine_id FK UNIQUE RESTRICT, completed_at UTC; no duplica atleta ni contadores. Borrado lógico conserva historial; no aplica DELETE físico D04 de hábitos.
+
+La migración incremental no modifica revisiones previas. Modelo metadata registrado en Alembic. Restricciones, rollback, upgrade/downgrade aislado y ausencia de diferencias autogeneradas comprobados.
+
+### Reglas vigentes P02.A (prevalecen sobre reasignación y eliminación históricas)
+
+Día operativo centralizado en America/Merida, independiente del SO y de la fecha UTC; scheduled_date es DATE local ISO, auditoría TIMESTAMPTZ serializada UTC. Crear solo hoy/futuro, con membresías activas/autorizadas y vínculo activo propio. Una rutina no eliminada por atleta/fecha, incluso entre vínculos históricos. Propietario y relación originales inmutables: no hay reasignación, plantillas ni recurrencia.
+
+Editar/reemplazar ejercicios o borrar lógicamente solo rutina actual/futura, sin cumplimiento y con vínculo activo. DELETE libera fecha; no borra historial ni ejercicios. Relación terminada revoca lectura/cumplimiento del atleta; entrenador conserva consulta histórica propia. Nuevo vínculo, incluso con mismo entrenador, no reactiva asignaciones previas; fecha ocupada histórica devuelve conflicto.
+
+Cumplimiento independiente de hábitos: únicamente atleta asignado, fecha igual al día servidor, recurso no eliminado y vínculo activo. POST repetido válido conserva completed_at, revisión y una única fila. Es declaración del atleta, sin verificación física. Entrenador no completa, y rutina completada no se edita ni elimina.
+
+Mutaciones comparten advisory lock transaccional coaching 61001; desactivación mantiene orden cupo 60001/60002 → coaching 61001 → filas. Rutinas no adquieren locks de cupo. Se revalidan membresía, vínculo y revisión después del lock; commit precede al éxito. Índice único parcial y FK compuesta protegen invariantes entre procesos. PUT/DELETE usan expected_revision; cumplimiento incrementa revisión solo una vez. Conflictos SQL conocidos se traducen sin exponer trazas.

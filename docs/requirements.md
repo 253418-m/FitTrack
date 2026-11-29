@@ -1,4 +1,38 @@
-# Requisitos de FitTrack · alcance v5.1 aprobado
+# Requisitos de FitTrack · v6.1
+
+## R3.3.4 · 28-11-2026
+
+Decisión del usuario R3.3.4: RF-19/RF-64 buscan solo nombre y username; RF-30 identifica mediante nombre, @username y copia de usuario. UUID permanece técnico. Filtro de rutinas mediante calendario accesible sin restringir historial; refresco por gesto y recuperación explícita conservados.
+
+## Requisitos normativos v6.1 · R3.0 · 28-11-2026
+
+Fuente de decisiones: [V61-D01–D10 y precisiones propuestas](decisions.md). Solo este apartado y las reglas previas compatibles son vigentes. Implementación y evidencia se consultan en [cobertura](course-coverage.md).
+
+RF-21–RF-25, RF-28 y RF-32–RF-34: **SUPERSEDED** por RF-63–RF-70/RF-73; no se reciclan sus IDs. Retiradas solicitudes/aceptación/rechazo y desvinculación unilateral TRAINER. RF-19/20 se amplían con RF-64; RF-26/27/29/30 conservan vínculo, finalización del atleta, detalle e identificación. RF-14/15 incorporan RF-71/72 y nunca reasignan propietario o vínculo. RF-08/09/53/54: cuatro hábitos, meta 3/4; RF-43–45/62 pasos exclusivamente sensor. RF-01/57 invitación y rol servidor; RF-58 conserva límites globales. Opiniones Should anteriores quedan sustituidas por Must.
+
+| ID nuevo | Requisito verificable | Prioridad / HU / proceso |
+|---|---|---|
+| RF-63 | CLI consulta/configura capacidad individual inicial 10; ocupación derivada, no reducir bajo ocupación. | Must / HU37 / P01 |
+| RF-64 | Catálogo/perfil con disponibilidad, promedio real nullable y cantidad; búsqueda nombre/usuario, filtro cupo y orden valoración. | Must / HU08,HU38 / P01 |
+| RF-65 | Selección directa autorizada crea un único vínculo activo tras validar cupo concurrentemente. | Must / HU39 / P01 |
+| RF-66 | Cambio con vínculo esperado atómico; fallo conserva relación anterior. | Must / HU40 / P01 |
+| RF-67 | Operador finaliza mediante CLI con motivo/auditoría; atleta conserva finalización propia. | Must / HU12,HU41 / P01 |
+| RF-68 | Consultar opiniones reales paginadas y agregados derivados; sin opiniones promedio null/cantidad 0. | Must / HU42 / P01 |
+| RF-69 | Publicar/editar única opinión propia por entrenador; vínculo activo y cumplimiento real; rating 1–5, comentario <=500. | Must / HU43 / P01 |
+| RF-70 | Entrenador consulta solo sus opiniones recibidas, no puede modificarlas. | Must / HU44 / P01 |
+| RF-71 | Nivel exacto Principiante/Intermedio/Avanzado; selector y validación API/SQL con compatibilidad histórica revisada. | Must / HU45 / P02 |
+| RF-72 | Fin/cambio cancela rutinas de hoy/futuro no completadas atómicamente y libera fecha sin borrar historial. | Must / HU46 / P01/P02 |
+| RF-73 | FCM objetivo COACHING_ASSIGNED/COACHING_CHANGED/ROUTINE_ASSIGNED tras commit, al menos una entrega real de negocio. | Must / HU23 / transversal |
+
+Inventario RF: 73 IDs históricos, 9 sustituidos, **64 vigentes: 60 Must, 4 Should (RF-06/07/36/37), 0 Could**. Las partes opcionales de RF-09 (rachas), RF-16 (Deshacer), RF-30 (compartir) se trazan a HU Should/Could sin rebajar su núcleo Must.
+
+RNF vigentes consolidados (IDs nuevos, todos Must): RNF-01 autorización/privacidad/JWT; RNF-02 HTTPS y secretos fuera de Git; RNF-03 atomicidad, restricciones PostgreSQL y concurrencia; RNF-04 MVVM/Clean/Hilt y MainActivity SRP; RNF-05 Retrofit/Serialization/OkHttp/corrutinas; RNF-06 Room privado, lectura offline con JWT vigente y limpieza/revalidación; RNF-07 accesibilidad, español, Material 3 y fidelidad visual; RNF-08 pruebas UseCase/ViewModel con fakes y PostgreSQL real; RNF-09 Version Catalog y contribuciones reales; RNF-10 auditoría UTC, America/Merida y despliegue API/PostgreSQL con README URL real. **10 RNF Must, 0 Should/Could**; esta numeración consolida reglas previas, no afirma implementación.
+
+P03: agua 8 vasos, sueño 7 horas, estirar 10 minutos, pasos 8000 por sensor; sin sensor/permiso pendiente explicado, sin pasos ficticios. Rutina independiente, hábitos privados. Room, FCM, tres hardware (pasos/vibración/biometría), Contactame/Intent y HTTPS obligatorios; biometría aún requiere validación docente. Pagos/chat/múltiples gimnasios fuera de alcance.
+
+## Archivo histórico de implementación y decisiones previas
+
+Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados incompatibles quedan sustituidos por el apartado vigente v6.1 anterior; no constituyen planes simultáneos.
 
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 

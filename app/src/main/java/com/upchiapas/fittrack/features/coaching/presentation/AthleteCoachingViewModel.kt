@@ -9,90 +9,261 @@ import javax.inject.Inject
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
+enum class LoadPhase { Initial, Loading, Content, Error, Unavailable }
+data class CoachingResource<T>(val phase: LoadPhase = LoadPhase.Initial, val value: T? = null, val error: String? = null)
+data class ReviewFeed(val phase: LoadPhase = LoadPhase.Initial, val items: List<TrainerReview> = emptyList(), val total: Int = 0, val nextOffset: Int = 0, val moreLoading: Boolean = false, val error: String? = null)
+enum class CatalogFilter { ALL, AVAILABLE, RATING }
+enum class CoachingMutationPhase { Idle, Sending, Confirmed, BusinessError, Uncertain, Observed, ReloadFailed }
+enum class CoachingMutationKind { Select, Change, End, Review }
+data class PendingCoachingOperation(val kind: CoachingMutationKind, val trainerId: String, val relationshipId: String? = null, val review: ReviewInput? = null)
+data class ReviewDraft(val trainerId: String, val rating: Int = 0, val comment: String = "", val dirty: Boolean = false)
 data class AthleteCoachingState(
-    val loading: Boolean = true, val confirmed: Boolean = false,
-    val relationship: CoachingRelationship? = null, val requests: List<CoachingRequest> = emptyList(),
-    val query: String = "", val catalog: List<PublicMember> = emptyList(), val catalogLoading: Boolean = false,
-    val catalogConfirmed: Boolean = false, val catalogError: String? = null, val profile: PublicMember? = null,
-    val profileId: String? = profile?.id, val profileLoading: Boolean = false,
-    val busy: Boolean = false, val message: String? = null
+ val current: CoachingResource<CoachingRelationship> = CoachingResource(),
+ val query: String = "", val filter: CatalogFilter = CatalogFilter.ALL,
+ val catalog: CoachingResource<List<TrainerProfile>> = CoachingResource(),
+ val profileId: String? = null, val profile: CoachingResource<TrainerProfile> = CoachingResource(),
+ val reviews: ReviewFeed = ReviewFeed(), val mine: CoachingResource<MyReview> = CoachingResource(),
+ val draft: ReviewDraft? = null, val mutation: CoachingMutationPhase = CoachingMutationPhase.Idle,
+ val pending: PendingCoachingOperation? = null, val message: String? = null,
+ val relationshipVersion: Long = 0, val reloading: Boolean = false, val checking: Boolean = false
 ) {
-    val pending get() = requests.firstOrNull { it.status == RequestStatus.PENDING }
-    val eligible get() = confirmed && !loading && !busy && relationship == null && pending == null
+ val busy get() = mutation == CoachingMutationPhase.Sending
+ val writesBlocked get() = busy || pending != null || reloading
 }
 @HiltViewModel
 class AthleteCoachingViewModel @Inject constructor(
-    private val trainers: GetTrainers, private val trainer: GetTrainer,
-    private val send: SendRequest, private val sent: GetSentRequests,
-    private val cancel: CancelRequest, private val current: GetCurrentCoaching,
-    private val end: EndRelationship, observe: ObserveSession
-) : ViewModel() {
-    private val mutable = MutableStateFlow(AthleteCoachingState())
-    val state = mutable.asStateFlow()
-    private var session: SessionState.Authenticated? = null
-    private var epoch = 0L
-    private var work: Job? = null
-    private var search: Job? = null
-    private var profileWork: Job? = null
-    private var searchEpoch = 0L
-    private var profileEpoch = 0L
-    init { viewModelScope.launch { observe().collect { value ->
-        val next = (value as? SessionState.Authenticated)?.takeIf { it.user.role == Role.ATHLETE }
-        if(next != session) {
-            epoch++; work?.cancel(); search?.cancel(); profileWork?.cancel()
-            session=next; mutable.value=AthleteCoachingState()
-            if(next!=null) refresh()
-        }
-    } } }
-    private suspend fun reconcile(ticket: Long, notice: String? = null) {
-        try {
-            val link=current(); val history=sent()
-            if(ticket==epoch) mutable.update { it.copy(loading=false, confirmed=true, busy=false, relationship=link, requests=history, message=notice) }
-        } catch(e: CancellationException) { throw e }
-        catch(e: Exception) { if(ticket==epoch) mutable.update { it.copy(loading=false,confirmed=false,busy=false,relationship=null,requests=emptyList(),message=listOfNotNull(notice,"No se pudo confirmar el estado. "+message(e)+" Pulsa Actualizar.").joinToString(" ")) } }
+ private val trainers: SearchTrainers, private val trainer: GetTrainerProfile,
+ private val current: GetCurrentCoaching, private val select: SelectTrainer,
+ private val change: ChangeTrainer, private val end: EndRelationship,
+ private val reviews: GetTrainerReviews, private val mine: GetMyReview,
+ private val put: PutReview, observe: ObserveSession
+): ViewModel() {
+ private val mutable = MutableStateFlow(AthleteCoachingState())
+ val state = mutable.asStateFlow()
+ private var session: SessionState.Authenticated? = null
+ private var epoch = 0L
+ private var currentJob: Job? = null
+ private var searchJob: Job? = null
+ private var profileJob: Job? = null
+ private var mineJob: Job? = null
+ private var reviewsJob: Job? = null
+ private var mutationJob: Job? = null
+ private var searchVersion = 0L
+ private var profileVersion = 0L
+ private var reviewsVersion = 0L
+ private var operationVersion = 0L
+ private var currentVersion = 0L
+ private var reconcilingOperation: Long? = null
+ private var consumedRelationshipVersion = 0L
+ init { viewModelScope.launch { observe().collect { value ->
+  val next = (value as? SessionState.Authenticated)?.takeIf { it.user.role == Role.ATHLETE }
+  if(next != session) {
+   epoch++; operationVersion++; currentVersion++; reviewsVersion++; reconcilingOperation=null; consumedRelationshipVersion=0L
+   listOf(currentJob,searchJob,profileJob,mineJob,reviewsJob,mutationJob).forEach { it?.cancel() }
+   session=next; mutable.value=AthleteCoachingState()
+   if(next!=null) refresh()
+  }
+ } } }
+ private fun valid(ticket: Long) = ticket==epoch && session!=null
+ private fun profileValid(ticket: Long, version: Long, id: String) = valid(ticket) && version==profileVersion && state.value.profileId==id
+ fun refresh() {
+  if(session==null || state.value.busy || state.value.checking || currentJob?.isActive==true) return
+  val ticket=epoch; val readVersion=++currentVersion
+  currentJob=viewModelScope.launch {
+   if(state.value.pending!=null) { reconcile(ticket); return@launch }
+   mutable.update { it.copy(current=it.current.copy(phase=LoadPhase.Loading,error=null)) }
+   try { val link=current(); if(valid(ticket) && readVersion==currentVersion) mutable.update { it.copy(current=CoachingResource(LoadPhase.Content,link)) } }
+   catch(e:CancellationException){throw e}
+   catch(e:Exception){if(valid(ticket) && readVersion==currentVersion)mutable.update{it.copy(current=it.current.copy(phase=LoadPhase.Error,error=message(e)))}}
+  }
+ }
+ fun query(value: String) { search(value.take(100),state.value.filter) }
+ fun filter(value: CatalogFilter) { search(state.value.query,value) }
+ private fun search(value: String, filter: CatalogFilter) {
+  if(session==null)return
+  searchJob?.cancel();val version=++searchVersion;val ticket=epoch
+  mutable.update{it.copy(query=value,filter=filter,catalog=CoachingResource(LoadPhase.Loading))}
+  searchJob=viewModelScope.launch{
+   delay(300)
+   try{
+    val q=value.trim().removePrefix("@").trim().takeIf{it.isNotEmpty()}
+    val result=trainers(q,filter==CatalogFilter.AVAILABLE,if(filter==CatalogFilter.RATING)TrainerSort.RATING else TrainerSort.NAME)
+    if(valid(ticket)&&version==searchVersion)mutable.update{it.copy(catalog=CoachingResource(LoadPhase.Content,result))}
+   }catch(e:CancellationException){throw e}catch(e:Exception){
+    if(valid(ticket)&&version==searchVersion)mutable.update{it.copy(catalog=CoachingResource(LoadPhase.Error,error=message(e)))}
+   }
+  }
+ }
+ fun profile(id: String) {
+  if(session==null || state.value.busy)return
+  profileJob?.cancel();mineJob?.cancel();reviewsJob?.cancel()
+  val version=++profileVersion;val ticket=epoch
+  mutable.update{it.copy(profileId=id,profile=CoachingResource(LoadPhase.Loading),mine=CoachingResource(),reviews=ReviewFeed(),
+   draft=it.draft?.takeIf{d->d.trainerId==id})}
+  profileJob=viewModelScope.launch{
+   try{val result=trainer(id);if(profileValid(ticket,version,id))mutable.update{it.copy(profile=CoachingResource(LoadPhase.Content,result))}}
+   catch(e:CancellationException){throw e}catch(e:Exception){
+    if(profileValid(ticket,version,id))mutable.update{it.copy(profile=CoachingResource(if((e as? CoachingFailure)?.code=="TRAINER_NOT_FOUND")LoadPhase.Unavailable else LoadPhase.Error,error=message(e)))}
+   }
+  }
+  loadMine(id,ticket,version);loadReviews(reset=true)
+  refresh()
+ }
+ private fun loadMine(id:String,ticket:Long=epoch,version:Long=profileVersion) {
+  mineJob?.cancel()
+  mutable.update{it.copy(mine=it.mine.copy(phase=LoadPhase.Loading,error=null))}
+  mineJob=viewModelScope.launch{
+   try{val result=mine(id);if(profileValid(ticket,version,id))mutable.update{
+    it.copy(mine=CoachingResource(LoadPhase.Content,result),draft=it.draft?.takeIf{d->d.trainerId==id && d.dirty}
+     ?:ReviewDraft(id,result.review?.rating?:0,result.review?.comment.orEmpty()))
+   }}catch(e:CancellationException){throw e}catch(e:Exception){
+    if(profileValid(ticket,version,id))mutable.update{it.copy(mine=CoachingResource(LoadPhase.Error,error=message(e)))}
+   }
+  }
+ }
+ fun loadReviews(reset:Boolean=false) {
+  val id=state.value.profileId?:return
+  if(session==null || reviewsJob?.isActive==true && !reset)return
+  reviewsJob?.cancel();val ticket=epoch;val version=profileVersion;val pageVersion=++reviewsVersion
+  val offset=if(reset)0 else state.value.reviews.nextOffset
+  if(!reset && state.value.reviews.phase==LoadPhase.Content && offset>=state.value.reviews.total)return
+  mutable.update{it.copy(reviews=if(reset)ReviewFeed(phase=LoadPhase.Loading) else it.reviews.copy(moreLoading=true,error=null))}
+  reviewsJob=viewModelScope.launch{
+   try{val page=reviews(id,20,offset);if(profileValid(ticket,version,id) && pageVersion==reviewsVersion)mutable.update{
+    it.copy(reviews=ReviewFeed(LoadPhase.Content,((if(reset)emptyList() else it.reviews.items)+page.items).distinctBy{r->r.id},page.total,page.offset+page.items.size))
+   }}catch(e:CancellationException){throw e}catch(e:Exception){if(profileValid(ticket,version,id) && pageVersion==reviewsVersion)mutable.update{
+    it.copy(reviews=it.reviews.copy(phase=if(reset)LoadPhase.Error else it.reviews.phase,moreLoading=false,error=message(e)))
+   }}
+  }
+ }
+ fun editReview(rating:Int?=null,comment:String?=null) {
+  val draft=state.value.draft?:return
+  if(state.value.writesBlocked)return
+  mutable.update{it.copy(draft=draft.copy(rating=rating?:draft.rating,comment=comment?:draft.comment,dirty=true))}
+ }
+ fun choose() {
+  val s=state.value;val p=s.profile.value?:return
+  if(s.current.phase!=LoadPhase.Content || p.id!=s.profileId || p.capacity.available<=0)return
+  val old=s.current.value
+  if(old?.trainer?.id==p.id)return
+  mutate(PendingCoachingOperation(if(old==null)CoachingMutationKind.Select else CoachingMutationKind.Change,p.id,old?.id))
+ }
+ fun finish() {
+  val s=state.value;val link=s.current.value?:return
+  if(s.current.phase!=LoadPhase.Content || link.athlete.id!=session?.user?.id)return
+  mutate(PendingCoachingOperation(CoachingMutationKind.End,link.trainer.id,link.id))
+ }
+ fun saveReview() {
+  val s=state.value;val draft=s.draft?:return
+  if(s.mine.phase!=LoadPhase.Content || s.mine.value?.eligible!=true || draft.trainerId!=s.profileId)return
+  val input=try{ReviewInput(draft.rating,draft.comment).normalized()}catch(e:CoachingFailure){mutable.update{it.copy(message=coachingMessage(e.code))};return}
+  mutate(PendingCoachingOperation(CoachingMutationKind.Review,draft.trainerId,review=input))
+ }
+ private fun mutate(op:PendingCoachingOperation) {
+  if(session==null || state.value.writesBlocked)return
+  currentJob?.cancel();mutationJob?.cancel();currentVersion++
+  val ticket=epoch;val operation=++operationVersion
+  mutable.update{it.copy(reloading=false,mutation=CoachingMutationPhase.Sending,pending=op,message=null)}
+  mutationJob=viewModelScope.launch{
+   try{
+    when(op.kind){
+     CoachingMutationKind.Select -> confirmedLink(select(op.trainerId),ticket)
+     CoachingMutationKind.Change -> confirmedLink(change(op.trainerId,op.relationshipId!!),ticket)
+     CoachingMutationKind.End -> {end(op.relationshipId!!);confirmedLink(null,ticket)}
+     CoachingMutationKind.Review -> {
+      val result=put(op.trainerId,op.review!!)
+      if(valid(ticket))mutable.update{it.copy(mine=CoachingResource(LoadPhase.Content,MyReview(result,true)),draft=ReviewDraft(op.trainerId,result.rating,result.comment.orEmpty()))}
+     }
     }
-    fun refresh() {
-        if(session==null || state.value.busy || work?.isActive==true) return
-        work?.cancel(); val ticket=epoch
-        mutable.update { it.copy(loading=true,confirmed=false,message=null) }
-        work=viewModelScope.launch { reconcile(ticket) }
+    if(!valid(ticket))return@launch
+    mutable.update{it.copy(reloading=true,mutation=CoachingMutationPhase.Confirmed,pending=null,message="Cambio confirmado por el servidor.")}
+    reloadAfterMutation(op,ticket,operation)
+   }catch(e:CancellationException){throw e}catch(e:Exception){
+    if(!valid(ticket))return@launch
+    if((e as? CoachingFailure)?.potentiallyAmbiguous==true){
+     mutable.update{it.copy(mutation=CoachingMutationPhase.Uncertain,message="Resultado incierto. Actualiza para comprobar el estado antes de volver a enviar.")}
+     reconcile(ticket)
+    }else{
+     mutable.update{it.copy(mutation=CoachingMutationPhase.BusinessError,pending=null,message=message(e))}
+     refresh()
+     if(op.kind==CoachingMutationKind.Review)loadMine(op.trainerId)
+     else state.value.profileId?.let{profile(it)}
     }
-    fun query(value: String) {
-        if(session==null) return
-        search?.cancel(); val revision=++searchEpoch; val ticket=epoch
-        val q=value.take(100)
-        mutable.update { it.copy(query=q,catalog=emptyList(),catalogLoading=true,catalogConfirmed=false,catalogError=null) }
-        search=viewModelScope.launch {
-            delay(300)
-            try {
-                val result=trainers(q.trim().removePrefix("@").takeIf { it.isNotBlank() })
-                if(ticket==epoch && revision==searchEpoch) mutable.update { it.copy(catalog=result,catalogLoading=false,catalogConfirmed=true) }
-            } catch(e: CancellationException) { throw e }
-            catch(e: Exception) { if(ticket==epoch && revision==searchEpoch) mutable.update { it.copy(catalogLoading=false,catalogError=message(e)) } }
-        }
+   }
+  }
+ }
+ private fun confirmedLink(link:CoachingRelationship?,ticket:Long) {
+  if(!valid(ticket))return
+  profileVersion++;profileJob?.cancel();mineJob?.cancel();reviewsJob?.cancel()
+  if(valid(ticket))mutable.update{it.copy(current=CoachingResource(LoadPhase.Content,link),relationshipVersion=it.relationshipVersion+1,
+   profileId=null,profile=CoachingResource(),mine=CoachingResource(),reviews=ReviewFeed(),draft=null)}
+ }
+ private fun validOperation(ticket:Long,operation:Long)=valid(ticket) && operation==operationVersion
+ private suspend fun reloadAfterMutation(op:PendingCoachingOperation,ticket:Long,operation:Long) {
+  val id=state.value.profileId
+  val version=profileVersion
+  val catalogVersion=searchVersion
+  val readVersion=++currentVersion
+  try{
+   val link=current()
+   val p=id?.let{trainer(it)}
+   val m=if(op.kind==CoachingMutationKind.Review && id==op.trainerId)mine(op.trainerId) else null
+   if(!validOperation(ticket,operation))return
+   mutable.update{it.copy(
+    current=if(readVersion==currentVersion)CoachingResource(LoadPhase.Content,link) else it.current,
+    profile=if(p!=null && profileValid(ticket,version,id!!))CoachingResource(LoadPhase.Content,p) else it.profile,
+    mine=if(m!=null && profileValid(ticket,version,op.trainerId))CoachingResource(LoadPhase.Content,m) else it.mine)}
+   if(catalogVersion==searchVersion)query(state.value.query)
+   if(id!=null && profileValid(ticket,version,id))loadReviews(true)
+  }catch(e:CancellationException){throw e}catch(_:Exception){
+   if(validOperation(ticket,operation))mutable.update{it.copy(mutation=CoachingMutationPhase.ReloadFailed,message="Cambio confirmado. Falló la recarga posterior; puedes actualizar.")}
+  }finally{
+   if(validOperation(ticket,operation))mutable.update{it.copy(reloading=false)}
+  }
+ }
+ private suspend fun reconcile(ticket:Long) {
+  val op=state.value.pending?:return
+  val operation=operationVersion
+  if(reconcilingOperation!=null)return
+  reconcilingOperation=operation
+  val version=profileVersion
+  val readVersion=++currentVersion
+  mutable.update{it.copy(checking=true)}
+  try{
+   val notice=if(op.kind==CoachingMutationKind.Review){
+    val observed=mine(op.trainerId)
+    if(!validOperation(ticket,operation))return
+    if(profileValid(ticket,version,op.trainerId))mutable.update{it.copy(mine=CoachingResource(LoadPhase.Content,observed))}
+    if(observed.review?.let{it.trainerId==op.trainerId && it.author.id==session?.user?.id && it.rating==op.review?.rating && it.comment==op.review.comment}==true)
+     "Se observa una opinión con el contenido enviado." else "La opinión observada no coincide con el contenido enviado."
+   }else{
+    val observed=current()
+    if(!validOperation(ticket,operation))return
+    if(readVersion==currentVersion)mutable.update{it.copy(current=CoachingResource(LoadPhase.Content,observed))}
+    when(op.kind){
+     CoachingMutationKind.End -> if(observed==null || observed.id!=op.relationshipId)"El vínculo anterior ya no está activo." else "El vínculo anterior sigue activo."
+     else -> if(observed?.trainer?.id==op.trainerId && (op.relationshipId==null || observed.id!=op.relationshipId))"Se observa un vínculo con el entrenador elegido." else "El vínculo observado no coincide con el cambio enviado."
     }
-    fun profile(id: String) {
-        profileWork?.cancel(); val revision=++profileEpoch; val ticket=epoch
-        mutable.update { it.copy(profile=null,profileId=id,profileLoading=true) }; refresh()
-        profileWork=viewModelScope.launch {
-            try { val member=trainer(id); if(ticket==epoch && revision==profileEpoch) mutable.update { it.copy(profile=member,profileLoading=false) } }
-            catch(e: CancellationException) { throw e }
-            catch(e: Exception) { if(ticket==epoch && revision==profileEpoch) mutable.update { it.copy(profile=null,profileLoading=false,message=message(e)) } }
-        }
-    }
-    fun leaveResource() { profileEpoch++; profileWork?.cancel(); searchEpoch++; search?.cancel(); mutable.update { it.copy(profile=null) } }
-    fun send() { val id=state.value.profile?.id ?: return; if(state.value.eligible) mutate("Solicitud enviada.") { send(id) } }
-    fun cancel(id: String) { if(state.value.confirmed && state.value.pending?.id==id) mutate("Solicitud cancelada.") { cancel.invoke(id) } }
-    fun finish() { val id=state.value.relationship?.id ?: return; if(state.value.confirmed) mutate("Vínculo finalizado.") { end(id) } }
-    private fun mutate(success: String, operation: suspend () -> Any) {
-        if(session==null || state.value.busy || !state.value.confirmed) return
-        work?.cancel(); val ticket=epoch
-        mutable.update { it.copy(busy=true,confirmed=false,message=null) }
-        work=viewModelScope.launch {
-            val notice=try { operation(); success } catch(e: CancellationException) { throw e }
-            catch(e: Exception) { "Resultado no confirmado. "+message(e) }
-            if(ticket==epoch) reconcile(ticket,notice)
-        }
-    }
-    private fun message(e: Exception) = coachingMessage((e as? CoachingFailure)?.code ?: "UNEXPECTED")
+   }
+   if(validOperation(ticket,operation))mutable.update{it.copy(mutation=CoachingMutationPhase.Observed,message=notice+" Esto no demuestra quién realizó el cambio. Revisa el estado antes de decidir otro envío.")}
+  }catch(e:CancellationException){throw e}catch(_:Exception){
+   if(validOperation(ticket,operation))mutable.update{it.copy(mutation=CoachingMutationPhase.Uncertain,message="No se pudo comprobar el resultado. Las escrituras siguen bloqueadas; pulsa Actualizar.")}
+  }finally{
+   if(reconcilingOperation==operation)reconcilingOperation=null
+   if(validOperation(ticket,operation))mutable.update{it.copy(checking=false)}
+  }
+ }
+ fun acknowledgeObserved(){
+  if(state.value.mutation!=CoachingMutationPhase.Observed || state.value.checking)return
+  operationVersion++
+  val changed=state.value.pending?.kind!=CoachingMutationKind.Review
+  mutable.update{it.copy(pending=null,mutation=CoachingMutationPhase.Idle,relationshipVersion=it.relationshipVersion+if(changed)1 else 0,message="Estado remoto revisado.")}
+  state.value.profileId?.let{profile(it)}
+ }
+ fun consumeRelationshipNavigation(version:Long):Boolean {
+  if(session==null || version!=state.value.relationshipVersion || version<=0 || version<=consumedRelationshipVersion)return false
+  consumedRelationshipVersion=version
+  return true
+ }
+ private fun message(e:Exception)=coachingMessage((e as? CoachingFailure)?.code?:"UNEXPECTED")
 }

@@ -1,4 +1,76 @@
-# Inventario de mockups aprobados v5.0 y FitTrack v5.1 aprobado
+# Inventario de mockups aprobados v5.0 y FitTrack v6.1
+
+## P02.D · Validación conjunta · 28-11-2026
+
+Inspeccionadas referencias 08/10/15 y trazabilidad vigente 03/05/06/07–17; se conservan adaptaciones v6.1 (elección directa, opiniones, username, nivel, calendario y refresco). Capturas reales autenticadas QA inspeccionadas fuera del repositorio en FitTrack-references/evidence/p02d: p02d-real-today.png, p02d-real-completed.png, p02d-real-review.png y p02d-real-received-review.png. Muestran rutina del día, ejercicios/cumplimiento persistido, opinión publicada y lectura del entrenador; son cuentas QA temporales, diferenciadas de fixtures de Screen anteriores.
+
+Se verificaron composición renderizada, superficies oscuras, tarjetas y navegación inferior. Sin rediseño: V01 debe ajustar iconografía, proporciones, zonas de sistema claras, espaciados y pluralización de opiniones, y medir contraste/escalado. La captura de opinión muestra contenido desplazado, no toda la pantalla simultáneamente. E32 conserva cantidad real y ratings individuales, sin promedio global calculado desde una página. No se acredita fidelidad integral ni aceptación manual.
+
+## P02.C.1 · Estabilización · 28-11-2026
+
+Se conserva la composición 03/05/06 de P02.C. Atrás de Android vuelve del detalle al listado y las consultas del detalle se cancelan al cerrarlo; operaciones pendientes permanecen en el ViewModel autenticado. Sin rediseño ni referencias nuevas. Se mantienen las capturas de fixtures y las diferencias visuales abiertas para V01.
+
+## P02.C · Referencias y adaptación · 28-11-2026
+
+Inspección directa de PNG 03 Hoy en mockups-v5.1 y 05 Mis rutinas/06 Detalle en mockups/png. SVG corregidos y PDF original disponibles; las referencias PNG pertinentes son legibles. Se conservan encabezados, tarjetas, jerarquía nombre/datos/entrenador y ejercicios numerados, superficies y tema existentes. Hoy adapta el diseño a rutina independiente sin métricas ficticias de hábitos/racha; Calculadora queda fuera de navegación funcional hasta su etapa. 05 incorpora calendario remoto y estados de fecha/ausencia/error; 06 agrega confirmación voluntaria y estado de cumplimiento servidor, sin acciones TRAINER.
+
+05.A–D y 06.A permanecen reservadas para Room. Capturas Compose finales con fixtures inspeccionadas en FitTrack-references/evidence/p02c: today-final-fixture.png, list-final-fixture.png y detail-final-fixture.png. Se verifican fondo oscuro, tarjetas, legibilidad y desplazamiento a escala predeterminada; no equivalen a datos reales ni integración autenticada. Las capturas de Screen no incluyen la barra inferior de la Route. No se acredita su fidelidad renderizada completa en esta evidencia. V01 debe revisar iconografía final, chips, proporciones, escalado, contraste medido y navegación frente al diseño completo. No se acredita fidelidad integral ni se crean referencias gráficas nuevas.
+
+## R3.3.4.1 · Validación USB completada
+
+Indicador de Rutinas elevado fuera de Content; indicadores coaching acotados al recurso correspondiente. Filtros de fecha/atleta se aplican localmente sobre la lista autorizada completa de E13, sin filtrado remoto; su estado local se conserva durante recarga. La aceptación manual del flujo completo con filtros permanece pendiente.
+
+Samsung SM-S711B/API36 autorizado: compilación consolidada USB satisfactoria, 80 unitarias PASS/0 FAIL/0 SKIP y lint 0 errores/22 advertencias. AndroidJUnitRunner confirmó OK (27 tests) en las tres clases afectadas: calendario selecciona 29-11-2026 desde 28-11, confirma/limpia/cancela; conversión UTC civil; gesto genera una lectura; username copiado y UUID oculto; recuperación/reconciliación conservadas. Selectores obsoletos de icono y fecha completa se corrigieron tras fallos iniciales; no se suman reejecuciones. Prueba TCP desde teléfono obtuvo HTTP200 en health/OpenAPI y verificó E32, usando BuildConfig y ADB Reverse. Sin concesión de ACCESS_LOCAL_NETWORK en API36. Backend no se volvió a probar.
+
+Ambos APK instalados con -r, sin borrar datos, con fittrack.debugApiBaseUrl=http://127.0.0.1:8000/. Aceptación manual y fidelidad integral pendientes; no acreditar cumplimiento global.
+
+## R3.3.4 · 28-11-2026
+
+R3.3.4: 07 añade calendario de consulta, Todas las fechas y quitar filtro; 08/12/16 añaden refresco por gesto; detalles usan acción accesible de actualización. Identificación sustituye UUID visible por username copiable. Se conservan referencias existentes; no se crean imágenes ni se acredita fidelidad integral.
+
+## Comprobación focalizada R3.3.3 · 28-11-2026
+
+Se complementa la inspección R3.3.2 de 07–12/14–17 y variantes 07–10/11–16: MockupsFitTrack.pdf existe y tiene 27 páginas. Se intentó renderizar la página 26 solicitada para 13, pero las salidas WinRT/Edge no mostraron contenido legible. Sí se localizó el perfil del entrenador en el PNG de exportación genérica Html…Body-1 dentro de mockups/png: identidad centrada, avatar rojo y acción principal completa. La ausencia de prefijo 13 no implica ausencia de diseño. No se agregan referencias ni imágenes nuevas al inventario.
+
+Correcciones concretas: acciones principales de ancho completo, textos singulares de cupos/opiniones/atletas, distribución flexible de capacidad y etiquetas accesibles de 1 a 5 estrellas. Las capturas del emulador obtenidas por pruebas Compose usan fixtures, no datos reales: perfil/opinión, atletas/capacidad y formulario con nivel precargado. Se comparan jerarquía, superficies oscuras, avatar, tarjetas, acento y acciones con referencias existentes. Previews devolvieron también una versión antigua; no se acredita esa salida como pantalla instalada. Evidencia externa final en FitTrack-references/evidence/r333/validated-device-final: profile-top.png, profile-review.png, athletes.png y routine-form.png; smoke-login.png registra el arranque instalado sin sesión. No se incorpora al repositorio. Capturas revisadas sin desbordamiento visible de textos a escala predeterminada; formulario desplazable y selector Intermedio precargado verificados por Compose.
+
+La comprobación parcial a escala predeterminada no acredita fidelidad de todas las vistas, contraste medido, todas las escalas de fuente ni comportamiento completo con teclado. Aceptación visual integral y pantallas autenticadas reales pendientes.
+
+## Adaptación R3.3.2 · 28-11-2026
+
+Inspeccionados PNG reales de mockups/png: 07,08,09,10,11,12,14,15,16,17; y variantes mockups-v5.1/png 07–10 y 11–16. No se encontró archivo independiente con prefijo 13 en las referencias; perfil adaptado según especificación vigente y composición de identidad de 12/15. No se generaron imágenes ni se incrementó inventario.
+
+Se conservan tarjetas oscuras, avatar de iniciales, jerarquía de nombre/usuario/fecha, separación entre datos y acciones, tema/tokens FitTrack y navegación inferior. Adaptaciones: 08 muestra ocupación y capacidad; 11 elección directa sin pendientes; 12 incorpora tres filtros y disponibilidad/valoraciones reales; perfil incluye elegibilidad/opiniones; 14 se sustituye por confirmación y resultado de selección/cambio; 15 agrega perfil/cambio/valoración y fin propio; 16 se convierte en opiniones recibidas; 17 conserva identidad/rutinas y retira desvinculación unilateral. Variante sin atletas ofrece Mis atletas/identificación, sin solicitudes ni compartir ficticio. 10 conserva selector exacto y 09 cancelación explícita de solo lectura.
+
+Previews de atleta/entrenador actualizadas para contenido, vacío, sin cupos, elegibilidad, opiniones, carga/error e incertidumbre. No se renderizaron en esta etapa; comparación con emulador y fidelidad integral pendientes R3.3.3. Las composiciones nuevas son Compose, no referencias gráficas aprobadas adicionales.
+
+## Inventario y especificación objetivo v6.1 · R3.0 · 28-11-2026
+
+Los PNG/PDF/variantes enumerados en el inventario histórico son referencias reales previamente registradas; esta etapa no abre ni audita de nuevo esos recursos y no genera imágenes. Las siguientes son especificaciones para R3.3, **no nuevos mockups existentes ni Compose implementado**. Cobertura visual integral pendiente aun con aprobación funcional manual.
+
+| Referencia real previa | Conservar | Retirar/adaptar/nuevo objetivo |
+|---|---|---|
+| 07 Rutinas y variante 07–10 | Tarjetas jerárquicas oscuras, navegación y acciones rojas | Estado CANCELLED con texto/motivo; historial propio y fecha diaria |
+| 08 Mis atletas | Identidad pública, tarjetas y acceso al detalle | Sustituir contador solicitudes por capacidad total/ocupada/disponible administrada por gimnasio |
+| 09 Detalle rutina | Encabezado, ejercicios ordenados, bloques de datos | Nivel exacto, cancelación explícita y acciones bloqueadas según vínculo/revisión |
+| 10 Formulario y variante sin atletas | Distribución de campos y tarjetas de ejercicios | Selector Material 3 de tres niveles; conservar selección al editar. Sin atletas: identificación y orientación a selección directa, retirar Ver solicitudes |
+| 11 Mi entrenador sin vínculo | Vacío ilustrado/contextual y CTA | Buscar/seleccionar entrenador, sin solicitud pendiente |
+| 12 Buscar entrenador | Búsqueda, tarjetas y vacío sin resultados | Capacidad disponible/total, filtro Con cupos, orden por valoración, sin opiniones explícito |
+| 13 Perfil público | Identidad, jerarquía y acción principal | Agregados reales, lista opiniones; Seleccionar deshabilitado sin cupo, Cambiar con vínculo actual |
+| 14 Estado solicitud | Estructura de confirmación y feedback | Sustituir por asignación confirmada, cupo agotado y resultado del cambio; retirar estados PENDING/ACCEPTED de solicitudes |
+| 15 Entrenador activo | Identidad, fecha y acciones confirmadas | Cambiar entrenador y finalizar propio con consecuencias; historial independiente |
+| 16 Solicitudes recibidas | Estructura lista/tarjetas y encabezado | Sustituir por Opiniones recibidas: rating, comentario opcional, autor público y fecha; vacío Sin opiniones, sin aceptar/rechazar |
+| 17 Detalle atleta | Carga explícita, identidad y rutinas | Capacidad contextual si útil; retirar finalización unilateral del entrenador y solicitudes |
+
+Composiciones pendientes de dibujar/implementar: valoración (selector 1–5 accesible y comentario con contador 500, publicar voluntario y elegibilidad explicada); sin opiniones (sin estrellas/promedio ficticio); sin cupos (perfil legible, acción bloqueada); confirmar cambio (entrenador actual/destino y cancelación de rutinas pendientes); cambio fallido (anterior conservado, Actualizar); resultado ambiguo (sin éxito, reconciliar GET). Opinión propia editable solo si elegible.
+
+Navegación TRAINER objetivo Rutinas/Atletas/Opiniones, Configuración e identificación accesibles; ATHLETE Hoy/Mi entrenador. Notificaciones objetivo de asignación/cambio/rutina sustituyen aceptación/rechazo. Mantener fondo oscuro, rojo y texto blanco de acción, tipografía/espaciado/tarjetas FitTrack; etiquetas además del color, táctiles 48dp, carga/vacío/error separados, contraste y fuentes escalables. Especificaciones no acreditan accesibilidad ni fidelidad global.
+
+Trazabilidad: HU08/HU38/HU42→12/13; HU39/HU40→11/14/15; HU44→16; HU45→10; HU46→09/15/17; HU37/HU41 CLI sin vista móvil. Variante 11–16 previa acredita solo búsqueda sin resultados, no sustituye todas estas composiciones.
+
+## Archivo histórico de implementación y decisiones previas
+
+Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados incompatibles quedan sustituidos por el apartado vigente v6.1 anterior; no constituyen planes simultáneos.
 
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 
@@ -270,3 +342,25 @@ Revisión equivalente: catálogo requiere catalogConfirmed antes del vacío; per
 Textos de producción: buscador «Nombre, usuario o ID»; «Copiar nombre de usuario», «Nombre de usuario copiado.», «Copiar ID» e «ID copiado.». Mi identificación etiqueta Nombre completo, Nombre de usuario e ID de miembro e incluye ayuda para compartirlos. Internamente UUID, username y parámetros HTTP se conservan; copia sin truncar el ID completo. Auth ya utiliza Nombre de usuario y no requiere cambio.
 
 Regresiones nuevas: secuencia ViewModel Loading → Content, 404 → Unavailable y conexión → Error; Compose Initial, recurso diferente, Unavailable, Error y copia exacta del ID. Gradle final assembleDebug, testDebugUnitTest, lintDebug y connectedDebugAndroidTest: código 0. XML: 40 unitarias PASS (una nueva), 27 instrumentadas PASS (cinco nuevas); lint 0 errores y 22 advertencias. Copiar ID verificó exactamente el UUID de prueba completo mediante portapapeles. APK final instalado después de pruebas y permiso local debug concedido. No se atribuye validación real del detalle a estas pruebas con fakes. Previews afectadas actualizadas: dos nuevas de detalle y catálogo confirmado. Renderizador devolvió imagen actual del buscador, pero imágenes antiguas/incompletas de identificación y detalle; no se consideran inspección válida de su versión nueva. Pendiente manual: con sesión TRAINER autorizada con atleta vinculado, abrir detalle, regresar, esperar siete segundos y reabrir tres veces; verificar Actualizar, etiquetas nuevas de Mi identificación y copia de ID. No se solicita contraseña ni se altera Carlos–Luis. Inventario acumulado: 17 candidatos (16 modificados y un nuevo); los 12 de P01.D.1 se conservan, y P01.D.2 agrega cambios en TrainerScreens, TrainerPreviews, AthleteCoachingPreviews, CoachingTest y CoachingScreenInstrumentedTest.\n\n## Cierre funcional local P01 · P01.D.3\n\nEl usuario confirma que todas las comprobaciones manuales posteriores a P01.D.2 funcionan correctamente; se registra como evidencia manual reportada, separada de las 40 pruebas unitarias y 27 instrumentadas automatizadas. P01 queda aprobado funcionalmente en el entorno local, pero todavía no integrado en develop. Persisten fidelidad visual integral, auditoría completa de accesibilidad, HTTPS en AWS y refinamiento opcional de invitaciones; la cobertura de rúbrica no se declara total.
+
+## P02.B · Implementación local en validación · 28-11-2026
+
+Feature Android routines con dominio, API/DTO, mappers, RepositoryImpl, casos de uso y Hilt reutilizando Retrofit y sesión. E13–E17 y E26 preparados; cumplimiento no expuesto a TRAINER. Listado con filtros, detalle, formulario de ejercicios y eliminación con confirmación. Acceso desde detalle del atleta; autorización de edición compara relationship_id exacto con E10 y usa revisión original. Sin Room, FCM ni cambios backend.
+
+Estado parcial: faltan completar cobertura de ViewModel/sesión, reconciliación por comparación de contenido ante escritura ambigua, refresco al retornar entre destinos y revisión visual integral. No se declara P02.B completo. Referencias PNG 07, 09 y 10 inspeccionadas; preview sin atletas intentada, bloqueada por Resources.NotFoundException de Material 3. Nuevas pruebas focalizadas de validación, fecha, JSON de propiedad, DELETE 204, complete sin cuerpo y formulario sin atletas. Gradle assembleDebug, testDebugUnitTest, lintDebug y connectedDebugAndroidTest terminaron con código 0. XML unitarios: 45 PASS, 0 FAIL, 0 SKIP (cinco casos nuevos); lint: 0 errores y 22 advertencias. La nueva prueba Compose verifica ausencia de atletas y Guardar deshabilitado; no se atribuye E2E real a fakes ni MockWebServer. Health y OpenAPI reales responden 200; CRUD real autenticado pendiente de sesión/vínculo QA autorizado. P02.C, Room, FCM y aceptación conjunta permanecen pendientes. Refinamiento de invitaciones conservado para etapa posterior.
+
+## P02.B.1 · Estabilización de rutinas · 28-11-2026
+
+Se conserva operación inmutable (tipo, campos/ejercicios, atleta/fecha y rutina/revisión original). POST ambiguo consulta por atleta/fecha y compara contenido normalizado; PUT compara contenido y revisión posterior; DELETE consulta detalle y lista, diferenciando ausencia de posible revocación. Timeout, I/O, respuesta inválida y 5xx bloquean nuevas escrituras hasta consulta y revisión explícita del estado observado. Actualizar conserva la operación; nunca repite POST/PUT/DELETE ni atribuye causalidad al resultado observado.
+
+Éxito confirmado emite navegación al detalle actualizado o listado tras eliminar. Recarga fallida se informa separadamente. Borrador y revisión original permanecen ante error; descartar y recargar exige confirmación. El filtro de atleta se separa del formulario. Lifecycle agrupa consultas en curso; detalle identifica recurso; membresía tiene carga/error propios. ViewModel revalida vínculo exacto y estado antes de escribir; cambio de sesión cancela y limpia datos. Regresiones nuevas con fakes controlables para estas condiciones. Tarjetas de ejercicios y selector de atletas adaptados a PNG 07, 09, 10 y variante final 07–10 inspeccionados; preview aún bloqueada por clases antiguas del renderizador. Validación visual integral y CRUD real autenticado requieren aceptación manual.
+
+El usuario aprobó v6.1; su formalización corresponde a R3.0 después de P02.B.2. Esta implementación conserva contrato v6.0; no implementa selección directa, cupos nuevos ni opiniones. Simplificación segura de invitaciones sigue pendiente. Validación final Gradle código 0: assembleDebug, testDebugUnitTest, lintDebug y connectedDebugAndroidTest. XML: 54 unitarias PASS (nueve nuevas), 28 instrumentadas PASS, cero fallos u omisiones; lint 0 errores y 22 advertencias. APK final instalado después de instrumentadas, con permiso debug de red local. Health/OpenAPI reales 200; no hay CRUD autenticado acreditado. La aceptación manual debe consultar, crear una rutina QA, revisar detalle, editar, verificar, eliminar solo esa rutina y comprobar ausencia y retorno entre pantallas. El renderizador sigue bloqueado por NoSuchMethodError; captura del runner no acredita fidelidad visual de la aplicación; no se acredita P02 completo, P02.C, Room ni FCM.
+
+## P02.B.2 · Cierre funcional local · 28-11-2026
+
+El usuario confirma que realizó las 12 pruebas manuales solicitadas y que todas fueron satisfactorias: listado, creación, navegación al guardar, detalle y ejercicios, edición persistida, rechazo de fecha duplicada, acceso desde detalle del atleta, retorno/carga y eliminación confirmada. Se registra como evidencia manual aportada por el usuario, distinta de las 54 pruebas unitarias y 28 instrumentadas automatizadas. P02.B queda aprobado funcionalmente en entorno local. La fidelidad visual integral sigue pendiente; las previews permanecen limitadas por NoSuchMethodError del renderizador. No se declara P02 completo ni cumplimiento total de la rúbrica.
+
+## Plan v6.1 · refinamiento de dificultad
+
+El usuario aprobó sustituir el nivel libre de rutina por Principiante, Intermedio o Avanzado. No se implementa en este bloque. R3.0 formalizará el requerimiento; R3.1 validará backend y persistencia tras revisar compatibilidad con registros históricos y sus datos existentes, sin conversiones arbitrarias; R3.3 añadirá selector Material 3 y conservará la opción actual al editar. También permanecen planificados asignación directa por cupos, opiniones y calificaciones Must, cambio transaccional de entrenador, alineación visual y simplificación segura de invitaciones. La aprobación del alcance no implica implementación; los contratos actuales no cambian aquí.

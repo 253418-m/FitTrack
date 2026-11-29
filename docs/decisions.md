@@ -1,4 +1,54 @@
-# Decisiones y asuntos pendientes · FitTrack v5.1 aprobado
+# Decisiones y asuntos pendientes · FitTrack v6.1
+
+## R3.3.4 · 28-11-2026
+
+R3.3.4 · decisión expresa del usuario: búsqueda exclusiva por nombre y username; UUID interno sin cambios de esquema. Calendario Material 3 para consulta histórica y Pull to Refresh mejoran usabilidad; se conservan Reintentar y reconciliación explícita de escrituras. No equivale a aceptación manual de estas correcciones.
+
+## Aplicación R3.2 · 28-11-2026
+
+V61-D04/D05/D06 y V61-T05/T06 aplicadas al backend de opiniones. Elegibilidad exige atleta/entrenador activos autorizados, vínculo activo y cumplimiento persistido cuyo propietario original sea ese entrenador; experiencia de relación anterior sirve si existe nuevo vínculo activo. Lectura histórica no exige elegibilidad de escritura. Opinión permanece al finalizar/desactivar y sigue aportando al promedio; entrenador fuera de catálogo no se expone al atleta.
+
+Escritura comparte lock61001 antes de revalidar, una transacción y commit antes de respuesta. Última escritura autorizada confirmada; PUT idéntico conserva timestamps. Paginación/total coherentes y agregados reales en una sentencia. No nueva instrucción docente; aceptación Android pendiente.
+
+## Aplicación técnica R3.1 · 28-11-2026
+
+V61-T01–T04/T06 aplicadas como criterios técnicos autorizados para esta etapa. Serialización global coaching 61001, con locks de cupo antes cuando procedan; servicios internos no hacen commit. Cambio valida destino antes de finalizar y rollback conserva anterior. Operador CLI se identifica por cuenta del sistema operativo (getpass.getuser), auditoría persistente motivo/fecha/relación; acceso al servidor debe seguir restringido.
+
+Downgrade d603direct01 bloqueado explícitamente para evitar pérdida de capacidad/auditoría/cancelación. No hay reconciliación histórica necesaria en desarrollo según preflight. V61-T05 y opiniones quedan pendientes R3.2; no nuevas instrucciones docentes.
+
+## Fuente normativa R3.0 · FitTrack v6.1 · 28-11-2026
+
+Este apartado prevalece sobre reglas anteriores incompatibles. Aprobación del usuario, no nueva indicación docente. Los registros D01–D11 anteriores conservan sus IDs históricos; se utiliza el prefijo V61. Estado actualizado: R3.1 implementa localmente capacidad, selección/cambio, finalización, cancelación y niveles; opiniones R3.2 y Android v6.1 R3.3 siguen pendientes. El registro de aprobación R3.0 conserva su fecha y no acredita por sí mismo implementación.
+
+| Decisión aprobada | Regla vigente objetivo |
+|---|---|
+| V61-D01 | Atleta autorizado selecciona entrenador; servidor crea vínculo directamente sin aceptación/rechazo. |
+| V61-D02 | Capacidad individual inicial 10 atletas activos por entrenador, configurable; límites globales 100 atletas/10 entrenadores se conservan. |
+| V61-D03 | Solo operador privado mediante CLI consulta/configura cupos; ningún ADMIN móvil ni API administrativa pública. |
+| V61-D04 | Catálogo autorizado con identidad pública, capacidad total/ocupada/disponible y promedio/cantidad reales; búsqueda, disponibilidad y orden por valoración. Sin cupo permite consulta, no selección. |
+| V61-D05 | Opiniones son Must; publicar es voluntario y nunca condiciona rutina o cambio. |
+| V61-D06 | Una opinión editable por atleta/entrenador, rating entero 1–5, comentario opcional hasta 500; vínculo activo y al menos una rutina completada del propietario original para publicar/editar. Persistencia tras finalizar vínculo; promedio null y cantidad 0 sin registros. |
+| V61-D07 | Cambio atómico: validar vínculo esperado y destino; finalizar anterior y crear UUID nuevo o rollback íntegro. |
+| V61-D08 | Preservar usuarios, invitaciones, solicitudes históricas, relaciones, rutinas, ejercicios y cumplimientos; no reactivar relaciones ni alterar Carlos–Luis. Retirar escrituras de solicitudes. |
+| V61-D09 | Navegación TRAINER Rutinas/Atletas/Opiniones; Opiniones sustituye Solicitudes, Mis atletas muestra capacidad del gimnasio. |
+| V61-D10 | Fidelidad visual requiere revisión propia respecto a referencias finales; aprobación funcional no la acredita. |
+
+Requisito adicional aprobado V61-NIVEL: valores exactos Principiante, Intermedio, Avanzado, selector Material 3 conservando valor al editar; dominio/API/SQL coherentes, previa revisión histórica sin conversiones arbitrarias.
+
+### Precisiones técnicas propuestas (no aprobación expresa docente)
+
+- V61-T01: ocupación derivada de trainer_athletes activos; disponibles = capacidad menos ocupados. CLI no reduce por debajo de ocupación. Si ocupación inicial supera 10, detener migración y pedir ajuste explícito; nunca desvincular automáticamente.
+- V61-T02: atleta termina/cambia; entrenador deja de finalizar unilateralmente desde app. Operador CLI finaliza con motivo y auditoría, ended_by null y motivo ADMINISTRATIVE. Desactivación sigue liberando plazas.
+- V61-T03: bajo lock coaching 61001, terminar/cambiar/desactivar cancela rutinas no completadas de hoy/futuro, preservando filas/ejercicios; cancelled_at UTC y cancellation_reason RELATIONSHIP_ENDED. COMPLETED y MISSED históricos intactos. CANCELLED se distingue de borrado e incumplimiento; libera fecha. Propiedad histórica y revocación de acceso del atleta se conservan.
+- V61-T04: orden cupo global 60001/60002 cuando proceda → coaching 61001 → filas. Selección, cambio, CLI de capacidad, desactivación y mutaciones/cumplimiento de rutinas revalidan dentro de la transacción. No contar plazas mediante contadores editables.
+- V61-T05: autor público de opinión = PublicMember (id,name,username), sin email ni hábitos; solo autor edita y solo mientras cumpla elegibilidad. Sin borrado público en este MVP. Paginación por offset/limit propuesta.
+- V61-T06: conservar escrituras ambiguas bloqueadas hasta reconciliación GET; nunca repetir POST a ciegas ni atribuir causalidad a una coincidencia observada.
+
+Ver [requisitos](requirements.md), [contrato objetivo](api-contract.md), [migraciones](data-model.md) y [plan único](development-plan.md).
+
+## Archivo histórico de implementación y decisiones previas
+
+Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados incompatibles quedan sustituidos por el apartado vigente v6.1 anterior; no constituyen planes simultáneos.
 
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 
@@ -123,3 +173,23 @@ Se implementa la membresía de P01 con evidencia de invitación consumida por el
 Mutaciones serializadas por `pg_advisory_xact_lock(61001)`, distinto de cupos 60001/60002. Orden único: cupo por rol → coaching → fila de usuario (desactivación); coaching nunca solicita cupo. Todas las mutaciones revalidan cuenta/membresía tras el bloqueo. Las restricciones parciales únicas agregan protección PostgreSQL. El bloqueo se libera al commit/rollback. La creación/aceptación/resolución/finalización se confirma solo tras commit; una aceptación frente a desactivación termina sin vínculo activo al concluir ambas.
 
 Desactivación CLI: en la misma transacción desactiva cuenta, cancela PENDING y finaliza vínculos con end_reason=ACCOUNT_DEACTIVATED y ended_by=NULL. Historial permanece; no se atribuye la acción a un participante ni se inventa ADMIN. Una vinculación posterior usa nuevo UUID. FCM permanece pendiente y no determina éxito de P01. Contratos definitivos en [API](api-contract.md).
+
+## P02.A · Backend de rutinas diarias · 28-11-2026
+
+P01 integrado por PR #5, merge `50bf766b7af4012177c827daefedd2494688242e`; sus comprobaciones manuales finales fueron confirmadas por el usuario. P02.A implementado localmente, sin commit ni push. Android, Room, FCM y aceptación conjunta P02 siguen pendientes.
+
+Validación PostgreSQL aislada: suite completa **125 PASS, 0 FAIL, 1 SKIP**; **35 casos nuevos** de rutinas. La omisión preexistente evita downgrade global de una base test poblada; el upgrade/downgrade de P02 sí se verificó en esquema transaccional aislado de fittrack_test. Alembic current/heads/check: c602routines01 y sin diferencias. Prueba HTTP TCP real adicional **1 PASS**, independiente de la suite: Uvicorn con fixtures en fittrack_test verificó creación 201, detalle/cumplimiento 200, ausencia de JWT 401 y rol incorrecto 403; health/OpenAPI 200. No se contabilizan reejecuciones como casos nuevos.
+
+Desarrollo: pg_dump custom validado mediante lectura completa con pg_restore, SHA-256 y ACL privada; respaldo fuera del repositorio en FitTrack-references/private-backups. Migración b601coaching01 → c602routines01 aplicada tras aprobar pruebas. Comparación de contenido anterior/posterior preservó exactamente 8 usuarios, 10 invitaciones, 3 solicitudes y 1 vínculo. Alembic check satisfactorio. FastAPI actualizado conserva 127.0.0.1:8000. No se modificó Android ni se ejecutaron sus pruebas.
+
+La cobertura visual y accesibilidad integral permanecen parciales; HTTPS AWS y futuras integraciones no se acreditan por estas pruebas.
+### Reglas vigentes P02.A (prevalecen sobre reasignación y eliminación históricas)
+
+Día operativo centralizado en America/Merida, independiente del SO y de la fecha UTC; scheduled_date es DATE local ISO, auditoría TIMESTAMPTZ serializada UTC. Crear solo hoy/futuro, con membresías activas/autorizadas y vínculo activo propio. Una rutina no eliminada por atleta/fecha, incluso entre vínculos históricos. Propietario y relación originales inmutables: no hay reasignación, plantillas ni recurrencia.
+
+Editar/reemplazar ejercicios o borrar lógicamente solo rutina actual/futura, sin cumplimiento y con vínculo activo. DELETE libera fecha; no borra historial ni ejercicios. Relación terminada revoca lectura/cumplimiento del atleta; entrenador conserva consulta histórica propia. Nuevo vínculo, incluso con mismo entrenador, no reactiva asignaciones previas; fecha ocupada histórica devuelve conflicto.
+
+Cumplimiento independiente de hábitos: únicamente atleta asignado, fecha igual al día servidor, recurso no eliminado y vínculo activo. POST repetido válido conserva completed_at, revisión y una única fila. Es declaración del atleta, sin verificación física. Entrenador no completa, y rutina completada no se edita ni elimina.
+
+Mutaciones comparten advisory lock transaccional coaching 61001; desactivación mantiene orden cupo 60001/60002 → coaching 61001 → filas. Rutinas no adquieren locks de cupo. Se revalidan membresía, vínculo y revisión después del lock; commit precede al éxito. Índice único parcial y FK compuesta protegen invariantes entre procesos. PUT/DELETE usan expected_revision; cumplimiento incrementa revisión solo una vez. Conflictos SQL conocidos se traducen sin exponer trazas.
+Estas decisiones técnicas concretan P02 aprobado; sustituyen reglas históricas de reasignación y condiciones de Deshacer. No modifican D01–D11 ni implementan invitaciones cortas.

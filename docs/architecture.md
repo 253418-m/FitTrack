@@ -1,4 +1,12 @@
-# Arquitectura propuesta
+# Arquitectura FitTrack · objetivo v6.1
+
+**R3.0 · 28-11-2026:** prevalecen [decisiones v6.1](decisions.md) y [plan único](development-plan.md). Se reutilizan monolito modular FastAPI/SQLAlchemy/PostgreSQL y Android Screen→Route/ViewModel→UseCase→Repository→Retrofit, Hilt y sesión cifrada. Auth, coaching v6.0 y rutinas backend/entrenador ya existen; los estados anteriores que los describen como futuros son históricos.
+
+Objetivo pendiente: capacidad individual/selección/cambio/cancelación comparten lock coaching 61001 y orden de locks vigente; opiniones incorporan módulo mínimo con agregados PostgreSQL reales. Sin nuevas capas distribuidas ni ADMIN móvil. Room privado y hábitos API siguen planificados. Pasos solo sensor, cuatro hábitos/meta3/4. Eventos FCM objetivo ROUTINE_ASSIGNED, COACHING_ASSIGNED y COACHING_CHANGED tras commit; eventos de solicitudes retirados del objetivo. Rutas/DTO exactos y migraciones previstas en [API](api-contract.md) y [modelo](data-model.md).
+
+## Archivo histórico
+
+Reglas, diagramas y estados siguientes incompatibles son históricos y sustituidos; evidencias de implementación se preservan.
 
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 

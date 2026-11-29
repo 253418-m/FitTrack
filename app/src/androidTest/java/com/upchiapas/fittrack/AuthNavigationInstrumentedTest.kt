@@ -1,7 +1,8 @@
 package com.upchiapas.fittrack
 
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.activity.compose.setContent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.lifecycle.viewmodel.initializer
 import com.upchiapas.fittrack.core.presentation.FitTrackApp
@@ -16,7 +17,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class AuthNavigationInstrumentedTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private class Fake : SessionRepository {
         override val state = MutableStateFlow<SessionState>(SessionState.Restoring)
         override suspend fun restore() { state.value = SessionState.Authenticated(User("id", "Ana", "ana", "ana@example.com", Role.ATHLETE), Long.MAX_VALUE) }
@@ -32,11 +33,11 @@ class AuthNavigationInstrumentedTest {
             initializer { RootViewModel(ObserveSession(fake), RestoreSession(fake), Logout(fake)) }
             initializer { AuthViewModel(LoginUseCase(auth), RegisterUseCase(auth)) }
         }
-        compose.setContent { FitTrackTheme {
-            FitTrackApp(androidx.lifecycle.viewmodel.compose.viewModel(factory = factory),
-                authViewModel = { androidx.lifecycle.viewmodel.compose.viewModel(factory = factory) })
+        compose.activity.setContent { FitTrackTheme {
+            FitTrackApp(androidx.lifecycle.viewmodel.compose.viewModel(key = "qa-root", factory = factory),
+                authViewModel = { androidx.lifecycle.viewmodel.compose.viewModel(key = "qa-auth", factory = factory) })
         } }
-        compose.onNodeWithText("Hoy").assertIsDisplayed()
+        compose.onAllNodesWithText("Hoy").onFirst().assertIsDisplayed()
         compose.onNodeWithText("Mis atletas").assertDoesNotExist()
         compose.onNodeWithText("Configuración").performClick()
         compose.onNodeWithText("Mi identificación").assertDoesNotExist()
