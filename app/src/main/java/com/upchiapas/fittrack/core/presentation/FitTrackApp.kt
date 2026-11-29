@@ -62,6 +62,7 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit) {
     NavHost(nav, if (user.role == Role.ATHLETE) AthleteHome else TrainerHome) {
         if (user.role == Role.ATHLETE) composable<AthleteHome> {
             val routineVm: com.upchiapas.fittrack.features.routines.presentation.AthleteRoutineViewModel = hiltViewModel(viewModelStoreOwner = coachingOwner)
+            val habitVm: com.upchiapas.fittrack.features.habits.presentation.HabitViewModel = hiltViewModel(viewModelStoreOwner = coachingOwner)
             var tab by remember { mutableStateOf(0) }
             Scaffold(bottomBar = {
                 NavigationBar {
@@ -75,7 +76,9 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit) {
                 Box(Modifier.padding(padding)) {
                     key(tab) {
                         com.upchiapas.fittrack.features.routines.presentation.AthleteRoutineRoute(
-                            routineVm, tab == 0, user.name, { nav.navigate(SettingsDestination) })
+                            routineVm, tab == 0, user.name, { nav.navigate(SettingsDestination) },
+                            habitContent = { com.upchiapas.fittrack.features.habits.presentation.HabitRoute(habitVm,user.id) },
+                            refreshHabits = habitVm::refresh)
                     }
                 }
             }
