@@ -1,0 +1,184 @@
+package com.upchiapas.fittrack.features.routines.presentation
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.upchiapas.fittrack.features.auth.domain.*
+import com.upchiapas.fittrack.features.coaching.domain.*
+import com.upchiapas.fittrack.features.routines.domain.*
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import java.time.*
+
+enum class AthleteRoutinePhase { Initial, Loading, Content, Empty, Unavailable, Error }
+data class AthleteResource<T>(val phase:AthleteRoutinePhase=AthleteRoutinePhase.Initial,val value:T?=null,val error:String?=null)
+enum class CompletionPhase { Idle, Sending, Confirmed, Uncertain, Observed, ReloadFailed }
+data class AthleteRoutineState(
+ val relationship:AthleteResource<CoachingRelationship> = AthleteResource(),
+ val today:AthleteResource<List<Routine>> = AthleteResource(),
+ val list:AthleteResource<List<Routine>> = AthleteResource(),
+ val detail:AthleteResource<Routine> = AthleteResource(),
+ val date:LocalDate?=null,val selectedId:String?=null,
+ val completion:CompletionPhase=CompletionPhase.Idle,val pendingId:String?=null,val notice:String?=null,
+ val checking:Boolean=false
+)
+fun gymDate(clock:Clock=Clock.systemUTC()):LocalDate=LocalDate.now(clock.withZone(ZoneId.of("America/Merida")))
+fun canCompleteRoutine(r:Routine,relationship:CoachingRelationship?,date:LocalDate):Boolean =
+ relationship?.endedAt==null && relationship!=null && r.relationshipId==relationship.id &&
+ r.scheduledDate==date && r.status==RoutineStatus.PENDING
+
+@HiltViewModel
+class AthleteRoutineViewModel @Inject constructor(
+ private val current:GetCurrentCoaching,private val routines:GetRoutines,private val routine:GetRoutine,
+ private val complete:CompleteRoutine,observe:ObserveSession
+):ViewModel(){
+ private val mutable=MutableStateFlow(AthleteRoutineState())
+ val state=mutable.asStateFlow()
+ private var session:SessionState.Authenticated?=null
+ private var epoch=0L
+ private var refreshVersion=0L
+ private var detailVersion=0L
+ private var refreshJob:Job?=null
+ private var detailJob:Job?=null
+ private var mutationJob:Job?=null
+ private var checkJob:Job?=null
+ private var pendingRoutine:Routine?=null
+ private var visibleToday:Boolean?=null
+ private var active=true
+ fun closeDetail(){
+  detailVersion++;detailJob?.cancel()
+  mutable.update{it.copy(selectedId=null,detail=AthleteResource())}
+ }
+ fun show(today:Boolean){val initial=visibleToday==null;val reenter=!active;active=true;if(visibleToday!=today || reenter){visibleToday=today;closeDetail();if(!initial && refreshJob?.isActive!=true)refresh()}}
+ fun leave(){active=false;refreshVersion++;refreshJob?.cancel();closeDetail()}
+ fun resume(){if(refreshJob?.isActive!=true)refresh()}
+ private fun invalidateReads(){refreshVersion++;detailVersion++;refreshJob?.cancel();detailJob?.cancel()}
+ private fun owns(r:Routine,source:Routine)=r.id==source.id && r.athlete.id==source.athlete.id &&
+  r.athlete.id==session?.user?.id && r.trainer.id==source.trainer.id && r.relationshipId==source.relationshipId
+ private fun hide(id:String){mutable.update{it.copy(
+  today=it.today.copy(value=it.today.value?.filterNot{r->r.id==id}),
+  list=it.list.copy(value=it.list.value?.filterNot{r->r.id==id}),
+  detail=if(it.selectedId==id)AthleteResource(AthleteRoutinePhase.Unavailable)else it.detail)}}
+
+ init{viewModelScope.launch{observe().collect{value->
+  val next=(value as? SessionState.Authenticated)?.takeIf{it.user.role==Role.ATHLETE}
+  if(next!=session){epoch++;session=next;listOf(refreshJob,detailJob,mutationJob,checkJob).forEach{it?.cancel()}
+   pendingRoutine=null;mutable.value=AthleteRoutineState();if(next!=null)refresh()
+  }
+ }}}
+ private fun valid(ticket:Long)=ticket==epoch && session!=null
+ fun filter(date:LocalDate?){mutable.update{it.copy(date=date)};refresh(force=true)}
+ fun refresh(force:Boolean=false){
+  if(session==null || refreshJob?.isActive==true && !force)return
+  refreshJob?.cancel();val ticket=epoch;val version=++refreshVersion;val date=state.value.date
+  mutable.update{it.copy(relationship=AthleteResource(AthleteRoutinePhase.Loading),today=AthleteResource(AthleteRoutinePhase.Loading),list=AthleteResource(AthleteRoutinePhase.Loading),detail=AthleteResource())}
+  detailJob?.cancel();detailVersion++
+  refreshJob=viewModelScope.launch{
+   try{
+    val link=current()
+    if(!valid(ticket)||version!=refreshVersion)return@launch
+    if(link==null){mutable.update{it.copy(relationship=AthleteResource(AthleteRoutinePhase.Empty),today=AthleteResource(AthleteRoutinePhase.Unavailable),list=AthleteResource(AthleteRoutinePhase.Unavailable),detail=AthleteResource(AthleteRoutinePhase.Unavailable))};return@launch}
+    mutable.update{it.copy(relationship=AthleteResource(AthleteRoutinePhase.Content,link))}
+    supervisorScope{
+     if(active && visibleToday!=false)launch{loadList(ticket,version,true,gymDate(),link.id)}
+     if(active && visibleToday!=true)launch{loadList(ticket,version,false,date,link.id)}
+    }
+    if(valid(ticket)&&version==refreshVersion)state.value.selectedId?.let{open(it)}
+   }catch(e:CancellationException){throw e}catch(e:Exception){
+    if(valid(ticket)&&version==refreshVersion)mutable.update{it.copy(relationship=AthleteResource(AthleteRoutinePhase.Error,error=message(e)),today=AthleteResource(AthleteRoutinePhase.Error,error=message(e)),list=AthleteResource(AthleteRoutinePhase.Error,error=message(e)))}
+   }
+  }
+ }
+ private suspend fun loadList(ticket:Long,version:Long,today:Boolean,date:LocalDate?,link:String){
+  val result=try{val rows=routines(date).filter{it.relationshipId==link && it.athlete.id==session?.user?.id};AthleteResource(if(rows.isEmpty())AthleteRoutinePhase.Empty else AthleteRoutinePhase.Content,rows)}
+  catch(e:CancellationException){throw e}catch(e:Exception){AthleteResource<List<Routine>>(AthleteRoutinePhase.Error,error=message(e))}
+  if(valid(ticket)&&version==refreshVersion)mutable.update{ val next=if(today)it.copy(today=result)else it.copy(list=result); if(result.phase==AthleteRoutinePhase.Error && next.completion==CompletionPhase.Confirmed)next.copy(completion=CompletionPhase.ReloadFailed,notice="Cumplimiento confirmado. No se pudo actualizar la consulta; reintenta la lectura.")else next }
+ }
+ fun open(id:String){
+  if(session==null)return
+  if(detailJob?.isActive==true && state.value.selectedId==id)return
+  detailJob?.cancel();val ticket=epoch;val version=++detailVersion
+  mutable.update{it.copy(selectedId=id,detail=AthleteResource(AthleteRoutinePhase.Loading))}
+  detailJob=viewModelScope.launch{
+   try{val r=routine(id);if(valid(ticket)&&version==detailVersion)mutable.update{
+    if(r.id==id && r.athlete.id==session?.user?.id && r.relationshipId==it.relationship.value?.id)
+     it.copy(detail=AthleteResource(AthleteRoutinePhase.Content,r))
+    else it.copy(detail=AthleteResource(AthleteRoutinePhase.Unavailable))
+   }}catch(e:CancellationException){throw e}catch(e:Exception){if(valid(ticket)&&version==detailVersion)mutable.update{it.copy(detail=AthleteResource(if((e as? RoutineFailure)?.code in setOf("FORBIDDEN","ROUTINE_NOT_FOUND","RELATIONSHIP_NOT_ACTIVE"))AthleteRoutinePhase.Unavailable else AthleteRoutinePhase.Error,error=message(e))) }}
+  }
+ }
+ fun submit(){
+  val s=state.value;val r=s.detail.value?:return
+  if(session==null || s.pendingId!=null || !canCompleteRoutine(r,s.relationship.value,gymDate()))return
+  val ticket=epoch
+  pendingRoutine=r
+  mutable.update{it.copy(pendingId=r.id,completion=CompletionPhase.Sending,notice=null)}
+  mutationJob=viewModelScope.launch{
+   try{
+    val result=complete(r.id)
+    require(owns(result,r) && result.status==RoutineStatus.COMPLETED && result.completedAt!=null)
+    if(valid(ticket) && pendingRoutine===r){
+     invalidateReads()
+     if(state.value.relationship.value?.id==r.relationshipId)applyResult(result)else hide(r.id)
+     pendingRoutine=null
+     mutable.update{it.copy(pendingId=null,completion=CompletionPhase.Confirmed,notice="Cumplimiento confirmado por el servidor.")}
+     refresh(force=true)
+    }
+   }catch(e:CancellationException){throw e}catch(e:Exception){if(valid(ticket)){
+    val code=(e as? RoutineFailure)?.code
+    val ambiguous=code==null || code in setOf("TIMEOUT","OFFLINE","SERVICE_UNAVAILABLE","INVALID_RESPONSE","UNEXPECTED")
+    mutable.update{it.copy(completion=if(ambiguous)CompletionPhase.Uncertain else CompletionPhase.Idle,pendingId=if(ambiguous)r.id else null,notice=if(ambiguous)"Resultado incierto. Comprueba el estado antes de continuar." else message(e))}
+    if(!ambiguous){pendingRoutine=null;refresh(force=true)}
+   }}
+  }
+ }
+ private fun applyResult(r:Routine){if(r.relationshipId!=state.value.relationship.value?.id || r.athlete.id!=session?.user?.id)return;mutable.update{s->
+  fun replace(resource:AthleteResource<List<Routine>>)=resource.copy(value=resource.value?.map{if(it.id==r.id)r else it})
+  s.copy(detail=if(s.selectedId==r.id)AthleteResource(AthleteRoutinePhase.Content,r)else s.detail,today=replace(s.today),list=replace(s.list))
+ }}
+ fun checkResult(){
+  val source=pendingRoutine?:return
+  if(state.value.completion==CompletionPhase.Sending || checkJob?.isActive==true)return
+  val ticket=epoch
+  mutable.update{it.copy(checking=true)}
+  checkJob=viewModelScope.launch{
+   try{
+    val observed=try{routine(source.id)}catch(e:RoutineFailure){
+     if(e.code in setOf("FORBIDDEN","ROUTINE_NOT_FOUND","RELATIONSHIP_NOT_ACTIVE"))null else throw e
+    }
+    if(!valid(ticket)||pendingRoutine!==source)return@launch
+    if(observed==null)hide(source.id)
+    if(observed!=null)require(owns(observed,source) && (observed.status!=RoutineStatus.COMPLETED || observed.completedAt!=null))
+    // A read of the current relationship is required even after a successful E14:
+    // authorization may have changed while that read was in flight.
+    val link=current()
+    if(!valid(ticket)||pendingRoutine!==source)return@launch
+    invalidateReads()
+    val accessible=observed!=null && link?.id==source.relationshipId && link.endedAt==null
+    mutable.update{it.copy(relationship=if(link==null)AthleteResource(AthleteRoutinePhase.Empty)else AthleteResource(AthleteRoutinePhase.Content,link))}
+    if(accessible)applyResult(observed!!)else{
+     hide(source.id)
+     mutable.update{it.copy(today=AthleteResource(),list=AthleteResource(),detail=AthleteResource(AthleteRoutinePhase.Unavailable))}
+    }
+    mutable.update{it.copy(completion=CompletionPhase.Observed,checking=false,notice=when{
+     !accessible->"Acceso no disponible confirmado. No se conoce el resultado del envío. Revisa para cerrar la operación."
+     observed!!.status==RoutineStatus.COMPLETED->"Cumplimiento remoto observado; no demuestra qué operación lo produjo."
+     else->"Estado remoto observado: "+observed.status.label()+". Revisa antes de otro intento."
+    })}
+   }catch(e:CancellationException){throw e}catch(_:Exception){if(valid(ticket)&&pendingRoutine===source)mutable.update{it.copy(checking=false,notice="No se pudo comprobar. La operación sigue bloqueada.")}}
+  }
+ }
+ fun acknowledge(){
+  if(state.value.completion==CompletionPhase.Observed && !state.value.checking){
+   pendingRoutine=null;mutable.update{it.copy(pendingId=null,completion=CompletionPhase.Idle)};refresh(force=true)
+  }
+ }
+ private fun message(e:Exception)=when((e as? RoutineFailure)?.code){
+  "ROUTINE_NOT_COMPLETABLE"->"Esta rutina no puede completarse."
+  "ROUTINE_NOT_FOUND","RELATIONSHIP_NOT_ACTIVE","FORBIDDEN"->"El recurso ya no está disponible. Actualiza el vínculo."
+  "UNAUTHENTICATED"->"La sesión ya no es válida."
+  "VERSION_CONFLICT"->"La rutina cambió. Consulta su estado actual."
+  else->"No se pudo cargar la información. Reintenta."
+ }
+}

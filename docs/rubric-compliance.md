@@ -1,5 +1,13 @@
 # Trazabilidad de la rúbrica · FitTrack v6.1
 
+## P02.C.1 · Estabilización · 28-11-2026
+
+Estabilización focalizada de privacidad, concurrencia y navegación de HU15/HU35; resultados en cobertura. Conserva aceptación manual pospuesta, integración autenticada pendiente P02.D y fidelidad integral pendiente V01. No acredita LOGRADO global.
+
+## P02.C · Alcance delimitado · 28-11-2026
+
+HU15/HU35 incorporan consulta y cumplimiento Android ATHLETE, con UseCases, ViewModel propio, StateFlow, Retrofit existente y protección de sesión/mutaciones. Evidencia automatizada en [cobertura](course-coverage.md). Integración autenticada QA y refinamiento visual integral V01 pendientes. Aceptación manual pospuesta por decisión del usuario. No acredita Room/HU17, hábitos/racha, hardware, tres procesos completos ni LOGRADO global; pesos oficiales conservados.
+
 ## R3.3.5 · Cierre de R3.3 y metodología aprobada · 28-11-2026
 
 Validación automatizada de R3.3 completada; la evidencia está en la sección R3.3.4.1. La aceptación manual de las últimas correcciones queda pospuesta por decisión del usuario y no se considera aprobada. La metodología futura y el estado pendiente de fidelidad visual se registran en el [plan de desarrollo](development-plan.md). No se declara cumplimiento global.

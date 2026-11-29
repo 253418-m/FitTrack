@@ -19,6 +19,15 @@ class RoutineNetworkTest{
    val request=s.takeRequest();assertEquals(0L,request.bodySize);assertEquals("POST",request.method)
   }
  }
+ @Test fun athleteFilterAndDetailRoutes()=runTest{
+  MockWebServer().use{s->s.start()
+   val api=Retrofit.Builder().baseUrl(s.url("/")).addConverterFactory(Json.asConverterFactory("application/json".toMediaType())).build().create(RoutineApi::class.java)
+   s.enqueue(MockResponse().setBody("[]"));assertTrue(api.list("2026-11-28",null).isEmpty())
+   assertEquals("/api/v1/routines?scheduled_date=2026-11-28",s.takeRequest().path)
+   s.enqueue(MockResponse().setResponseCode(404));runCatching{api.get("routine")}
+   assertEquals("/api/v1/routines/routine",s.takeRequest().path)
+  }
+ }
  @Test fun createAndUpdateHaveSeparateOwnershipFields(){
   val e=listOf(ExerciseBody("Sentadillas",3,12,0))
   val create=Json.encodeToString(CreateBody.serializer(),CreateBody("athlete","2026-11-28","Pierna","Pierna","Inicial",30,e))

@@ -1,5 +1,17 @@
 # Plan incremental FitTrack · v6.1
 
+## P02.C.1 · Estabilización · 28-11-2026
+
+P02.C.1 estabiliza vigencia de E26/E14, invalidación de lecturas previas, recuperación E09 de operaciones inaccesibles y cierre explícito tras revisión. Atrás cierra detalle y cancela su consulta; cambiar de pestaña conserva operación/filtro y limita lecturas al recurso visible. Eliminado HomeContent sin consumidores. No se amplía alcance. Evidencia en cobertura; P02.D aún no iniciado.
+
+## P02.C · Rutinas del atleta · 28-11-2026
+
+Hoy, listado con filtro remoto de fecha E13, detalle E14 y cumplimiento voluntario E26 reutilizan dominio, Retrofit, repositorio, UseCases y Hilt existentes. El atleta no envía athlete_id ni dispone de creación/edición/eliminación. Fecha civil America/Merida; timestamps conservados en UTC. ViewModel propio retenido en navegación autenticada, invalidación de vínculo/sesión, consultas cancelables y operación incierta reconciliable por E14 sin reenvío automático. Aceptación manual pospuesta. Integración autenticada con QA aislado reservada a P02.D.
+
+Plan vigente: P03.A incorporará backend de cuatro hábitos y racha diaria; P03.B incorporará hábitos y racha a Hoy. Racha Should: días consecutivos con al menos tres de cuatro hábitos cumplidos, calculados desde persistencia real; el día actual abierto no la rompe y la rutina es independiente. No implementados en P02.C. V01 realizará refinamiento visual integral antes de validación y entrega final. Consultar obligatoriamente mockups en cada etapa funcional.
+
+Validación automatizada P02.C completada: 96 unitarias PASS/0 FAIL/0 SKIP; 11 instrumentadas focalizadas PASS en emulator-5554/API37, incluido TCP health/OpenAPI. Lint 0 errores/22 advertencias; ambos APK compilados. Evidencia y límites en cobertura e inventario visual. P02.D no iniciado.
+
 ## R3.3.5 · Cierre de R3.3 y metodología aprobada · 28-11-2026
 
 La validación automatizada de R3.3 quedó completada según la evidencia R3.3.4.1 documentada abajo. Por decisión del usuario, la aceptación manual de estas últimas correcciones se pospone a una revisión posterior; no se registrará como aprobada. En adelante, el emulador será el dispositivo predeterminado, las compilaciones debug usarán `http://10.0.2.2:8000/` por defecto y las pruebas automatizadas de cada etapa se ejecutarán desde Codex. La configuración USB opcional se conserva. Solo se requerirá un dispositivo físico para hardware real o recepción física de notificaciones. Se evitarán ejecuciones redundantes de suites no afectadas, manteniendo las comprobaciones de seguridad, integración y regresión pertinentes. La fidelidad visual integral continúa sin acreditarse; esta decisión no declara cumplimiento global.
@@ -58,16 +70,17 @@ Base acreditada: auth PR4, P01 v6.0 PR5 merge 50bf766; P02.A 98cd0d0 y P02.B 53b
 | R3.3 | Android v6.1, Opiniones, selección/cambio, selector nivel y alineación visual | 253418-m |
 | P02.C | Rutinas del atleta sobre contrato estable | 253418-m |
 | P02.D | Validación conjunta e integración compatible P01/P02 | Ambos |
-| P03.A | Backend hábitos/observaciones idempotentes, cuatro hábitos privados | 253699-bot |
-| P03.B | Android hábitos/Hoy, rutina independiente | 253418-m |
+| P03.A | Backend de cuatro hábitos privados y racha diaria Should desde persistencia real | 253699-bot |
+| P03.B | Hoy, hábitos y racha diaria Should; rutina independiente | 253418-m |
 | Room | Caché rutinas privada, offline JWT vigente, limpieza y revalidación | 253418-m |
 | Hardware | Pasos automáticos, vibración, biometría; validación docente de limitación biométrica | 253418-m |
 | Contactame | API persistente e Intent real, manejo sin app | 253699-bot y 253418-m |
 | FCM | Instalación segura y al menos un evento real de negocio tras commit | Ambos |
 | AWS/HTTPS | API/PostgreSQL, URL pública real en README, prueba TLS | 253699-bot |
+| V01 | Fidelidad visual integral antes de validación y entrega final | Ambos |
 | Aceptación final | Tres procesos, seguridad, accesibilidad, visual, evidencias y contribuciones reales | Ambos |
 
-Preparación AWS/Firebase puede avanzar en paralelo por el otro integrante cuando proceda y exista autorización; no acredita despliegue ni integración. Priorizar Must; posponer calculadora, rachas, Deshacer, recordatorios y preferencias avanzadas si comprometen fecha.
+Preparación AWS/Firebase puede avanzar en paralelo por el otro integrante cuando proceda y exista autorización; no acredita despliegue ni integración. Priorizar Must; racha Should queda planificada en P03.A/P03.B. Calculadora, Deshacer, recordatorios y preferencias avanzadas podrán posponerse si comprometen fecha.
 
 Refinamiento de invitaciones: 12 caracteres alfanuméricos en tres bloques (ejemplo ficticio K7MP-9X4R-T8NW), después del MVP y antes de aceptación final sujeto a tiempo; exige aleatoriedad criptográfica, alfabeto inequívoco, normalización, compatibilidad, hash seguro, rate limiting, vigencia/consumo y pruebas. No implementado.
 

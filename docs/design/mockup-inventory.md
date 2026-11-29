@@ -1,5 +1,15 @@
 # Inventario de mockups aprobados v5.0 y FitTrack v6.1
 
+## P02.C.1 · Estabilización · 28-11-2026
+
+Se conserva la composición 03/05/06 de P02.C. Atrás de Android vuelve del detalle al listado y las consultas del detalle se cancelan al cerrarlo; operaciones pendientes permanecen en el ViewModel autenticado. Sin rediseño ni referencias nuevas. Se mantienen las capturas de fixtures y las diferencias visuales abiertas para V01.
+
+## P02.C · Referencias y adaptación · 28-11-2026
+
+Inspección directa de PNG 03 Hoy en mockups-v5.1 y 05 Mis rutinas/06 Detalle en mockups/png. SVG corregidos y PDF original disponibles; las referencias PNG pertinentes son legibles. Se conservan encabezados, tarjetas, jerarquía nombre/datos/entrenador y ejercicios numerados, superficies y tema existentes. Hoy adapta el diseño a rutina independiente sin métricas ficticias de hábitos/racha; Calculadora queda fuera de navegación funcional hasta su etapa. 05 incorpora calendario remoto y estados de fecha/ausencia/error; 06 agrega confirmación voluntaria y estado de cumplimiento servidor, sin acciones TRAINER.
+
+05.A–D y 06.A permanecen reservadas para Room. Capturas Compose finales con fixtures inspeccionadas en FitTrack-references/evidence/p02c: today-final-fixture.png, list-final-fixture.png y detail-final-fixture.png. Se verifican fondo oscuro, tarjetas, legibilidad y desplazamiento a escala predeterminada; no equivalen a datos reales ni integración autenticada. Las capturas de Screen no incluyen la barra inferior de la Route. No se acredita su fidelidad renderizada completa en esta evidencia. V01 debe revisar iconografía final, chips, proporciones, escalado, contraste medido y navegación frente al diseño completo. No se acredita fidelidad integral ni se crean referencias gráficas nuevas.
+
 ## R3.3.4.1 · Validación USB completada
 
 Indicador de Rutinas elevado fuera de Content; indicadores coaching acotados al recurso correspondiente. Filtros de fecha/atleta se aplican localmente sobre la lista autorizada completa de E13, sin filtrado remoto; su estado local se conserva durante recarga. La aceptación manual del flujo completo con filtros permanece pendiente.
