@@ -142,7 +142,7 @@ La exclusión anterior de Room/SQLite Android y consulta offline quedó sustitui
 | RF-49 | Room guarda copia local de rutinas asignadas y ejercicios autorizados, con esquema versionado. | Docente, P02 |
 | RF-50 | Atleta consulta copia Room vigente sin conexión; distinguir sin caché de lista vacía y mostrar antigüedad. | Docente, P02 |
 | RF-51 | Al recuperar conectividad durante flujo activo, revalidar API y actualizar/eliminar copias; reintento manual y errores tipados. | Docente, P02 |
-| RF-52 | Cache privada aislada por usuario y limpiada al logout; no mostrar ante 401/revocación expresa; política offline limitada pendiente. | Seguridad, P02 |
+| RF-52 | Cache privada aislada por usuario y limpiada al logout; no mostrar ante 401/revocación expresa; acceso offline limitado a sesión previamente autenticada y vigente, sin nuevo login offline; revocación desconocida requiere conexión. P04.A implementado y validado automáticamente (ver cobertura). | Seguridad, P02 |
 | RF-53 | Propuesta P03: API persiste por atleta/fecha el estado de cinco hábitos, progreso observado acotado y auditoría UTC, con unicidad real. | Negocio propuesto |
 | RF-54 | Propuesta P03: API devuelve día, historial suficiente y rachas derivadas; meta al completar al menos 3 de 5. | Negocio propuesto |
 | RF-55 | Propuesta P03: atleta corrige hábitos con versión optimista y puede restablecer el registro diario propio tras confirmación explícita; conflicto concurrente 409 sin sobrescritura silenciosa. DELETE físico aprobado D04: comparar UUID de instancia no reutilizable y versión, incluso al recrear. | Negocio propuesto |

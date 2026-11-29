@@ -21,7 +21,8 @@ data class AthleteRoutineState(
  val detail:AthleteResource<Routine> = AthleteResource(),
  val date:LocalDate?=null,val selectedId:String?=null,
  val completion:CompletionPhase=CompletionPhase.Idle,val pendingId:String?=null,val notice:String?=null,
- val checking:Boolean=false
+ val checking:Boolean=false, val access:RoutineAccess=RoutineAccess.Online,
+ val syncedAt:Instant?=null,val refreshing:Boolean=false
 )
 fun gymDate(clock:Clock=Clock.systemUTC()):LocalDate=LocalDate.now(clock.withZone(ZoneId.of("America/Merida")))
 fun canCompleteRoutine(r:Routine,relationship:CoachingRelationship?,date:LocalDate):Boolean =
@@ -31,7 +32,9 @@ fun canCompleteRoutine(r:Routine,relationship:CoachingRelationship?,date:LocalDa
 @HiltViewModel
 class AthleteRoutineViewModel @Inject constructor(
  private val current:GetCurrentCoaching,private val routines:GetRoutines,private val routine:GetRoutine,
- private val complete:CompleteRoutine,observe:ObserveSession
+ private val complete:CompleteRoutine,observe:ObserveSession,
+ private val sync:SyncAthleteRoutines?=null,
+ private val connectivity:RoutineConnectivity?=null
 ):ViewModel(){
  private val mutable=MutableStateFlow(AthleteRoutineState())
  val state=mutable.asStateFlow()
@@ -67,10 +70,49 @@ class AthleteRoutineViewModel @Inject constructor(
    pendingRoutine=null;mutable.value=AthleteRoutineState();if(next!=null)refresh()
   }
  }}}
- private fun valid(ticket:Long)=ticket==epoch && session!=null
+ private fun valid(ticket:Long)=ticket==epoch && session?.expiresAt?.let{it>System.currentTimeMillis()}==true
+ init { connectivity?.let { monitor -> viewModelScope.launch {
+  var previous:Boolean?=null
+  monitor.available.collect { available ->
+   if(previous==false && available && active)refresh()
+   previous=available
+  }
+ } } }
+ private fun syncRefresh(){
+  if(refreshJob?.isActive==true)return
+  val owner=session?.user?.id?:return
+  val ticket=epoch;val version=++refreshVersion
+  mutable.update{it.copy(refreshing=true,detail=AthleteResource())}
+  detailVersion++;detailJob?.cancel()
+  refreshJob=viewModelScope.launch{
+   try{
+    val snapshot=sync!!(owner)
+    if(!valid(ticket)||version!=refreshVersion)return@launch
+    val link=snapshot.relationship
+    fun rows(date:LocalDate?)=snapshot.routines.filter{date==null || it.scheduledDate==date}
+    fun resource(rows:List<Routine>)=AthleteResource(if(rows.isEmpty())AthleteRoutinePhase.Empty else AthleteRoutinePhase.Content,rows)
+    val revoked=snapshot.access==RoutineAccess.Revoked
+    mutable.update{it.copy(access=snapshot.access,syncedAt=snapshot.syncedAt,refreshing=false,
+     relationship=AthleteResource(if(link==null)AthleteRoutinePhase.Empty else AthleteRoutinePhase.Content,link),
+     today=resource(rows(gymDate())),list=resource(rows(it.date)),
+     detail=if(revoked)AthleteResource(AthleteRoutinePhase.Unavailable)else it.detail)}
+    if(!revoked)state.value.selectedId?.let{open(it)}
+   }catch(e:CancellationException){throw e}
+   catch(e:Exception){if(valid(ticket)&&version==refreshVersion){
+    val denied=(e as? RoutineFailure)?.code in setOf("UNAUTHENTICATED","FORBIDDEN","ROUTINE_NOT_FOUND")
+    mutable.update{it.copy(refreshing=false,
+     access=if(denied)RoutineAccess.Revoked else it.access,
+     relationship=if(denied)AthleteResource(AthleteRoutinePhase.Unavailable)else it.relationship,
+     list=AthleteResource(AthleteRoutinePhase.Error,error=message(e)),
+     today=AthleteResource(AthleteRoutinePhase.Error,error=message(e)),
+     detail=AthleteResource(AthleteRoutinePhase.Unavailable))}
+   }}
+  }
+ }
  fun filter(date:LocalDate?){mutable.update{it.copy(date=date)};refresh(force=true)}
  fun refresh(force:Boolean=false){
   if(session==null || refreshJob?.isActive==true && !force)return
+  if(sync!=null){syncRefresh();return}
   refreshJob?.cancel();val ticket=epoch;val version=++refreshVersion;val date=state.value.date
   mutable.update{it.copy(relationship=AthleteResource(AthleteRoutinePhase.Loading),today=AthleteResource(AthleteRoutinePhase.Loading),list=AthleteResource(AthleteRoutinePhase.Loading),detail=AthleteResource())}
   detailJob?.cancel();detailVersion++
@@ -101,16 +143,17 @@ class AthleteRoutineViewModel @Inject constructor(
   detailJob?.cancel();val ticket=epoch;val version=++detailVersion
   mutable.update{it.copy(selectedId=id,detail=AthleteResource(AthleteRoutinePhase.Loading))}
   detailJob=viewModelScope.launch{
-   try{val r=routine(id);if(valid(ticket)&&version==detailVersion)mutable.update{
+   try{val r=if(sync!=null)sync.detail(session!!.user.id,id,state.value.access!=RoutineAccess.Online)
+    ?:throw RoutineFailure("ROUTINE_NOT_FOUND") else routine(id);if(valid(ticket)&&version==detailVersion)mutable.update{
     if(r.id==id && r.athlete.id==session?.user?.id && r.relationshipId==it.relationship.value?.id)
      it.copy(detail=AthleteResource(AthleteRoutinePhase.Content,r))
     else it.copy(detail=AthleteResource(AthleteRoutinePhase.Unavailable))
-   }}catch(e:CancellationException){throw e}catch(e:Exception){if(valid(ticket)&&version==detailVersion)mutable.update{it.copy(detail=AthleteResource(if((e as? RoutineFailure)?.code in setOf("FORBIDDEN","ROUTINE_NOT_FOUND","RELATIONSHIP_NOT_ACTIVE"))AthleteRoutinePhase.Unavailable else AthleteRoutinePhase.Error,error=message(e))) }}
+   }}catch(e:CancellationException){throw e}catch(e:Exception){if(valid(ticket)&&version==detailVersion){if((e as? RoutineFailure)?.code in setOf("FORBIDDEN","ROUTINE_NOT_FOUND","RELATIONSHIP_NOT_ACTIVE"))hide(id);mutable.update{it.copy(detail=AthleteResource(if((e as? RoutineFailure)?.code in setOf("FORBIDDEN","ROUTINE_NOT_FOUND","RELATIONSHIP_NOT_ACTIVE"))AthleteRoutinePhase.Unavailable else AthleteRoutinePhase.Error,error=message(e))) }}}
   }
  }
  fun submit(){
   val s=state.value;val r=s.detail.value?:return
-  if(session==null || s.pendingId!=null || !canCompleteRoutine(r,s.relationship.value,gymDate()))return
+  if(session==null || s.access!=RoutineAccess.Online || s.refreshing || s.pendingId!=null || !canCompleteRoutine(r,s.relationship.value,gymDate()))return
   val ticket=epoch
   pendingRoutine=r
   mutable.update{it.copy(pendingId=r.id,completion=CompletionPhase.Sending,notice=null)}
@@ -120,6 +163,7 @@ class AthleteRoutineViewModel @Inject constructor(
     require(owns(result,r) && result.status==RoutineStatus.COMPLETED && result.completedAt!=null)
     if(valid(ticket) && pendingRoutine===r){
      invalidateReads()
+     try{sync?.confirmed(session!!.user.id,result)}catch(e:CancellationException){throw e}catch(_:Exception){sync?.invalidate(session!!.user.id)}
      if(state.value.relationship.value?.id==r.relationshipId)applyResult(result)else hide(r.id)
      pendingRoutine=null
      mutable.update{it.copy(pendingId=null,completion=CompletionPhase.Confirmed,notice="Cumplimiento confirmado por el servidor.")}
@@ -158,6 +202,7 @@ class AthleteRoutineViewModel @Inject constructor(
     val accessible=observed!=null && link?.id==source.relationshipId && link.endedAt==null
     mutable.update{it.copy(relationship=if(link==null)AthleteResource(AthleteRoutinePhase.Empty)else AthleteResource(AthleteRoutinePhase.Content,link))}
     if(accessible)applyResult(observed!!)else{
+     sync?.invalidate(session!!.user.id)
      hide(source.id)
      mutable.update{it.copy(today=AthleteResource(),list=AthleteResource(),detail=AthleteResource(AthleteRoutinePhase.Unavailable))}
     }

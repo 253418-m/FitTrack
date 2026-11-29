@@ -1,5 +1,9 @@
 # Plan incremental FitTrack · v6.1
 
+## P04.A · Room para HU17/RF-49–RF-52
+Persistencia y consulta offline de rutinas propias implementadas y validadas automáticamente: 142 unitarias, 50 instrumentadas focalizadas y un E2E autenticado separado, con persistencia real; resultados finales en cobertura. Se mantienen hábitos/rutinas independientes, sesión vigente, autoridad remota y mutaciones online. C06 se acredita solo con persistencia real y E2E comprobados en cobertura. Hardware, FCM, HTTPS de despliegue y V01 siguen pendientes; aceptación manual pospuesta.
+
+
 ## P03.B · Android de hábitos y rachas · 29-11-2026
 Feature habits con dominio/UseCases, Retrofit autenticado, DTO, Hilt y ViewModel retenido por navegación autenticada. Hoy conserva rutina autorizada y añade hábitos, rachas/semana E24, borrador manual, guardado confirmado y reset condicionado. E34 preparado en dominio/datos, sin control manual ni sensor. Conflicto/resultado incierto se reconcilian por E22/E24 y requieren revisión explícita; errores de hábitos/rutinas no ocultan el otro recurso. La corrección backend f605habits02 quedó en commit independiente previo. Validación Android completada: 133 unitarias, 25 instrumentadas focalizadas y un E2E autenticado independiente aprobados, sin sumar reejecuciones; evidencia final en cobertura. El E2E verifica SQL de meta 3/4 y restablecimiento, limpia QA y restaura development. Operaciones pendientes sobreviven a navegación, no a muerte del proceso. Sensor, háptica y V01 pendientes; aceptación manual pospuesta.
 
