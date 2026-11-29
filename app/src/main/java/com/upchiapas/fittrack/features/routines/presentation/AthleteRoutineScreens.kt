@@ -21,7 +21,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM, yyyy",Locale.forLanguageTag("es-MX")))
-@Composable fun AthleteRoutineRoute(vm:AthleteRoutineViewModel,today:Boolean,name:String,settings:()->Unit){
+@Composable fun AthleteRoutineRoute(vm:AthleteRoutineViewModel,today:Boolean,name:String,settings:()->Unit,habitContent:(@Composable ()->Unit)?=null,refreshHabits:()->Unit={}){
  val state by vm.state.collectAsStateWithLifecycle()
  val owner=LocalLifecycleOwner.current
  val detail=state.selectedId!=null
@@ -34,11 +34,11 @@ private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' 
   owner.lifecycle.addObserver(observer)
   onDispose{owner.lifecycle.removeObserver(observer);vm.leave()}
  }
- AthleteRoutineScreen(state,today,name,detail,{vm.refresh()}, {vm.filter(it)}, vm::open, vm::closeDetail,vm::submit,vm::checkResult,vm::acknowledge,settings)
+ AthleteRoutineScreen(state,today,name,detail,{vm.refresh();if(today)refreshHabits()}, {vm.filter(it)}, vm::open, vm::closeDetail,vm::submit,vm::checkResult,vm::acknowledge,settings,habitContent)
 }
 @Composable fun AthleteRoutineScreen(
  state:AthleteRoutineState,today:Boolean,name:String,detail:Boolean=false,refresh:()->Unit={},filter:(LocalDate?)->Unit={},
- open:(String)->Unit={},back:()->Unit={},complete:()->Unit={},check:()->Unit={},acknowledge:()->Unit={},settings:()->Unit={}
+ open:(String)->Unit={},back:()->Unit={},complete:()->Unit={},check:()->Unit={},acknowledge:()->Unit={},settings:()->Unit={},habitContent:(@Composable ()->Unit)?=null
 ){
  androidx.activity.compose.BackHandler(enabled=detail,onBack=back)
  var confirm by remember(state.detail.value?.id){mutableStateOf(false)}
@@ -59,7 +59,7 @@ private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' 
    if(state.completion!=CompletionPhase.Sending)FitTrackButton("Comprobar resultado",check,enabled=!state.checking)
    if(state.completion==CompletionPhase.Observed)FitTrackButton("He revisado el estado",acknowledge)
   }else state.notice?.let{Text(it)}
-  if(!detail && today)Text(gymDate().spanish(),style=MaterialTheme.typography.titleMedium)
+  if(!detail && today){if(habitContent!=null)habitContent() else Text(gymDate().spanish(),style=MaterialTheme.typography.titleMedium)}
   if(!detail && !today)RoutineDateFilter(state.date?.toString().orEmpty()){filter(it.takeIf(String::isNotEmpty)?.let(LocalDate::parse))}
   when{
    state.relationship.phase==AthleteRoutinePhase.Empty->Text("No tienes entrenador confirmado. Elige uno en Mi entrenador.")

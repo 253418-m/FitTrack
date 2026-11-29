@@ -1,5 +1,8 @@
 # Decisiones y asuntos pendientes · FitTrack v6.1
 
+## P03.A · Precisión técnica vigente · 29-11-2026
+Sin modificar decisiones de negocio v6.1: E22–E25 reutilizados y E34 añadido para separar pasos del reemplazo manual. Precondición explícita (UUID, revisión) o ambos null si ausente; valores idénticos no incrementan versión, pasos absolutos monotónicos por instancia. Se reutiliza advisory lock coaching 61001 antes de revalidar membresía para coordinar también desactivación; una mutación, un commit. UNIQUE mantiene defensa SQL. E24 deriva resumen/racha/semana de una sentencia, sin contadores almacenados. Racha actual incluye hoy cumplido o conserva la consecutiva hasta ayer mientras hoy está abierto; días pasados ausentes/incompletos interrumpen. Mejor racha se recalcula tras desmarcar/restablecer. Son precisiones técnicas de implementación, no nuevas instrucciones docentes. No se certifica origen físico de pasos.
+
 ## R3.3.4 · 28-11-2026
 
 R3.3.4 · decisión expresa del usuario: búsqueda exclusiva por nombre y username; UUID interno sin cambios de esquema. Calendario Material 3 para consulta histórica y Pull to Refresh mejoran usabilidad; se conservan Reintentar y reconciliación explícita de escrituras. No equivale a aceptación manual de estas correcciones.

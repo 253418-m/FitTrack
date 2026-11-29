@@ -1,5 +1,11 @@
 # Plan incremental FitTrack · v6.1
 
+## P03.B · Android de hábitos y rachas · 29-11-2026
+Feature habits con dominio/UseCases, Retrofit autenticado, DTO, Hilt y ViewModel retenido por navegación autenticada. Hoy conserva rutina autorizada y añade hábitos, rachas/semana E24, borrador manual, guardado confirmado y reset condicionado. E34 preparado en dominio/datos, sin control manual ni sensor. Conflicto/resultado incierto se reconcilian por E22/E24 y requieren revisión explícita; errores de hábitos/rutinas no ocultan el otro recurso. La corrección backend f605habits02 quedó en commit independiente previo. Validación Android completada: 133 unitarias, 25 instrumentadas focalizadas y un E2E autenticado independiente aprobados, sin sumar reejecuciones; evidencia final en cobertura. El E2E verifica SQL de meta 3/4 y restablecimiento, limpia QA y restaura development. Operaciones pendientes sobreviven a navegación, no a muerte del proceso. Sensor, háptica y V01 pendientes; aceptación manual pospuesta.
+
+## P03.A · Backend de hábitos · 29-11-2026
+Implementación backend de cuatro hábitos y racha Should completada; contratos E22–E25/E34 y migración f605habits01. Evidencia final en [cobertura](course-coverage.md). La implementación Android sigue pendiente P03.B: Hoy/hábitos/racha y reconciliación; hardware TYPE_STEP_COUNTER posterior. V01 mantiene refinamiento visual integral y aceptación manual pospuesta. No se inicia P03.B ni se acredita P03 completo.
+
 ## P02.D · Validación conjunta · 28-11-2026
 
 Flujo autenticado de 18 pasos validado desde la interfaz Android contra FastAPI y fittrack_test reales, seguido de integración TCP de escenarios secundarios. Se corrigió el retorno Atletas → Rutinas: popBackStack recupera la entrada existente y mantiene activa su observación de ciclo de vida; pulsar la pestaña seleccionada no duplica rutas. Se corrigió también el host Hilt de la prueba de logout. Resultados consolidados en [cobertura](course-coverage.md). Backend development restaurado sin cambiar .env, datos QA eliminados por UUID y vínculo Carlos–Luis conservado.

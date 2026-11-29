@@ -1,5 +1,8 @@
 # Modelo relacional de FitTrack
 
+## P03.A · daily_habits vigente
+Nueva tabla daily_habits en f605habits01 (padre e604reviews01): id UUID PK, athlete_id UUID FK users RESTRICT, habit_date DATE, water_completed/sleep_completed/stretching_completed BOOLEAN, steps INTEGER, revision INTEGER, created_at/updated_at TIMESTAMPTZ UTC; todos NOT NULL. UNIQUE(athlete_id,habit_date), CHECK steps>=0 y revision>0. El índice único sirve a consultas por atleta/fecha; no hay contadores redundantes de progreso ni racha. DELETE físico solo hoy con UUID/revisión; nueva instancia obtiene otro UUID (protección ABA). Downgrade bloqueado si contiene registros; prueba de ida/vuelta solo en esquema aislado sin datos. Las entidades PLANNED de hábitos del archivo histórico quedan sustituidas por esta tabla de cuatro hábitos. Tablas previas intactas.
+
 ## Implementación R3.2 · e604reviews01 · 28-11-2026
 
 trainer_reviews: UUID PK; athlete_id/trainer_id FK users RESTRICT; rating INTEGER NOT NULL CHECK 1–5; participantes distintos; UNIQUE por pareja mediante índice; comment VARCHAR(500) nullable; created_at/updated_at TIMESTAMPTZ. Índice trainer_id/updated_at/id soporta paginación. Sin contadores/promedios almacenados. Metadata registrada en Alembic.

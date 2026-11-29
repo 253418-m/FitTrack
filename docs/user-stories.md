@@ -1,5 +1,8 @@
 # Historias de usuario · FitTrack v6.1
 
+## P03.A · HU18/HU19/HU20/HU25
+HU18 y HU19: backend diario/progreso/historial con privacidad y conflictos implementado. HU20: recepción de pasos acumulados preparada, sensor real pendiente. HU25 Should: racha actual/mejor desde PostgreSQL y semana activa implementadas en backend; interfaz pendiente. Solo ATHLETE propio, incluso sin entrenador; no edición retroactiva/futura. Tres booleanos manuales y STEPS derivado de >=8000, meta 3/4. Se mantienen IDs y prioridades. Aceptación manual pospuesta; Android corresponde a P03.B.
+
 ## R3.3.4 · 28-11-2026
 
 R3.3.4: HU08 busca por nombre/username (incluido @), sin búsqueda especial por UUID; Las historias de identificación muestran nombre/usuario y copian username, ocultando UUID. Calendario conserva filtro al cancelar y permite quitar fecha. Actualización conserva filtros y no repite mutaciones inciertas. Aceptación manual de estas mejoras pendiente.

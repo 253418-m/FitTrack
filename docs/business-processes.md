@@ -1,5 +1,8 @@
 # Procesos de negocio · FitTrack v6.1
 
+## P03.A · Flujo backend operativo
+Consultar día propio → ausencia confirmada o registro → crear con esperados null o corregir tres hábitos manuales con UUID/revisión → commit → estado confirmado. Pasos se sincronizan por E34 como total acumulado monotónico; meta tres de cuatro, rutina independiente. Solo hoy es mutable. Conflicto: recargar E22 antes de decidir, sin reenvío automático. Restablecer exige confirmación Android y DELETE condicionado; elimina solo hoy y recalcula rachas desde persistencia. Sin entrenador puede registrarse; TRAINER no accede. Reglas de racha y contratos en [API](api-contract.md); UI/sensor pendientes P03.B/hardware.
+
 ## Estado operativo R3.2 · 28-11-2026
 
 P01 backend incorpora consulta de opiniones reales, publicación/edición voluntaria propia y consulta TRAINER recibidas. Vínculo activo y experiencia mediante cumplimiento real son simultáneos para escribir; historial persiste al finalizar/desactivar sin obligar a valorar para cambiar o completar rutinas. Promedios y conteos derivados; aceptación Android y visual pendientes. Contrato y evidencia en [API](api-contract.md) y [cobertura](course-coverage.md).

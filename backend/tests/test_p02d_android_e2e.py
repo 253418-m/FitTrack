@@ -28,7 +28,7 @@ def test_authenticated_android_workflow(api):
     client, ids, engine = api
     with engine.connect() as connection:
         assert connection.scalar(text("select current_database()")) == "fittrack_test"
-        assert connection.scalar(text("select version_num from alembic_version")) == "e604reviews01"
+        assert connection.scalar(text("select version_num from alembic_version")) == "f605habits02"
     adb = str(Path(os.environ["LOCALAPPDATA"]) / "Android/Sdk/platform-tools/adb.exe")
     password = secrets.token_urlsafe(24)
     members = {}

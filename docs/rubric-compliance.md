@@ -1,5 +1,11 @@
 # Trazabilidad de la rúbrica · FitTrack v6.1
 
+## P03.B · Alcance Android
+Implementadas HU18/HU19 y racha HU25 Should en Hoy, con datos reales de API, sesión y concurrencia; cobertura distingue 133 unitarias, 25 instrumentadas focalizadas y un E2E autenticado PostgreSQL adicional aprobado. La UI real registra tres hábitos, consulta persistencia/meta/racha y restablece con confirmación; error y conflicto se validan con fakes/Compose, sin atribuirles un fallo de red real E2E. Pasos recibidos son de solo lectura: TYPE_STEP_COUNTER, háptica, biometría y Room siguen pendientes. Sin LOGRADO global ni fidelidad integral acreditada; V01 y aceptación manual pospuesta conservados.
+
+## P03.A · Alcance acreditado
+Backend de HU18/19 y HU25 Should con persistencia real, seguridad y control concurrente; recepción de pasos HU20 preparada. [Cobertura](course-coverage.md) distingue TCP/PostgreSQL de interfaz y sensor físico pendientes. No se acredita P03 completo, fidelidad integral V01, Room, hardware ni LOGRADO global; pesos oficiales intactos.
+
 ## P02.D · Validación conjunta · 28-11-2026
 
 P02.D acredita integración automatizada de vinculación, rutinas y opiniones: interfaz Android real con cuentas QA aisladas, TCP autenticado y persistencia PostgreSQL, diferenciados de las pruebas Compose con fixtures. Resultados y correcciones focalizadas en [cobertura](course-coverage.md). Estados de error/reintento y concurrencia se acreditan mediante regresiones, sin presentarlos como recorridos visuales E2E de fallo de red. Sin aceptación manual nueva ni fidelidad integral acreditada; V01, hábitos, Room, hardware y los tres procesos completos permanecen pendientes. No se declara LOGRADO global ni se cambian pesos oficiales.
