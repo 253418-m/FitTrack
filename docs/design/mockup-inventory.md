@@ -1,5 +1,8 @@
 # Inventario de mockups aprobados v5.0 y FitTrack v6.1
 
+## P03.A · Contrato visual/backend
+Inspección directa de los cinco PNG finales disponibles en mockups-v5.1/png: 03 Hoy, 03.E Error de guardado, 03.F Conflicto de actualización, 03.G Restablecer y 24 Seguimiento de pasos. Requieren fecha civil, racha actual/mejor, semana con estados, progreso, marcas confirmadas, pasos y precondición UUID/revisión. E24 proporciona resumen coherente, E22 reconcilia y E25 restablece. Las cinco casillas y marca manual de pasos antiguas se adaptarán a cuatro hábitos y pasos derivados del sensor. P03.B debe distinguir observado local de confirmado remoto, conservar borrador ante error, bloquear conflictos y confirmar DELETE/reinicio de referencia del sensor. No se modifica Android ni se acredita fidelidad renderizada en esta etapa; V01 pendiente.
+
 ## P02.D · Validación conjunta · 28-11-2026
 
 Inspeccionadas referencias 08/10/15 y trazabilidad vigente 03/05/06/07–17; se conservan adaptaciones v6.1 (elección directa, opiniones, username, nivel, calendario y refresco). Capturas reales autenticadas QA inspeccionadas fuera del repositorio en FitTrack-references/evidence/p02d: p02d-real-today.png, p02d-real-completed.png, p02d-real-review.png y p02d-real-received-review.png. Muestran rutina del día, ejercicios/cumplimiento persistido, opinión publicada y lectura del entrenador; son cuentas QA temporales, diferenciadas de fixtures de Screen anteriores.

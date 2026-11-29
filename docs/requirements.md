@@ -1,5 +1,8 @@
 # Requisitos de FitTrack · v6.1
 
+## P03.A · Avance de RF-08/09 y RF-53–56
+Backend implementado para WATER (8 vasos), SLEEP (7 horas), STRETCHING (10 minutos) y STEPS (8000), meta >=3/4. Tres marcas manuales; pasos derivados del total acumulado reportado, sin booleano manual. Privacidad ATHLETE, fecha America/Merida, UUID/revisión, restablecimiento propio de hoy y progreso servidor. Racha actual/mejor Should implementada en backend, sin cambiar prioridades ni IDs; interfaz y sensor físico pendientes. Contrato operativo E22–E25/E34 en [API](api-contract.md) sustituye ejemplos históricos de cinco hábitos. Sin LOGRADO global.
+
 ## R3.3.4 · 28-11-2026
 
 Decisión del usuario R3.3.4: RF-19/RF-64 buscan solo nombre y username; RF-30 identifica mediante nombre, @username y copia de usuario. UUID permanece técnico. Filtro de rutinas mediante calendario accesible sin restringir historial; refresco por gesto y recuperación explícita conservados.

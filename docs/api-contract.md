@@ -1,5 +1,24 @@
 # Contrato REST de FitTrack
 
+## P03.A operativo · 29-11-2026
+Este apartado sustituye únicamente los contratos preliminares históricos de hábitos E22–E25. Prefijo /api/v1; exclusivamente ATHLETE activo con membresía autorizada, sin requerir entrenador. Propietario JWT; no se acepta user_id. Fechas civiles America/Merida; auditoría UTC.
+
+| ID | Método y ruta | Contrato |
+|---|---|---|
+| E22 | GET /habits/daily/{date} | 200 DailyResponse propio, incluso ausente; sin crear filas. Consulta histórica/futura sin escritura. |
+| E23 | PUT /habits/daily/{date} | Tres booleanos manuales estrictos y precondición; 201 creación o 200 actualización confirmada. Solo hoy. |
+| E24 | GET /habits/history?from=YYYY-MM-DD&to=YYYY-MM-DD | 200 Summary; rango inclusivo hasta 366 fechas (por defecto semana actual), history contiene registros existentes; rachas calculadas desde todo el historial hasta hoy, no solo el rango. |
+| E25 | DELETE /habits/daily/{date}?expected_id=UUID&expected_revision=N | Solo hoy; 204 después del commit; ausente/reemplazado/obsoleto: 409 VERSION_CONFLICT. |
+| E34 | PUT /habits/daily/{date}/steps | Solo hoy; steps acumulados estrictos 0..2147483647 y misma precondición. 201/200 confirmado; máximo entre confirmado y reportado. |
+
+E23 creación: `{"expected_id":null,"expected_revision":null,"water_completed":true,"sleep_completed":true,"stretching_completed":false}`. Actualización requiere ambos expected_id UUID y expected_revision entero positivo vigentes; todos los booleanos manuales son obligatorios. E34 ejemplo: `{"expected_id":"UUID","expected_revision":1,"steps":8000}`. Puede crear si ambos esperados son null y no hay fila. Campos extra, booleanos como enteros/pasos, pasos manuales booleanos, decimales y valores derivados enviados producen 422.
+
+DailyResponse: `{"exists":false,"id":null,"habit_date":"2026-11-29","water_completed":false,"sleep_completed":false,"stretching_completed":false,"steps":0,"steps_completed":false,"revision":null,"created_at":null,"updated_at":null,"completed_count":0,"goal_reached":false,"progress_percent":0}`. Existente conserva UUID y timestamps UTC; pasos >=8000 completan STEPS. Count 0..4; meta >=3; porcentaje count*25. PUT idéntico con precondición vigente y pasos repetidos/inferiores no alteran revisión ni updated_at; actualización efectiva incrementa revisión. E23 conserva pasos.
+
+Summary: business_date, time_zone="America/Merida", today:DailyResponse, completed_count, goal_reached, progress_percent, goal_count=3, total_habits=4, current_streak, best_streak, week:[{date,state,record:DailyResponse}], history:DailyResponse[]. week siempre siete fechas lunes–domingo. state: PAST_REACHED, PAST_NOT_REACHED, TODAY_PENDING, TODAY_REACHED o FUTURE. Una sentencia PostgreSQL obtiene las filas que alimentan resumen, rachas e historial. La rutina no forma parte de la meta; Android consulta E13 por separado.
+
+Errores existentes: 401 UNAUTHENTICATED, 403 FORBIDDEN/MEMBERSHIP_REQUIRED, 409 VERSION_CONFLICT, 422 VALIDATION_ERROR y 503 SERVICE_UNAVAILABLE, con envoltura `{"error":{"code":"VERSION_CONFLICT","message":"Registro actualizado o reemplazado; consulta el estado actual.","details":[]}}`. Fecha distinta de hoy en mutaciones: 422. E22 permite reconciliar UUID/revisión y contenido después de una respuesta incierta; no reintentar escrituras a ciegas ni atribuir causalidad a coincidencias. Tras DELETE ausente, consultar E22 y exigir reconocimiento explícito. Un UUID antiguo nunca actualiza una instancia recreada. Android debe confirmar restablecimiento y reiniciar su referencia de sensor local para no restaurar reportes anteriores. Backend recibe mediciones del cliente sin certificar su origen físico; TYPE_STEP_COUNTER y UI pendientes.
+
 ## R3.3.4 · 28-11-2026
 
 E01: query busca únicamente nombre y username parciales, sin distinguir mayúsculas y quitando prefijo @. Un UUID no se compara con users.id. E02 y demás recursos conservan identificadores UUID. Filtros, autorización y agregados no cambian.

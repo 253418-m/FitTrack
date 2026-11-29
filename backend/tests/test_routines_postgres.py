@@ -199,7 +199,7 @@ def test_migration_roundtrip_schema(database):
             cfg=Config("alembic.ini");cfg.attributes["connection"]=c
             command.upgrade(cfg,"b601coaching01")
             command.upgrade(cfg,"head")
-            assert c.scalar(text("select version_num from alembic_version"))=="e604reviews01"
+            assert c.scalar(text("select version_num from alembic_version"))=="f605habits01"
             command.check(cfg)
             with pytest.raises(RuntimeError,match="Downgrade bloqueado"):
                 command.downgrade(cfg,"b601coaching01")

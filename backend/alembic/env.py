@@ -3,6 +3,7 @@ from sqlalchemy import create_engine, pool
 
 from app.core.config import get_settings
 from app.db.base import Base
+from app.habits import model as habits_model
 from app.routines import model as routines_model
 from app.coaching import model as coaching_model
 from app.coaching import reviews as reviews_model

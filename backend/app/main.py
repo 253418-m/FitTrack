@@ -12,6 +12,8 @@ app.include_router(users_router)
 app.include_router(coaching_router)
 from app.routines.router import router as routines_router
 app.include_router(routines_router)
+from app.habits.router import router as habits_router
+app.include_router(habits_router)
 
 
 @app.get("/health")

@@ -1,5 +1,8 @@
 # Plan incremental FitTrack · v6.1
 
+## P03.A · Backend de hábitos · 29-11-2026
+Implementación backend de cuatro hábitos y racha Should completada; contratos E22–E25/E34 y migración f605habits01. Evidencia final en [cobertura](course-coverage.md). La implementación Android sigue pendiente P03.B: Hoy/hábitos/racha y reconciliación; hardware TYPE_STEP_COUNTER posterior. V01 mantiene refinamiento visual integral y aceptación manual pospuesta. No se inicia P03.B ni se acredita P03 completo.
+
 ## P02.D · Validación conjunta · 28-11-2026
 
 Flujo autenticado de 18 pasos validado desde la interfaz Android contra FastAPI y fittrack_test reales, seguido de integración TCP de escenarios secundarios. Se corrigió el retorno Atletas → Rutinas: popBackStack recupera la entrada existente y mantiene activa su observación de ciclo de vida; pulsar la pestaña seleccionada no duplica rutas. Se corrigió también el host Hilt de la prueba de logout. Resultados consolidados en [cobertura](course-coverage.md). Backend development restaurado sin cambiar .env, datos QA eliminados por UUID y vínculo Carlos–Luis conservado.
