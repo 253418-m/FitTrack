@@ -102,7 +102,7 @@ Ambos éxitos devuelven `access_token: string`, `token_type: "bearer"`, `expires
 
 Errores: `{"error":{"code":"CODIGO","message":"Texto","details":[]}}`. Códigos: `VALIDATION_ERROR` (422), `INVALID_CREDENTIALS` y `UNAUTHENTICATED` (401), `FORBIDDEN` (403), `USERNAME_CONFLICT` y `EMAIL_CONFLICT` (409), `SERVICE_UNAVAILABLE` (503), `INTERNAL_ERROR` (500). Los detalles de validación contienen solo un `field` permitido (`name`, `username`, `email`, `password`, `password_confirmation`, `role`) o `request`, y un mensaje genérico; no repiten entradas, nombres arbitrarios de campos, contraseñas ni tokens. El contrato `/health` no cambia.
 
-El JWT HS256 exige `sub` UUID, `iat`, `exp`, `iss=fittrack-api` y `aud=fittrack-clients`. Expira en 30 minutos por defecto, configurable. No existen refresh tokens ni revocación inmediata. OpenAPI generado por FastAPI documenta las rutas realmente implementadas.
+El JWT HS256 exige `sub` UUID, `iat`, `exp`, `iss=fittrack-api` y `aud=fittrack-clients`. Expira en 24 horas por defecto (`expires_in=86400`), configurable. Cerrar sesión elimina el acceso local; un JWT copiado sigue siendo válido hasta su expiración si la cuenta conserva acceso. No existen refresh tokens ni revocación inmediata. OpenAPI generado por FastAPI documenta las rutas realmente implementadas.
 
 | Método | Ruta | Rol y propósito |
 |---|---|---|

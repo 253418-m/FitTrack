@@ -1,5 +1,13 @@
 # Inventario de mockups aprobados v5.0 y FitTrack v6.1
 
+## P05.A.5 · Seguimiento automático
+
+El mockup 24 guía la tarjeta principal de Seguimiento de pasos. El anillo y los pasos restantes se detienen visualmente en la meta, mientras el número central muestra el total real. El estado de sincronización aparece cuando requiere atención.
+
+P05.A.5.2 cubre 0, 90 sin conexión, 5,420 y 8,120 pasos con capturas sintéticas de Compose en `FitTrack-references/evidence/p05a-automatic/`. El conteo y la latencia del sensor físico quedan pendientes de comprobación.
+
+Las referencias 24, 03 y 19 guían el anillo, el resumen de Hoy y los controles de seguimiento. El interruptor sustituye los botones permanentes. El contador separa observados, pendientes y confirmados. V01 conserva el refinamiento visual.
+
 ## P05.A · Seguimiento de pasos
 PNG finales 24 Seguimiento de pasos y 03 Hoy inspeccionados y comparados con capturas renderizadas. Se conservan encabezado/Atrás, tarjeta oscura, anillo de progreso limitado al 100%, total observado sin truncar, restantes, control iniciar/detener y navegación inferior. La marca manual antigua se sustituye por confirmados, pendientes y estado E34; Hoy conserva cuatro hábitos/meta3/4 y rachas reales. Permiso denegado/sensor ausente tienen explicación y seguimiento bloqueado; sin datos ficticios en producción.
 Evidencia externa: evidence/p05a/validated-final, diez PNG. Seis fixtures identificadas active/stopped/partial/goal/permission/no-sensor; cuatro capturas e2e-fake-sensor-7999/goal/today/after-reset corresponden a UI autenticada con FastAPI/PostgreSQL reales y lecturas sintéticas de prueba. No acreditan sensor físico. Anillo, jerarquía, cifras, contraste oscuro, scroll y controles legibles comprobados; sin identificadores privados ni credenciales en capturas. Se adaptan tarjetas informativas y se conserva navegación de tres destinos; proporciones, iconografía, color de estado activo y barras claras de sistema quedan para V01. Sin fidelidad integral ni aceptación manual acreditadas.

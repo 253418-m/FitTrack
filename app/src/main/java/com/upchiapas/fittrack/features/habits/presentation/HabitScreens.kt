@@ -103,18 +103,21 @@ import java.util.Locale
      }
     }
     HorizontalDivider()
-    Column(Modifier.heightIn(min=64.dp).semantics(mergeDescendants=true){contentDescription="Pasos confirmados: ${day.steps}. Solo lectura."}){
+    val tracking=steps?.takeIf{it.scope?.accountId==state.accountId && it.scope?.date==day.date && it.scope.resetGeneration==day.resetGeneration}
+    val dailySteps=maxOf(day.steps,tracking?.observed ?: 0)
+    val stepFormat=java.text.NumberFormat.getIntegerInstance(Locale.forLanguageTag("es-MX"))
+    Column(Modifier.heightIn(min=64.dp).semantics(mergeDescendants=true){contentDescription="${stepFormat.format(dailySteps)} pasos del día. Solo lectura."}){
      Text("Caminar 8000 pasos",style=MaterialTheme.typography.titleMedium)
-     Text("${day.steps} de 8000 · "+if(day.stepsCompleted)"Completado" else "Pendiente")
-     val tracking=steps?.takeIf{it.scope?.accountId==state.accountId && it.scope?.date==day.date && it.scope.resetGeneration==day.resetGeneration}
+     Text("${stepFormat.format(dailySteps)} de 8,000 · "+if(day.stepsCompleted)"Completado" else "Pendiente")
      Text(when {
       tracking==null->"Consulta el estado del sensor y el seguimiento."
       !tracking.available->"Sensor no disponible en este dispositivo."
       !tracking.permitted->"Permiso de actividad física requerido."
-      tracking.active->"Seguimiento activo en primer plano."
-      else->"Seguimiento detenido."
+      tracking.active->"Seguimiento automático activo."
+      else->"Seguimiento desactivado."
      },style=MaterialTheme.typography.bodySmall)
-     tracking?.let{if(it.pending>0)Text("${it.observed} observados · ${it.pending} pendientes de sincronizar.",style=MaterialTheme.typography.bodySmall)}
+     if(dailySteps>maxOf(day.steps,tracking?.confirmed ?: 0))
+      Text("Pasos guardados en el dispositivo",style=MaterialTheme.typography.bodySmall)
      FitTrackButton("Ver seguimiento de pasos",openSteps)
     }
     FitTrackButton("Guardar hábitos",{saveDialog=true},enabled=state.canEdit && state.dirty)

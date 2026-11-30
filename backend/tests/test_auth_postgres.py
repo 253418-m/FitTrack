@@ -133,7 +133,7 @@ def register(client: TestClient, ids: list[UUID], data: dict) -> dict:
     body = response.json()
     ids.append(UUID(body["user"]["id"]))
     assert body["token_type"] == "bearer"
-    assert body["expires_in"] == 1800
+    assert body["expires_in"] == 86400
     assert "password_hash" not in response.text
     return body
 
@@ -185,6 +185,7 @@ def test_login_and_me_use_persisted_identity(api):
         json={"email": ("T" + suffix + "@EXAMPLE.COM").upper(), "password": PASSWORD},
     )
     assert login.status_code == 200
+    assert login.json()["expires_in"] == 86400
     assert login.json()["user"]["id"] == user["user"]["id"]
     assert "password_hash" not in login.text
     me = client.get("/api/v1/users/me", headers={"Authorization": "Bearer " + login.json()["access_token"]})

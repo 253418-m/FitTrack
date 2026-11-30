@@ -1,5 +1,8 @@
 # Plan incremental FitTrack · v6.1
 
+## P05.A.5 · Seguimiento automático
+P05.A.5 integra seguimiento automático, servicio en segundo plano, sincronización agrupada y JWT de 24 horas. La comparación de precisión con marcha real en mano y bolsillo sigue pendiente. V01 conserva el refinamiento visual.
+
 ## P05.A · Pasos en primer plano
 Implementación de TYPE_STEP_COUNTER, permisos, acumulación, persistencia por cuenta/fecha/generación y sincronización E34 desde Hoy. Coordinación compartida E23/E25/E34, sesión fijada por solicitud y recibos de incertidumbre por operación; regresión de medianoche reproduce y corrige pérdida de la fecha original al reconciliar. Se conservan hábitos manuales y rutinas. Validación final detallada en cobertura, sin sumar reejecuciones ni repetir backend completo.
 P05.B queda como siguiente etapa sin iniciar. Validación física de sensor pendiente; aceptación manual pospuesta, V01 pendiente. No se acredita cumplimiento global, háptica ni biometría.

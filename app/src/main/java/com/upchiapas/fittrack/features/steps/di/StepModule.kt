@@ -23,14 +23,16 @@ object StepModule {
         StepPreferences(context, session)
     @Provides @Singleton fun foreground(application: Application) = AndroidStepForeground(application)
     @Provides fun foregroundContract(source: AndroidStepForeground): StepForeground = source
+    @Provides @Singleton fun tracking(@ApplicationContext context: Context) = StepTrackingControl(context)
     @Provides @Singleton fun repository(sensor: StepSensor, persistence: StepPersistence,
         summary: GetHabitSummary, day: GetHabitDay, send: SyncHabitSteps,
         writes: HabitMutationCoordinator, observe: ObserveSession, foreground: StepForeground,
-        connectivity: RoutineConnectivity): StepRepository = StepRepositoryImpl(sensor, persistence,
+        connectivity: RoutineConnectivity, tracking: StepTrackingControl): StepRepository = StepRepositoryImpl(sensor, persistence,
             summary, day, send, writes, observe, foreground, connectivity,
-            CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
+            CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), tracking = tracking)
     @Provides fun observe(repository: StepRepository) = ObserveSteps(repository)
     @Provides fun refresh(repository: StepRepository) = RefreshSteps(repository)
+    @Provides fun automatic(repository: StepRepository) = SetAutomaticSteps(repository)
     @Provides fun start(repository: StepRepository) = StartSteps(repository)
     @Provides fun stop(repository: StepRepository) = StopSteps(repository)
     @Provides fun sync(repository: StepRepository) = SynchronizeSteps(repository)

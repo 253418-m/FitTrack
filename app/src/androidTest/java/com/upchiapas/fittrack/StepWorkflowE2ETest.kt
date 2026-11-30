@@ -64,6 +64,10 @@ class StepWorkflowE2ETest {
         runCatching{node.performScrollTo()}
         node.assertIsEnabled().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick){it()}
     }
+    private fun toggleAutomatic() {
+        rule.onNodeWithContentDescription("Seguimiento automático").performScrollTo().performClick()
+    }
+
     private fun checkpoint(name:String){
         shell("touch /data/local/tmp/p05a-"+name)
         rule.waitUntil(40000){shell("stat -c %s /data/local/tmp/p05a-"+name+"-ack").trim()=="0"}
@@ -100,21 +104,24 @@ class StepWorkflowE2ETest {
         waitText("2 de 4 hábitos confirmados · 50%")
         click("Ver seguimiento de pasos");waitText("Seguimiento de pasos")
         awaitState{it.scope!=null && it.summaryFresh}
-        click("Iniciar seguimiento");awaitState{it.active && sensor.collectors==1}
+        toggleAutomatic();awaitState{it.active && sensor.collectors==1}
         sample(10000,1);awaitState{it.observed==0}
         sample(17999,2);awaitState{it.observed==7999}
-        click("Detener seguimiento");awaitState{!it.active && it.confirmed==7999}
+        awaitState{it.active && it.confirmed==7999}
         assertFalse(repository!!.state.value.goalConfirmed)
-        assertEquals(0,sensor.collectors)
+        assertEquals(1,sensor.collectors)
         checkpoint("7999")
         saveStepEvidence("p05a-e2e-fake-sensor-7999",rule.onRoot())
-        click("Iniciar seguimiento");awaitState{it.active && sensor.collectors==1}
-        sample(50000,3);awaitState{it.observed==7999}
-        sample(50001,4);awaitState{it.confirmed==8000 && it.goalConfirmed}
+        sample(18000,4);awaitState{it.confirmed==8000 && it.goalConfirmed}
         waitText("Meta de pasos confirmada")
         checkpoint("8000")
         saveStepEvidence("p05a-e2e-fake-sensor-goal",rule.onRoot())
-        click("Detener seguimiento");awaitState{!it.active}
+        sample(18120,5)
+        awaitState{it.observed==8120 && it.active}
+        waitText("8,120")
+        awaitState{it.confirmed==8120 && it.active}
+        assertEquals(1,sensor.collectors)
+        checkpoint("8120")
         rule.onNodeWithContentDescription("Volver a Hoy").performClick()
         waitText("3 de 4 hábitos confirmados · 75%")
         rule.onAllNodesWithText("Hoy").onFirst().performScrollTo()
@@ -125,9 +132,9 @@ class StepWorkflowE2ETest {
         checkpoint("reset")
         click("Ver seguimiento de pasos")
         awaitState{it.scope?.resetGeneration==1 && it.summaryFresh && it.observed==0 && it.confirmed==0}
-        click("Iniciar seguimiento");awaitState{it.active}
-        sample(90000,5);awaitState{it.observed==0}
-        click("Detener seguimiento");awaitState{!it.active}
+        awaitState{it.active && sensor.collectors==1}
+        sample(90000,6);awaitState{it.observed==0}
+        toggleAutomatic();awaitState{!it.active}
         assertEquals(0,repository!!.state.value.observed)
         saveStepEvidence("p05a-e2e-fake-sensor-after-reset",rule.onRoot())
         rule.onNodeWithContentDescription("Volver a Hoy").performClick();click("Configuración");click("Cerrar sesión")

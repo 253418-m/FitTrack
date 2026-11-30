@@ -83,7 +83,7 @@ class StepRepositoryTest {
             coordinator.confirmed("a", day, true)
         }
     }
-    private class Fixture(test: TestScope) {
+    private class Fixture(test: TestScope, automatic: Boolean = false) {
         val clock = MutableClock()
         val session = Session(clock)
         val sensor = Sensor()
@@ -92,17 +92,98 @@ class StepRepositoryTest {
         val habits = Habits(coordinator)
         val foreground = MutableStateFlow(true)
         val connected = MutableStateFlow(true)
+        val tracking = object : AutomaticStepTracking {
+            override val running = MutableStateFlow(false)
+            private val preferences = mutableMapOf<String, Boolean>()
+            override fun enabled(owner: String) = preferences[owner] == true
+            override fun setEnabled(owner: String, enabled: Boolean) { preferences[owner] = enabled }
+            override fun start() { running.value = true }
+            override fun stop() { running.value = false }
+        }
         val repo = StepRepositoryImpl(sensor, persistence, GetHabitSummary(habits), GetHabitDay(habits),
             SyncHabitSteps(habits), coordinator, ObserveSession(session),
             object : StepForeground { override val foreground = this@Fixture.foreground },
             object : RoutineConnectivity { override val available = connected },
-            test.backgroundScope, clock)
+            test.backgroundScope, clock, if (automatic) tracking else null)
         suspend fun sample(total: Long, time: Long) { sensor.events.emit(StepReading(total, time)) }
     }
     private fun test(block: suspend TestScope.(Fixture) -> Unit) = runTest {
         val fixture = Fixture(this)
         runCurrent()
         block(fixture)
+    }
+
+    @Test fun visibleTrackingEmitsDuringSummaryAndE34WithoutOverwritingObservations() = runTest {
+        val f = Fixture(this, automatic = true)
+        runCurrent()
+        f.repo.setAutomatic(true)
+        runCurrent()
+        f.sample(100, 1)
+        runCurrent()
+        f.sample(110, 2)
+        runCurrent()
+        assertEquals(10, f.repo.state.value.observed)
+        assertEquals(0, f.habits.writes)
+
+        val readGate = CompletableDeferred<Unit>()
+        val writeGate = CompletableDeferred<Unit>()
+        f.habits.readGate = readGate
+        f.habits.writeGate = writeGate
+        backgroundScope.launch { f.repo.synchronize() }
+        runCurrent()
+        f.sample(120, 3)
+        runCurrent()
+        assertEquals(20, f.repo.state.value.observed)
+        assertEquals(0, f.habits.writes)
+
+        readGate.complete(Unit)
+        runCurrent()
+        assertEquals(1, f.habits.writes)
+        f.sample(130, 4)
+        runCurrent()
+        assertEquals(30, f.repo.state.value.observed)
+        assertEquals(0, f.repo.state.value.confirmed)
+
+        writeGate.complete(Unit)
+        runCurrent()
+        assertEquals(30, f.repo.state.value.observed)
+        assertEquals(20, f.repo.state.value.confirmed)
+        assertEquals(10, f.repo.state.value.pending)
+        assertEquals(1, f.sensor.collectors)
+        assertTrue(f.repo.state.value.foreground)
+    }
+
+    @Test fun automaticTracksInBackgroundAndKeepsSamplesDuringNetworkWrite() = runTest {
+        val f = Fixture(this, automatic = true)
+        runCurrent()
+        assertFalse(f.repo.state.value.automatic)
+        f.repo.setAutomatic(true)
+        runCurrent()
+        f.foreground.value = false
+        runCurrent()
+        assertEquals(1, f.sensor.collectors)
+        f.sample(100, 1)
+        runCurrent()
+        f.sample(110, 2)
+        runCurrent()
+        val gate = CompletableDeferred<Unit>()
+        f.habits.writeGate = gate
+        f.clock.instant = f.clock.instant.plusSeconds(30)
+        advanceTimeBy(30_001)
+        assertEquals(1, f.habits.writes)
+        f.sample(120, 3)
+        runCurrent()
+        assertEquals(20, f.repo.state.value.observed)
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(10, f.repo.state.value.confirmed)
+        assertEquals(10, f.repo.state.value.pending)
+        f.session.logout()
+        runCurrent()
+        assertEquals(0, f.sensor.collectors)
+        assertFalse(f.tracking.running.value)
+        assertTrue(f.tracking.enabled("a"))
+        assertFalse(f.tracking.enabled("b"))
     }
 
     @Test fun automaticMidnightKeepsUncertainReceiptAndReconcilesOriginalDate() = test { f ->
@@ -186,12 +267,46 @@ class StepRepositoryTest {
         repo.start(); runCurrent(); f.sample(10000, 3); runCurrent()
         assertEquals(20, repo.state.value.observed)
     }
-    @Test fun remoteOtherDeviceTotalIsNotAddedToLocalObservations() = test { f ->
-        f.habits.row = habitDay(exists = true, steps = 500)
-        f.repo.start(); runCurrent(); f.sample(100, 1); runCurrent(); f.sample(110, 2); runCurrent()
+    @Test fun dailyTotalStartsAtConfirmedAndSendsOnlyTheNewAccumulatedTotal() = test { f ->
+        f.habits.row = habitDay(exists = true, steps = 90)
+        f.repo.start(); runCurrent()
+        assertEquals(90, f.repo.state.value.observed)
+        f.sample(12000, 1); runCurrent()
+        assertEquals(90, f.repo.state.value.observed)
+        f.sample(12010, 2); runCurrent()
+        assertEquals(100, f.repo.state.value.observed)
         f.repo.stop(); runCurrent()
-        assertEquals(10, f.repo.state.value.observed); assertEquals(500, f.repo.state.value.confirmed)
-        assertEquals(0, f.habits.writes)
+        assertEquals(100, f.habits.row.steps)
+        assertEquals(1, f.habits.writes)
+        f.session.logout(); runCurrent()
+        assertNull(f.persistence.record)
+        f.session.state.value = f.session.authenticated("a"); runCurrent()
+        assertEquals(100, f.repo.state.value.observed)
+    }
+
+    @Test fun restoresHigherLocalTotalAndReconcilesRemoteIncreasesWithoutRecounting() = runTest {
+        val f = Fixture(this)
+        f.habits.row = habitDay(exists = true, steps = 90)
+        f.persistence.record = StoredSteps(StepScope("a", f.habits.row.date, 0), 120)
+        runCurrent()
+        assertEquals(120, f.repo.state.value.observed)
+        assertEquals(30, f.repo.state.value.pending)
+        f.repo.start(); runCurrent()
+        f.sample(12000, 1); runCurrent()
+        f.habits.row = f.habits.row.copy(steps = 150)
+        f.repo.refresh()
+        f.sample(12010, 2); runCurrent()
+        f.habits.row = f.habits.row.copy(steps = 90)
+        f.repo.refresh()
+        assertEquals(160, f.repo.state.value.observed)
+        assertEquals(150, f.repo.state.value.confirmed)
+        assertEquals(10, f.repo.state.value.pending)
+        f.repo.stop(false)
+        f.repo.start(); runCurrent()
+        f.sample(12100, 3); runCurrent()
+        f.sample(12105, 4); runCurrent()
+        assertEquals(165, f.repo.state.value.observed)
+        assertEquals(1, f.sensor.collectors)
     }
     @Test fun threshold7999IsNotConfirmedUntilE34Returns8000() = test { f ->
         f.repo.start(); runCurrent(); f.sample(100, 1); runCurrent(); f.sample(8099, 2); runCurrent()
@@ -290,7 +405,7 @@ class StepRepositoryTest {
         val gate = CompletableDeferred<Unit>(); f.habits.writeGate = gate
         backgroundScope.launch { f.repo.stop() }; runCurrent()
         f.session.state.value = f.session.authenticated("b"); runCurrent()
-        assertNull(f.repo.state.value.scope)
+        assertEquals("b", f.repo.state.value.scope?.accountId)
         gate.complete(Unit); runCurrent()
         assertEquals("b", f.repo.state.value.scope!!.accountId)
         assertEquals(0, f.repo.state.value.observed)

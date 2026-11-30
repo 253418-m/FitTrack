@@ -1,5 +1,13 @@
 # Arquitectura FitTrack · objetivo v6.1
 
+## P05.A.5 · Seguimiento automático
+
+El acumulador eleva el total local al confirmado sin sumar historiales y conserva la referencia física durante una reconciliación del mismo día. Cada intervalo nuevo fija su referencia con la primera lectura. Seguimiento y Hoy presentan el mismo total dentro de su contexto autorizado.
+
+Validación P05.A.5.2: 36 pruebas unitarias y 14 pruebas Compose pasaron. El E2E autenticado usó un sensor de prueba y FastAPI con PostgreSQL `fittrack_test` para comprobar 7,999, 8,000 y 8,120 pasos, restablecimiento y cierre de sesión.
+
+El servicio Android de tipo `health` sostiene el listener único de `TYPE_STEP_COUNTER` fuera de la interfaz. El repositorio conserva el total por cuenta, fecha civil y generación, y desacopla las lecturas de las llamadas HTTP. E34 agrupa pendientes aproximadamente cada 30 segundos y conserva reconciliación ante resultados inciertos. La preferencia se restaura al abrir FitTrack con una sesión vigente. Force-stop, reinicio y restricciones del fabricante pueden interrumpir el seguimiento.
+
 ## P05.A · Sensor y sincronización
 Feature steps separa StepSensor/StepPersistence/StepRepository y UseCases de AndroidStepSensor, StepPreferences, StepRepositoryImpl y presentación StepViewModel/Route/Screen. Hilt reutiliza sesión, Retrofit autenticado, conectividad y hábitos; MainActivity permanece intacta. SensorManager TYPE_STEP_COUNTER usa callbackFlow/trySend/awaitClose; disponibilidad real y permiso se revalidan. Listener único, detenido al pasar a segundo plano, perder permiso o sesión; sin servicio permanente. Primera lectura fija referencia, solo diferencias positivas ordenadas acumulan; reinicios establecen nueva base y los intervalos sin seguimiento no cuentan.
 SharedPreferences privado persiste total observado e incertidumbre por cuenta/fecha civil America/Merida/generación, nunca referencia del sensor ni credenciales. Logout limpia y protege contra escrituras tardías. No suma confirmados ajenos al total de este dispositivo. Sincroniza acumulados al detener, cruzar meta, reconectar o reintentar; no por cada paso. HabitMutationCoordinator serializa E23/E25/E34, liga recibos a operación/cuenta/fecha y comprueba sesión dentro del lock; AuthorizedSession fija el TokenSnapshot utilizado por Retrofit. Conflicto o resultado ambiguo exige E22/E24 y decisión explícita antes de reescribir.

@@ -68,6 +68,23 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit) {
     // ObserveSession still cancels work and clears private state on logout/account change.
     val coachingOwner = checkNotNull(androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner.current)
     val nav = rememberNavController()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val activity = context as? androidx.activity.ComponentActivity
+    if (user.role == Role.ATHLETE && activity != null) {
+        DisposableEffect(activity, nav) {
+            val openSteps = com.upchiapas.fittrack.features.steps.data.StepTrackingService.OPEN
+            fun handle(intent: android.content.Intent) {
+                if (intent.action == openSteps) {
+                    intent.action = null
+                    nav.navigate(StepDestination) { launchSingleTop = true }
+                }
+            }
+            val listener = androidx.core.util.Consumer<android.content.Intent> { handle(it) }
+            activity.addOnNewIntentListener(listener)
+            activity.intent?.let(::handle)
+            onDispose { activity.removeOnNewIntentListener(listener) }
+        }
+    }
     var confirm by remember { mutableStateOf(false) }
     var athleteTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
     NavHost(nav, if (user.role == Role.ATHLETE) AthleteHome else TrainerHome) {

@@ -11,6 +11,7 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,9 +20,16 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -50,10 +58,16 @@ fun StepRoute(vm: StepViewModel, accountId: String, back: () -> Unit) {
         rationale = Build.VERSION.SDK_INT >= 29 &&
             context.activity()?.shouldShowRequestPermissionRationale(Manifest.permission.ACTIVITY_RECOGNITION) == true
     }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    fun enableTracking() {
+        vm.setAutomatic(true)
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         asked = true; denied = !granted; updateRationale()
         vm.refresh()
-        if (granted) vm.start()
+        if (granted) enableTracking()
     }
     DisposableEffect(owner) {
         vm.refresh()
@@ -68,11 +82,11 @@ fun StepRoute(vm: StepViewModel, accountId: String, back: () -> Unit) {
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
     BackHandler(onBack = back)
-    StepScreen(state, back, vm::start, vm::stop, vm::refresh, vm::retry, vm::checkResult,
+    StepScreen(state, back, { if (state.permitted) enableTracking() else if (state.available && Build.VERSION.SDK_INT >= 29) permission.launch(Manifest.permission.ACTIVITY_RECOGNITION) }, { vm.setAutomatic(false) }, vm::refresh, vm::retry, vm::checkResult,
         requestPermission = {
             if (state.available) {
                 if (Build.VERSION.SDK_INT >= 29) permission.launch(Manifest.permission.ACTIVITY_RECOGNITION)
-                else vm.start()
+                else enableTracking()
             }
         },
         openSettings = {
@@ -104,29 +118,61 @@ fun StepScreen(
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large) {
-                    Text(if (state.active) "Seguimiento activo" else "Seguimiento detenido",
-                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                val statusColor = if (state.active) Color(0xFF08783B) else MaterialTheme.colorScheme.surfaceVariant
+                Surface(color = statusColor, shape = MaterialTheme.shapes.large) {
+                    Text(
+                        when {
+                            state.active -> "Seguimiento activo"
+                            state.automatic && state.permitted -> "Preparando seguimiento"
+                            else -> "Seguimiento desactivado"
+                        },
+                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        color = if (state.active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-                Text("Pasos observados durante el seguimiento activo", style = MaterialTheme.typography.bodySmall)
-                Box(Modifier.size(216.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxSize().testTag("steps-progress"),
-                        strokeWidth = 14.dp, trackColor = MaterialTheme.colorScheme.surfaceVariant)
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(format.format(state.observed), style = MaterialTheme.typography.headlineLarge)
-                        Text("Pasos observados", style = MaterialTheme.typography.labelMedium)
-                        Text("Meta: 8000 pasos")
+                if (state.scope != null) {
+                    Box(Modifier.widthIn(max = 216.dp).fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
+                        Canvas(Modifier.fillMaxSize().testTag("steps-progress").semantics {
+                            contentDescription = "Progreso de pasos del día"
+                            progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
+                        }) {
+                            val stroke = 14.dp.toPx()
+                            val radius = (size.minDimension - stroke).coerceAtLeast(0f) / 2
+                            val red = Color(0xFFDC2626)
+                            drawCircle(Color(0xFF535353), radius, style = Stroke(stroke))
+                            if (progress == 1f) drawCircle(red, radius, style = Stroke(stroke))
+                            else if (progress > 0f) drawArc(
+                                red, -90f, progress * 360f, false,
+                                topLeft = Offset(center.x - radius, center.y - radius),
+                                size = Size(radius * 2, radius * 2),
+                                style = Stroke(stroke, cap = StrokeCap.Round)
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            StepSymbol()
+                            Text(format.format(state.observed), style = MaterialTheme.typography.headlineLarge)
+                            Text("Meta: 8,000 pasos")
+                        }
                     }
+                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceVariant) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            StepSymbol(flag = true)
+                            Text("${format.format((8000 - state.observed).coerceAtLeast(0))} pasos restantes")
+                        }
+                    }
+                } else if (state.phase != StepPhase.Error) {
+                    Text("Consultando pasos del día…")
                 }
-                Text("${format.format((8000 - state.observed).coerceAtLeast(0))} pasos restantes")
-                Text("Confirmados por el servidor: ${format.format(state.confirmed)}")
                 if (state.goalConfirmed) Text("Meta de pasos confirmada", color = MaterialTheme.colorScheme.primary)
-                if (state.pending > 0) Text("Pendientes de sincronizar: ${format.format(state.pending)}")
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                if (state.phase == StepPhase.Sending) Text("Sincronizando pasos…")
-                else if (state.phase == StepPhase.Loading) Text("Consultando pasos…")
-                if (state.phase == StepPhase.Confirmed && !state.summaryFresh)
-                    Text("Pasos confirmados. Resumen pendiente de actualizar.")
+                if (!state.connected) Text("Sin conexión")
+                when {
+                    state.phase == StepPhase.Sending -> Text("Sincronizando pasos…")
+                    state.pending > 0 && state.phase == StepPhase.Error -> Text("No se pudieron sincronizar los pasos.")
+                    state.pending > 0 -> Text("Pasos guardados en el dispositivo")
+                }
             }
         }
         when {
@@ -140,22 +186,54 @@ fun StepScreen(
                 else FitTrackButton("Permitir actividad física", requestPermission, enabled = !busy)
             }
         }
-        if (state.active) FitTrackButton("Detener seguimiento", stop)
-        else FitTrackButton("Iniciar seguimiento", start, enabled = state.available && state.permitted &&
-            state.foreground && state.scope != null && state.summaryFresh && !busy && state.phase != StepPhase.NeedsReview)
+        Card(Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(16.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("Seguimiento automático", style = MaterialTheme.typography.titleMedium)
+                    Text("Registra tus pasos durante el día, incluso cuando no estás usando FitTrack.")
+                }
+                Switch(checked = state.automatic || state.active, onCheckedChange = { if (it) start() else stop() },
+                    enabled = state.automatic || state.active || state.available,
+                    modifier = Modifier.semantics { contentDescription = "Seguimiento automático" })
+            }
+        }
         state.error?.let { StepInfo(if (state.phase == StepPhase.NeedsReview) "Resultado incierto o en conflicto" else "Información de sincronización", it) }
         if (state.phase == StepPhase.NeedsReview) {
             FitTrackButton("Comprobar resultado", checkResult, enabled = !busy)
             if (state.reviewReady) FitTrackButton("Revisé el estado; reintentar sincronización", retry, enabled = !busy)
         } else {
-            if (state.pending > 0) FitTrackButton("Sincronizar pasos", retry, enabled = !busy)
-            if (state.phase == StepPhase.Error || !state.summaryFresh)
+            if (state.pending > 0 && state.phase == StepPhase.Error)
+                FitTrackButton("Reintentar sincronización", retry, enabled = !busy)
+            if (state.phase == StepPhase.Error && state.pending == 0 || state.phase == StepPhase.Confirmed && !state.summaryFresh)
                 FitTrackButton("Reintentar consulta", refresh, enabled = !busy)
         }
-        StepInfo("Solo durante el seguimiento activo",
-            "Al pasar a segundo plano se detiene el sensor. Los intervalos sin seguimiento no se cuentan.")
-        StepInfo("Confirmación remota",
-            "El hábito y las rachas se actualizan con datos del servidor. Una observación local no confirma el cumplimiento.")
+    }
+}
+
+@Composable
+private fun StepSymbol(flag: Boolean = false) {
+    val color = MaterialTheme.colorScheme.primary
+    Canvas(Modifier.size(if (flag) 16.dp else 24.dp)) {
+        fun point(x: Float, y: Float) = Offset(size.width * x, size.height * y)
+        fun line(x: Float, y: Float, toX: Float, toY: Float) =
+            drawLine(color, point(x, y), point(toX, toY), 2.dp.toPx(), StrokeCap.Round)
+        if (flag) {
+            line(.25f, .1f, .25f, .9f)
+            line(.25f, .15f, .8f, .25f)
+            line(.8f, .25f, .8f, .58f)
+            line(.8f, .58f, .25f, .48f)
+        } else {
+            drawCircle(color, size.minDimension * .11f, point(.55f, .13f))
+            line(.53f, .34f, .46f, .59f)
+            line(.53f, .34f, .7f, .47f)
+            line(.7f, .47f, .85f, .48f)
+            line(.53f, .34f, .32f, .43f)
+            line(.32f, .43f, .3f, .59f)
+            line(.46f, .59f, .66f, .73f)
+            line(.66f, .73f, .69f, .94f)
+            line(.46f, .59f, .31f, .94f)
+        }
     }
 }
 

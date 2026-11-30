@@ -31,6 +31,13 @@ class StepAccumulator {
         }
     }
 
+    /** A server total is a floor for this day, not another batch of sensor steps. */
+    fun reconcileConfirmed(total: Int) {
+        check(scope != null)
+        require(total >= 0)
+        observed = maxOf(observed, total)
+    }
+
     fun start() {
         check(scope != null)
         if (!active) {
@@ -57,7 +64,7 @@ class StepAccumulator {
         reference = reading
         if (previous != null && reading.cumulative >= previous.cumulative) {
             val difference = reading.cumulative - previous.cumulative
-            observed = (observed.toLong() + difference).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            observed = observed + difference.coerceAtMost((Int.MAX_VALUE - observed).toLong()).toInt()
         }
         return observed
     }

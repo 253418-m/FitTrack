@@ -1,5 +1,11 @@
 # Decisiones y asuntos pendientes · FitTrack v6.1
 
+## P05.A.5 · Seguimiento automático
+
+El total diario parte del máximo entre el valor local válido y el confirmado para la misma cuenta, fecha y generación de restablecimiento. E34 recibe un acumulado. FitTrack no fusiona historiales de dispositivos simultáneos.
+
+P05.A.5 sustituye la sesión manual del sensor por seguimiento automático opcional por cuenta y fija la duración predeterminada del JWT en 24 horas. Los JWT anteriores conservan su expiración. Cerrar sesión elimina el acceso local. Un JWT copiado sigue siendo válido hasta su vencimiento mientras la cuenta conserve acceso.
+
 ## P03.A · Precisión técnica vigente · 29-11-2026
 Sin modificar decisiones de negocio v6.1: E22–E25 reutilizados y E34 añadido para separar pasos del reemplazo manual. Precondición explícita (UUID, revisión) o ambos null si ausente; valores idénticos no incrementan versión, pasos absolutos monotónicos por instancia. Se reutiliza advisory lock coaching 61001 antes de revalidar membresía para coordinar también desactivación; una mutación, un commit. UNIQUE mantiene defensa SQL. E24 deriva resumen/racha/semana de una sentencia, sin contadores almacenados. Racha actual incluye hoy cumplido o conserva la consecutiva hasta ayer mientras hoy está abierto; días pasados ausentes/incompletos interrumpen. Mejor racha se recalcula tras desmarcar/restablecer. Son precisiones técnicas de implementación, no nuevas instrucciones docentes. No se certifica origen físico de pasos.
 

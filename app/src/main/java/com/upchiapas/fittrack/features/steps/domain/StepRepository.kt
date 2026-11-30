@@ -10,6 +10,8 @@ data class StepState(
     val active: Boolean = false, val available: Boolean = false, val permitted: Boolean = false,
     val foreground: Boolean = false, val phase: StepPhase = StepPhase.Idle,
     val summary: HabitSummary? = null, val summaryFresh: Boolean = false,
+    val automatic: Boolean = false, val lastSyncMillis: Long? = null,
+    val connected: Boolean = true,
     val error: String? = null, val reviewReady: Boolean = false
 ) {
     val pending get() = (observed - confirmed).coerceAtLeast(0)
@@ -24,6 +26,7 @@ interface StepForeground { val foreground: kotlinx.coroutines.flow.Flow<Boolean>
 interface StepRepository {
     val state: StateFlow<StepState>
     suspend fun refresh()
+    suspend fun setAutomatic(enabled: Boolean) { if (enabled) start() else stop() }
     suspend fun start()
     suspend fun stop(sync: Boolean = true)
     suspend fun synchronize(explicitRetry: Boolean = false)
@@ -37,3 +40,15 @@ class SynchronizeSteps(private val repository: StepRepository) {
     suspend operator fun invoke(explicitRetry: Boolean = false) = repository.synchronize(explicitRetry)
 }
 class ReconcileSteps(private val repository: StepRepository) { suspend operator fun invoke() = repository.reconcile() }
+
+class SetAutomaticSteps(private val repository: StepRepository) {
+    suspend operator fun invoke(enabled: Boolean) = repository.setAutomatic(enabled)
+}
+
+interface AutomaticStepTracking {
+    val running: StateFlow<Boolean>
+    fun enabled(owner: String): Boolean
+    fun setEnabled(owner: String, enabled: Boolean)
+    fun start()
+    fun stop()
+}

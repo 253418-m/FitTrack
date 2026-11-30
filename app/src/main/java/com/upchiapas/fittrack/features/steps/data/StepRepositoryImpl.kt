@@ -17,7 +17,8 @@ class StepRepositoryImpl(
     private val send: SyncHabitSteps, private val writes: HabitMutationCoordinator,
     observe: ObserveSession, foreground: StepForeground,
     connectivity: com.upchiapas.fittrack.features.routines.domain.RoutineConnectivity,
-    private val scope: CoroutineScope, private val clock: Clock = Clock.systemUTC()
+    private val scope: CoroutineScope, private val clock: Clock = Clock.systemUTC(),
+    private val tracking: AutomaticStepTracking? = null
 ) : StepRepository {
     private val mutable = MutableStateFlow(StepState())
     override val state = mutable.asStateFlow()
@@ -33,6 +34,8 @@ class StepRepositoryImpl(
     private var reviewKey: HabitMutationKey? = null
     private var ioJob: Job? = null
     private var dateJob: Job? = null
+    private var wakeJob: Job? = null
+    private fun mayTrack() = tracking?.let { it.running.value && state.value.automatic } ?: state.value.foreground
 
     init {
         scope.launch { observe().collect { session ->
@@ -42,10 +45,12 @@ class StepRepositoryImpl(
             if (next != account) {
                 val previous = account
                 epoch++
+                if (previous != null) tracking?.stop()
                 account = next
                 sensorJob?.cancel(); ioJob?.cancel(); expiryJob?.cancel(); dateJob?.cancel()
                 counter.clear()
-                mutable.value = StepState(foreground = mutable.value.foreground)
+                mutable.value = StepState(foreground = mutable.value.foreground, available = sensor.available(), permitted = sensor.permitted(),
+                    automatic = next?.let { tracking?.enabled(it.user.id) } == true)
                 mutex.withLock {
                     if (previous != null) withContext(NonCancellable) { persistence.clear() }
                     uncertain = false; needsReview = false; writeKey = null; reviewKey = null
@@ -55,25 +60,62 @@ class StepRepositoryImpl(
                     expiryJob = scope.launch {
                         delay((next.expiresAt - clock.millis()).coerceAtLeast(0))
                         if (ticket == epoch) {
-                            epoch++; account = null; sensorJob?.cancel(); ioJob?.cancel()
+                            epoch++; account = null; halt(); tracking?.stop(); ioJob?.cancel()
                             counter.clear(); mutable.value = StepState(foreground = mutable.value.foreground)
                             mutex.withLock { withContext(NonCancellable) { persistence.clear() } }
                         }
                     }
                     refresh()
+                    resumeTracking()
+                    if (tracking != null && state.value.pending > 0) synchronize()
                 }
             }
         } }
         scope.launch { foreground.foreground.collect { visible ->
             mutable.update { it.copy(foreground = visible, available = sensor.available(), permitted = sensor.permitted()) }
-            if (!visible || !sensor.permitted()) stop()
-            else if (account != null) refresh()
+            if (!sensor.permitted() || (!visible && tracking == null)) {
+                stop(sync = false)
+                tracking?.stop()
+            } else if (visible && account != null) {
+                refresh()
+                resumeTracking()
+            }
         } }
+        tracking?.let { control ->
+            scope.launch { control.running.collectLatest { running ->
+                if (!running) {
+                    halt()
+                    return@collectLatest
+                }
+                start()
+                var nextSync = clock.millis() + 30_000L
+                var interval = 30_000L
+                while (valid(epoch) && state.value.automatic && sensor.permitted() && sensor.available()) {
+                    delay(5_000L)
+                    if (!valid(epoch) || !sensor.permitted() || !sensor.available()) break
+                    if (!state.value.active && ioJob?.isActive != true) start()
+                    if (clock.millis() >= nextSync) {
+                        if (state.value.active && state.value.pending > 0 && state.value.connected &&
+                            !uncertain && !needsReview) synchronize()
+                        interval = if (state.value.phase == StepPhase.Error) (interval * 2).coerceAtMost(120_000L) else 30_000L
+                        nextSync = clock.millis() + interval
+                    }
+                }
+                halt()
+                mutable.update { it.copy(permitted = sensor.permitted(), available = sensor.available()) }
+                control.stop()
+            } }
+        }
         scope.launch {
             var previous: Boolean? = null
             connectivity.available.collect { connected ->
+                mutable.update { it.copy(connected = connected) }
                 if (previous == false && connected && account != null) {
-                    if (needsReview || uncertain) reconcile() else synchronize()
+                    if (needsReview || uncertain) reconcile() else {
+                        if (state.value.scope == null) refresh()
+                        if (state.value.pending > 0) synchronize()
+                    }
+                    resumeTracking()
                 }
                 previous = connected
             }
@@ -88,12 +130,47 @@ class StepRepositoryImpl(
                             counter.clear(); persistence.clear()
                             uncertain = false; needsReview = false; writeKey = null; reviewKey = null
                             mutable.update { it.copy(scope = null, observed = 0, confirmed = 0,
-                                active = false, summary = null, summaryFresh = false) }
+                                active = false, summary = null, summaryFresh = false, lastSyncMillis = null) }
                         }
                     }
                 }
             }
         } }
+    }
+
+    private fun resumeTracking() {
+        val control = tracking ?: return
+        if (!state.value.automatic || !valid(epoch) || !sensor.permitted() || !sensor.available()) return
+        if (control.running.value) {
+            if (!state.value.active && wakeJob?.isActive != true) {
+                wakeJob = scope.launch { start() }
+            }
+        } else if (state.value.foreground) {
+            try {
+                control.start()
+            } catch (_: IllegalStateException) {
+                mutable.update { it.copy(phase = StepPhase.Error, error = "Vuelve a abrir FitTrack para iniciar el seguimiento.") }
+            } catch (_: SecurityException) {
+                mutable.update { it.copy(phase = StepPhase.Error, error = "Revisa el permiso de actividad física.") }
+            }
+        }
+    }
+
+    override suspend fun setAutomatic(enabled: Boolean) {
+        val control = tracking
+        if (control == null) {
+            if (enabled) start() else stop()
+            return
+        }
+        val owner = account?.user?.id ?: return
+        if (!valid(epoch)) return
+        control.setEnabled(owner, enabled)
+        mutable.update { it.copy(automatic = enabled) }
+        if (enabled) resumeTracking() else {
+            halt()
+            control.stop()
+            if (state.value.pending > 0) synchronize()
+        }
     }
 
     private fun valid(ticket: Long) = ticket == epoch && account?.let {
@@ -117,7 +194,7 @@ class StepRepositoryImpl(
     private fun denied(error: Exception) = (error as? HabitFailure)?.code in
         setOf("UNAUTHENTICATED", "FORBIDDEN", "MEMBERSHIP_REQUIRED")
     private suspend fun removePrivate() {
-        halt(); counter.clear(); persistence.clear()
+        halt(); tracking?.stop(); counter.clear(); persistence.clear()
         uncertain = false; needsReview = false; writeKey = null; reviewKey = null
         mutable.value = StepState(foreground = state.value.foreground,
             error = "Acceso no disponible. Revalida tu sesión.", phase = StepPhase.Error)
@@ -139,7 +216,8 @@ class StepRepositoryImpl(
         val day = summary.today
         require(day.date == summary.businessDate && summary.timeZone == "America/Merida")
         val key = StepScope(account!!.user.id, day.date, day.resetGeneration)
-        if (counter.scope != key) {
+        val changed = counter.scope != key
+        if (changed) {
             halt()
             val restored = persistence.read(key)
             currentCoroutineContext().ensureActive()
@@ -149,8 +227,11 @@ class StepRepositoryImpl(
             uncertain = restored?.uncertain == true
             needsReview = uncertain || (writeKey != null && writes.pending.value == writeKey)
         }
-        mutable.update { it.copy(scope = key, observed = counter.observed, confirmed = day.steps,
+        val confirmed = if (changed) day.steps else maxOf(state.value.confirmed, day.steps)
+        counter.reconcileConfirmed(confirmed)
+        mutable.update { it.copy(scope = key, observed = counter.observed, confirmed = confirmed,
             summary = summary, summaryFresh = true, available = sensor.available(), permitted = sensor.permitted(),
+            lastSyncMillis = if (changed) null else it.lastSyncMillis,
             active = counter.active, reviewReady = false, phase = if (needsReview || uncertain) StepPhase.NeedsReview
                 else if (counter.active) StepPhase.Tracking else StepPhase.Idle, error = null) }
         persist()
@@ -166,6 +247,7 @@ class StepRepositoryImpl(
                     }
                 }
                 refresh()
+                resumeTracking()
             }
         } else null
     }
@@ -174,13 +256,14 @@ class StepRepositoryImpl(
         if (account != null && !valid(epoch)) {
             epoch++; account = null; ioJob?.cancel(); expiryJob?.cancel(); dateJob?.cancel()
             mutex.withLock { removePrivate() }
+            tracking?.stop()
             return
         }
         if (!sensor.permitted()) halt()
         if (account == null || ioJob?.isActive == true) return
         val ticket = epoch
         ioJob = scope.launch {
-            mutex.withLock {
+            run operation@{
                 try {
                     mutable.update { it.copy(phase = StepPhase.Loading) }
                     val summary = getSummary()
@@ -198,17 +281,17 @@ class StepRepositoryImpl(
     }
 
     override suspend fun start() {
-        if (state.value.active || !state.value.foreground || account == null) return
-        refresh()
+        if (state.value.active || !mayTrack() || !valid(epoch)) return
+        if (tracking == null || state.value.scope == null) refresh()
         mutex.withLock {
-            if (account == null || state.value.active || !state.value.foreground) return
+            if (!valid(epoch) || state.value.active || !mayTrack()) return
             if (!sensor.available() || !sensor.permitted()) {
                 mutable.update { it.copy(available = sensor.available(), permitted = sensor.permitted(),
                     error = if (!sensor.available()) "Sensor no disponible." else "Permiso de actividad requerido.") }
                 return
             }
             val key = state.value.scope ?: return
-            if (!state.value.summaryFresh || needsReview || uncertain || key.date != civilToday()) return
+            if (key.date != civilToday() || (tracking == null && (!state.value.summaryFresh || needsReview || uncertain))) return
             counter.start()
             val ticket = epoch
             mutable.update { it.copy(active = true, phase = StepPhase.Tracking, error = null) }
@@ -218,22 +301,24 @@ class StepRepositoryImpl(
                         var reached = false
                         mutex.withLock {
                             if (!valid(ticket)) { halt(); scope.launch { refresh() }; return@withLock }
-                            if (!state.value.foreground || !sensor.permitted() || civilToday() != key.date) {
+                            if (!mayTrack() || !sensor.permitted() || civilToday() != key.date) {
                                 halt()
                                 if (civilToday() != key.date) {
                                     discardOldDay()
-                                    scope.launch { refresh() }
+                                    scope.launch { refresh(); resumeTracking() }
                                 }
                                 mutable.update { it.copy(permitted = sensor.permitted(), summaryFresh = false) }
                                 return@withLock
                             }
                             val before = counter.observed
                             counter.accept(reading)
-                            mutable.update { it.copy(observed = counter.observed) }
-                            persist()
+                            if (counter.observed != before) {
+                                mutable.update { it.copy(observed = counter.observed) }
+                                persist()
+                            }
                             reached = before < 8000 && counter.observed >= 8000
                         }
-                        if (reached) scope.launch { synchronize() }
+                        if (reached && state.value.connected) scope.launch { synchronize() }
                     }
                 } catch (e: CancellationException) { throw e }
                 catch (_: Exception) { mutex.withLock {
@@ -255,11 +340,11 @@ class StepRepositoryImpl(
     }
 
     override suspend fun reconcile() {
-        halt()
+        if (tracking == null) halt()
         if (account == null || ioJob?.isActive == true) return
         val ticket = epoch
         ioJob = scope.launch {
-            mutex.withLock {
+            run operation@{
                 try {
                     val key = state.value.scope
                     val capturedReview = writeKey
@@ -267,7 +352,7 @@ class StepRepositoryImpl(
                     if (affectedDate != null) getDay(affectedDate)
                     val summary = getSummary()
                     currentCoroutineContext().ensureActive()
-                    if (!valid(ticket)) return@withLock
+                    if (!valid(ticket)) return@operation
                     val old = key
                     apply(summary, ticket)
                     reviewKey = capturedReview
@@ -291,44 +376,49 @@ class StepRepositoryImpl(
 
     override suspend fun synchronize(explicitRetry: Boolean) {
         if (account == null || ioJob?.isActive == true) return
+        if (tracking != null && !explicitRetry && state.value.pending == 0) return
         if ((uncertain || needsReview) && !explicitRetry) return
         if (explicitRetry && (uncertain || !state.value.summaryFresh)) { reconcile(); return }
         val ticket = epoch
         ioJob = scope.launch {
-            mutex.withLock {
+            run operation@{
                 var dispatched = false
                 try {
                     val summary = getSummary()
                     currentCoroutineContext().ensureActive()
-                    if (!valid(ticket)) return@withLock
+                    if (!valid(ticket)) return@operation
                     val previousKey = state.value.scope
                     apply(summary, ticket)
-                    if (previousKey != state.value.scope || summary.businessDate != civilToday()) return@withLock
-                    if (explicitRetry) {
+                    if (previousKey != state.value.scope || summary.businessDate != civilToday()) return@operation
+                    if (explicitRetry && (needsReview || reviewKey != null)) {
                         if (!writes.reviewed(reviewKey)) {
                             mutable.update { it.copy(phase = StepPhase.NeedsReview, error = "Hay otra operación pendiente de comprobar y revisar.") }
-                            return@withLock
+                            return@operation
                         }
                         needsReview = false; uncertain = false; writeKey = null; reviewKey = null
                         mutable.update { it.copy(phase = if(it.active)StepPhase.Tracking else StepPhase.Idle, reviewReady = false, error = null) }
                         persist()
                     }
-                    if (needsReview || uncertain || counter.observed <= summary.today.steps) return@withLock
+                    if (needsReview || uncertain || state.value.pending == 0) return@operation
                     val total = counter.observed
                     // Persist the dispatch boundary before E34, also protecting process restart.
                     uncertain = true
-                    if (!persist()) return@withLock
+                    if (!persist()) return@operation
+                    currentCoroutineContext().ensureActive()
+                    if (!valid(ticket) || previousKey != state.value.scope || previousKey?.date != civilToday()) return@operation
                     mutable.update { it.copy(phase = StepPhase.Sending) }
                     dispatched = true
                     val result = send(summary.today, total)
                     currentCoroutineContext().ensureActive()
-                    if (!valid(ticket)) return@withLock
+                    if (!valid(ticket)) return@operation
                     require(result.date == summary.businessDate && result.resetGeneration == summary.today.resetGeneration &&
                         result.exists && (summary.today.id == null || result.id == summary.today.id) &&
                         result.steps >= total && result.draft == summary.today.draft)
                     uncertain = false; needsReview = false; writeKey = null; reviewKey = null
-                    mutable.update { it.copy(confirmed = result.steps, phase = StepPhase.Confirmed,
-                        summaryFresh = false, error = null) }
+                    counter.reconcileConfirmed(result.steps)
+                    mutable.update { it.copy(observed = counter.observed, confirmed = maxOf(it.confirmed, result.steps),
+                        phase = StepPhase.Confirmed,
+                        summaryFresh = false, lastSyncMillis = clock.millis(), error = null) }
                     persist()
                     // The confirmed E34 result survives a failed summary reload.
                     try {
@@ -343,8 +433,8 @@ class StepRepositoryImpl(
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) {
                     if (valid(ticket)) {
-                        if (denied(e)) { removePrivate(); return@withLock }
-                        halt()
+                        if (denied(e)) { removePrivate(); return@operation }
+                        if (tracking == null) halt()
                         val failure = e as? HabitFailure
                         if(failure?.operation!=null)writeKey=failure.operation
                         else if(failure?.code!="RECONCILIATION_REQUIRED")writeKey=null

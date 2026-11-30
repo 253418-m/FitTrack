@@ -14,10 +14,17 @@ import kotlinx.coroutines.launch
 class StepViewModel @Inject constructor(
     observe: ObserveSteps, private val refreshSteps: RefreshSteps, private val startSteps: StartSteps,
     private val stopSteps: StopSteps, private val syncSteps: SynchronizeSteps,
-    private val reconcileSteps: ReconcileSteps
+    private val reconcileSteps: ReconcileSteps,
+    private val setAutomaticSteps: SetAutomaticSteps? = null
 ) : ViewModel() {
     val state = observe().stateIn(viewModelScope, SharingStarted.Eagerly, observe().value)
     fun refresh() { viewModelScope.launch { refreshSteps() } }
+    fun setAutomatic(enabled: Boolean) {
+        viewModelScope.launch {
+            if (setAutomaticSteps != null) setAutomaticSteps(enabled)
+            else if (enabled) startSteps() else stopSteps()
+        }
+    }
     fun start() { viewModelScope.launch { startSteps() } }
     fun stop() { viewModelScope.launch { stopSteps() } }
     fun retry() { viewModelScope.launch { syncSteps(true) } }

@@ -1,5 +1,11 @@
 # Requisitos de FitTrack · v6.1
 
+## P05.A.5 · Seguimiento automático
+
+RF-43–RF-45 muestran el total diario acumulado también sin conexión cuando el contexto del día ya está validado. El seguimiento continúa después de 8,000 pasos. El servidor confirma el hábito.
+
+RF-43–RF-45 admiten seguimiento automático opcional por cuenta mediante servicio Android de tipo `health`. El conteo autorizado continúa con la interfaz en segundo plano y se detiene al deshabilitarlo, perder permiso o perder la sesión. La duración JWT predeterminada es 24 horas.
+
 ## P03.A · Avance de RF-08/09 y RF-53–56
 Backend implementado para WATER (8 vasos), SLEEP (7 horas), STRETCHING (10 minutos) y STEPS (8000), meta >=3/4. Tres marcas manuales; pasos derivados del total acumulado reportado, sin booleano manual. Privacidad ATHLETE, fecha America/Merida, UUID/revisión, restablecimiento propio de hoy y progreso servidor. Racha actual/mejor Should implementada en backend, sin cambiar prioridades ni IDs; interfaz y sensor físico pendientes. Contrato operativo E22–E25/E34 en [API](api-contract.md) sustituye ejemplos históricos de cinco hábitos. Sin LOGRADO global.
 

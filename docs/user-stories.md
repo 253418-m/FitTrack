@@ -1,5 +1,11 @@
 # Historias de usuario · FitTrack v6.1
 
+## P05.A.5 · Seguimiento automático
+
+Como atleta quiero ver mis pasos de hoy al volver a abrir el seguimiento y seguir contando después de alcanzar 8,000, para consultar el total real del día.
+
+Como atleta quiero activar el seguimiento automático para contar pasos con FitTrack en segundo plano o con pantalla bloqueada y confirmar mi progreso cuando el servidor esté disponible.
+
 ## P03.A · HU18/HU19/HU20/HU25
 HU18 y HU19: backend diario/progreso/historial con privacidad y conflictos implementado. HU20: recepción de pasos acumulados preparada, sensor real pendiente. HU25 Should: racha actual/mejor desde PostgreSQL y semana activa implementadas en backend; interfaz pendiente. Solo ATHLETE propio, incluso sin entrenador; no edición retroactiva/futura. Tres booleanos manuales y STEPS derivado de >=8000, meta 3/4. Se mantienen IDs y prioridades. Aceptación manual pospuesta; Android corresponde a P03.B.
 
