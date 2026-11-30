@@ -215,3 +215,7 @@ RF-01 conserva identidad/validaciones, pero exige invitation_code individual; el
 | RF-62 | Servidor deriva walk_completed de observación >=8000; rechaza booleano/entrada manual y evita duplicados de dispositivo/día | Must; PLANNED |
 
 Inventario: RF-01–RF-62 (62 IDs), manteniendo trazabilidad histórica. Rutina no suma un quinto hábito ni modifica la meta personal. Room, FCM, tres hardware, Contactame, HTTPS y pruebas conservan obligatoriedad. Opiniones/puntuaciones Should después del núcleo; fuera de alcance pagos, mensualidades, aforo presencial, chat y múltiples gimnasios.
+
+## P05.B
+
+RF-40 contempla vibración por cuenta al confirmar una nueva rutina completada (E26), el cruce de 8,000 pasos (E34) o la primera transición de menos de tres a tres o cuatro hábitos del día (E23 o E34). Si E34 alcanza ambas metas, emite un solo pulso.

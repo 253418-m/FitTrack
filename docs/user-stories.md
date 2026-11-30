@@ -261,7 +261,7 @@ Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados inc
 - **Actor / proceso / prioridad / RF:** Atleta; P03; MUST; RF-40,RF-45.
 - **Historia:** Como atleta, quiero una confirmación háptica al guardar mi meta diaria para reconocer que el avance quedó registrado.
 - **Precondiciones:** meta recién confirmada por API.
-- **Criterio de aceptación:** Dado que la API confirmó por primera vez la meta de tres hábitos, cuando llega esa confirmación al ViewModel, entonces vibra una sola vez. Reintento, recomposición o respuesta fallida no duplican vibración; sin motor la operación de hábitos sigue funcionando.
+- **Criterio de aceptación:** Cuando E23 o E34 confirma por primera vez el paso de menos de tres a tres o cuatro hábitos del día, el atleta recibe un pulso si habilitó la vibración. Reintento, recomposición o respuesta fallida no duplican vibración; sin motor la operación de hábitos sigue funcionando.
 - **Flujo satisfactorio:** Meta → vibración. **Alternativos:** Motor ausente/cancelación.
 - **Pantallas / API:** Hoy; Respuesta de hábitos.
 - **Pruebas previstas / etapa / estado:** UseCase fake, dispositivo físico; 14; PLANNED.
@@ -414,3 +414,7 @@ La prioridad previa de HU01–HU32 se conserva. HU01/HU02/HU05 aceptan solo rol 
 - **Vistas/API/pruebas/estado:** Historial requiere referencia visual; contrato futuro; propiedad/filtros/fechas/UI; PLANNED.
 
 Inventario actual: 36 HU únicas, 30 Must, 5 Should y 1 Could. Opiniones/puntuaciones figuran como backlog Should posterior al núcleo, sin implementar ni fabricar historias para completar conteos.
+
+## P05.B
+
+La nueva confirmación de rutina en E26 y el cruce confirmado de 8,000 pasos en E34 también emiten un pulso. Si E34 confirma ambas metas, se emite un solo pulso. Las cuentas de atleta y entrenador pueden editar la preferencia sin conexión.

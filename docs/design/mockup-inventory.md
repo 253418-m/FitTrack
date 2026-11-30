@@ -1,5 +1,9 @@
 # Inventario de mockups aprobados v5.0 y FitTrack v6.1
 
+## Referencia visual vigente
+
+`FitTrack-references/mockups-final/png` y `FitTrack-references/mockups-final/svg` son la fuente visual vigente. Las rutas de entregas anteriores se conservan como historial. La vibración se sitúa en Configuración para atleta y entrenador (19, 19.B, 19.C y 19.C.1). Las vistas de Preferencias de notificaciones (20 y 20.A) gestionan avisos. El refinamiento global queda para V01.
+
 ## P05.A.5 · Seguimiento automático
 
 El mockup 24 guía la tarjeta principal de Seguimiento de pasos. El anillo y los pasos restantes se detienen visualmente en la meta, mientras el número central muestra el total real. El estado de sincronización aparece cuando requiere atención.

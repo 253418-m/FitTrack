@@ -133,6 +133,7 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit) {
                 Text("Configuración", style = MaterialTheme.typography.headlineMedium)
                 Text(user.name)
                 Text("@${user.username}")
+                com.upchiapas.fittrack.features.haptics.presentation.VibrationSettings(user.id, athlete = user.role == Role.ATHLETE)
                 Text("Rol de la cuenta: ${if (user.role == Role.ATHLETE) "Atleta" else "Entrenador"}")
                 if (user.role == Role.TRAINER) FitTrackButton("Mi identificación", { nav.navigate(TrainerIdentityDestination) })
                 FitTrackButton("Volver", { nav.popBackStack() })

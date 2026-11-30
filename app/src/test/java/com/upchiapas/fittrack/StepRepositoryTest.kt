@@ -6,6 +6,7 @@ import com.upchiapas.fittrack.features.routines.domain.RoutineConnectivity
 import com.upchiapas.fittrack.features.steps.data.StepRepositoryImpl
 import com.upchiapas.fittrack.features.steps.domain.*
 import kotlinx.coroutines.*
+import com.upchiapas.fittrack.features.haptics.domain.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.test.*
 import org.junit.Assert.*
@@ -100,11 +101,17 @@ class StepRepositoryTest {
             override fun start() { running.value = true }
             override fun stop() { running.value = false }
         }
+        val vibrations = mutableListOf<String>()
+        val haptics = ConfirmHaptic(object : Haptics {
+            override val preference = MutableStateFlow(VibrationPreference())
+            override suspend fun setEnabled(owner: String, enabled: Boolean) = Unit
+            override fun confirm(owner: String) { vibrations.add(owner) }
+        })
         val repo = StepRepositoryImpl(sensor, persistence, GetHabitSummary(habits), GetHabitDay(habits),
             SyncHabitSteps(habits), coordinator, ObserveSession(session),
             object : StepForeground { override val foreground = this@Fixture.foreground },
             object : RoutineConnectivity { override val available = connected },
-            test.backgroundScope, clock, if (automatic) tracking else null)
+            test.backgroundScope, clock, if (automatic) tracking else null, haptics)
         suspend fun sample(total: Long, time: Long) { sensor.events.emit(StepReading(total, time)) }
     }
     private fun test(block: suspend TestScope.(Fixture) -> Unit) = runTest {
@@ -309,14 +316,23 @@ class StepRepositoryTest {
         assertEquals(1, f.sensor.collectors)
     }
     @Test fun threshold7999IsNotConfirmedUntilE34Returns8000() = test { f ->
+        // E34 also takes this day from two habits to three.
+        f.habits.row = habitDay(exists = true, draft = HabitDraft(true, true, false))
         f.repo.start(); runCurrent(); f.sample(100, 1); runCurrent(); f.sample(8099, 2); runCurrent()
         assertEquals(7999, f.repo.state.value.observed); assertFalse(f.repo.state.value.goalConfirmed)
         val gate = CompletableDeferred<Unit>(); f.habits.writeGate = gate
         f.sample(8100, 3); runCurrent()
         assertEquals(8000, f.repo.state.value.observed); assertFalse(f.repo.state.value.goalConfirmed)
         assertEquals(1, f.habits.writes)
+        assertTrue(f.vibrations.isEmpty())
         gate.complete(Unit); runCurrent()
         assertTrue(f.repo.state.value.goalConfirmed); assertEquals(8000, f.repo.state.value.confirmed)
+        assertEquals(1, f.vibrations.size)
+        f.sample(8220, 4); runCurrent()
+        f.repo.synchronize(); runCurrent()
+        assertEquals(8120, f.repo.state.value.confirmed)
+        f.repo.refresh(); runCurrent()
+        assertEquals(1, f.vibrations.size)
     }
     @Test fun confirmedWriteSurvivesSummaryFailure() = test { f ->
         f.repo.start(); runCurrent(); f.sample(1, 1); runCurrent(); f.sample(11, 2); runCurrent()

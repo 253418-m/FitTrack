@@ -1,5 +1,6 @@
 package com.upchiapas.fittrack.features.steps.di
 
+import com.upchiapas.fittrack.features.haptics.domain.ConfirmHaptic
 import android.app.Application
 import android.content.Context
 import com.upchiapas.fittrack.core.network.SessionSnapshot
@@ -27,9 +28,9 @@ object StepModule {
     @Provides @Singleton fun repository(sensor: StepSensor, persistence: StepPersistence,
         summary: GetHabitSummary, day: GetHabitDay, send: SyncHabitSteps,
         writes: HabitMutationCoordinator, observe: ObserveSession, foreground: StepForeground,
-        connectivity: RoutineConnectivity, tracking: StepTrackingControl): StepRepository = StepRepositoryImpl(sensor, persistence,
+        connectivity: RoutineConnectivity, tracking: StepTrackingControl, confirmHaptic: ConfirmHaptic): StepRepository = StepRepositoryImpl(sensor, persistence,
             summary, day, send, writes, observe, foreground, connectivity,
-            CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), tracking = tracking)
+            CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), tracking = tracking, confirmHaptic = confirmHaptic)
     @Provides fun observe(repository: StepRepository) = ObserveSteps(repository)
     @Provides fun refresh(repository: StepRepository) = RefreshSteps(repository)
     @Provides fun automatic(repository: StepRepository) = SetAutomaticSteps(repository)

@@ -174,3 +174,7 @@ Se reutilizan las capas Android 04.1 y sesión cifrada. RegisterInput/DTO usan i
 Backend incorpora modelo/service de invitaciones y CLI privada app.gym_admin, sin endpoints admin ni tercer rol móvil. Hash SHA-256 de códigos aleatorios secrets.token_urlsafe(32) (256 bits); emisión después de commit muestra el código una sola vez al operador. Bloqueos PostgreSQL pg_advisory_xact_lock de claves estables por rol se comparten entre emisión, consumo, revocación y desactivación. Todas las herramientas que muten capacidad deberán respetarlos. Capacidad = límite - activos - invitaciones vigentes no consumidas/no revocadas; vencidas no reservan. Configuración de límites en entorno privado del servidor.
 
 Próximo bloque de pasos: SensorManager/TYPE_STEP_COUNTER → callbackFlow/trySend/awaitClose en DataSource → RepositoryImpl → UseCase → ViewModel. Mantener baseline por cuenta/dispositivo/día y reinicio, acumulación diaria y observaciones idempotentes, sincronizando solo día actual con sesión válida. Observación offline no equivale a confirmación remota; sin permisos/sensor queda pendiente. No hay entrada manual ni garantía de seguimiento 24 h o antifraude absoluto.
+
+## P05.B
+
+Haptics expone UseCases por Hilt y guarda la preferencia por cuenta en DataStore. Android usa VibratorManager desde API 31 y Vibrator en API 26 a 30, con VIBRATE y un pulso de 100 ms. Sin motor o con la app en segundo plano se omite el pulso.

@@ -1,5 +1,6 @@
 package com.upchiapas.fittrack.features.routines.presentation
 
+import com.upchiapas.fittrack.features.haptics.domain.ConfirmHaptic
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.upchiapas.fittrack.features.auth.domain.*
@@ -34,7 +35,8 @@ class AthleteRoutineViewModel @Inject constructor(
  private val current:GetCurrentCoaching,private val routines:GetRoutines,private val routine:GetRoutine,
  private val complete:CompleteRoutine,observe:ObserveSession,
  private val sync:SyncAthleteRoutines?=null,
- private val connectivity:RoutineConnectivity?=null
+ private val connectivity:RoutineConnectivity?=null,
+ private val confirmHaptic:ConfirmHaptic?=null
 ):ViewModel(){
  private val mutable=MutableStateFlow(AthleteRoutineState())
  val state=mutable.asStateFlow()
@@ -159,6 +161,7 @@ class AthleteRoutineViewModel @Inject constructor(
   mutable.update{it.copy(pendingId=r.id,completion=CompletionPhase.Sending,notice=null)}
   mutationJob=viewModelScope.launch{
    try{
+    val requestedAt = java.time.Instant.now()
     val result=complete(r.id)
     require(owns(result,r) && result.status==RoutineStatus.COMPLETED && result.completedAt!=null)
     if(valid(ticket) && pendingRoutine===r){
@@ -167,6 +170,10 @@ class AthleteRoutineViewModel @Inject constructor(
      if(state.value.relationship.value?.id==r.relationshipId)applyResult(result)else hide(r.id)
      pendingRoutine=null
      mutable.update{it.copy(pendingId=null,completion=CompletionPhase.Confirmed,notice="Cumplimiento confirmado por el servidor.")}
+     if (r.status == RoutineStatus.PENDING && result.revision == r.revision + 1 &&
+         result.completedAt?.isBefore(requestedAt) == false) {
+      confirmHaptic?.invoke(r.athlete.id)
+     }
      refresh(force=true)
     }
    }catch(e:CancellationException){throw e}catch(e:Exception){if(valid(ticket)){

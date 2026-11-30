@@ -202,3 +202,9 @@ Cumplimiento independiente de hábitos: únicamente atleta asignado, fecha igual
 
 Mutaciones comparten advisory lock transaccional coaching 61001; desactivación mantiene orden cupo 60001/60002 → coaching 61001 → filas. Rutinas no adquieren locks de cupo. Se revalidan membresía, vínculo y revisión después del lock; commit precede al éxito. Índice único parcial y FK compuesta protegen invariantes entre procesos. PUT/DELETE usan expected_revision; cumplimiento incrementa revisión solo una vez. Conflictos SQL conocidos se traducen sin exponer trazas.
 Estas decisiones técnicas concretan P02 aprobado; sustituyen reglas históricas de reasignación y condiciones de Deshacer. No modifican D01–D11 ni implementan invitaciones cortas.
+
+## P05.B
+
+La vibración se activa por defecto cuando DataStore confirma que la cuenta carece de una preferencia. Un fallo de lectura deja el estado desconocido y permite reintentar. Ante un fallo de escritura se muestra el último valor guardado. El pulso se cancela al desactivar, salir a segundo plano o cerrar sesión.
+
+E26 conserva el filtro de revisión y fecha de cumplimiento. Un reloj del teléfono adelantado puede suprimir un pulso legítimo. La respuesta tampoco identifica qué cliente completó la rutina si dos clientes compiten. E23 y E34 comparan el estado anterior con la mutación confirmada. DataStore guarda el último logro diario por cuenta, fecha y generación para evitar otro pulso al volver a cruzar el mismo umbral. Alcanzar ambas metas con E34 produce un solo pulso.

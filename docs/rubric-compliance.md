@@ -242,3 +242,7 @@ El usuario confirma que realizó las 12 pruebas manuales solicitadas y que todas
 ## Plan v6.1 · refinamiento de dificultad
 
 El usuario aprobó sustituir el nivel libre de rutina por Principiante, Intermedio o Avanzado. No se implementa en este bloque. R3.0 formalizará el requerimiento; R3.1 validará backend y persistencia tras revisar compatibilidad con registros históricos y sus datos existentes, sin conversiones arbitrarias; R3.3 añadirá selector Material 3 y conservará la opción actual al editar. También permanecen planificados asignación directa por cupos, opiniones y calificaciones Must, cambio transaccional de entrenador, alineación visual y simplificación segura de invitaciones. La aprobación del alcance no implica implementación; los contratos actuales no cambian aquí.
+
+## P05.B
+
+C08 cuenta con pasos y una segunda integracion de hardware para vibracion. La comprobacion fisica de vibracion y la biometria quedan pendientes.

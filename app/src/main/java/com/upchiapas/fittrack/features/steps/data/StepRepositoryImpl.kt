@@ -1,5 +1,7 @@
 package com.upchiapas.fittrack.features.steps.data
 
+import com.upchiapas.fittrack.features.haptics.domain.ConfirmHaptic
+import com.upchiapas.fittrack.features.haptics.domain.crossedDailyGoal
 import com.upchiapas.fittrack.features.steps.domain.*
 import com.upchiapas.fittrack.features.habits.domain.*
 import com.upchiapas.fittrack.features.auth.domain.*
@@ -18,7 +20,8 @@ class StepRepositoryImpl(
     observe: ObserveSession, foreground: StepForeground,
     connectivity: com.upchiapas.fittrack.features.routines.domain.RoutineConnectivity,
     private val scope: CoroutineScope, private val clock: Clock = Clock.systemUTC(),
-    private val tracking: AutomaticStepTracking? = null
+    private val tracking: AutomaticStepTracking? = null,
+    private val confirmHaptic: ConfirmHaptic? = null
 ) : StepRepository {
     private val mutable = MutableStateFlow(StepState())
     override val state = mutable.asStateFlow()
@@ -408,6 +411,7 @@ class StepRepositoryImpl(
                     if (!valid(ticket) || previousKey != state.value.scope || previousKey?.date != civilToday()) return@operation
                     mutable.update { it.copy(phase = StepPhase.Sending) }
                     dispatched = true
+                    val previouslyConfirmed = state.value.confirmed
                     val result = send(summary.today, total)
                     currentCoroutineContext().ensureActive()
                     if (!valid(ticket)) return@operation
@@ -420,6 +424,19 @@ class StepRepositoryImpl(
                         phase = StepPhase.Confirmed,
                         summaryFresh = false, lastSyncMillis = clock.millis(), error = null) }
                     persist()
+                    val stepsReached = previouslyConfirmed < 8000 && result.steps >= 8000 &&
+                        (result.revision ?: 0) > (summary.today.revision ?: 0)
+                    val dailyGoalReached = result.crossedDailyGoal(summary.today)
+                    if (previousKey == state.value.scope &&
+                        previousKey.date == civilToday() && valid(ticket)) {
+                        if (dailyGoalReached) confirmHaptic?.dailyGoal(previousKey.accountId, result, stepsReached) {
+                            val latest = writes.changes.value
+                            previousKey == state.value.scope && valid(ticket) &&
+                                !(latest?.owner == previousKey.accountId && latest.date == previousKey.date &&
+                                    latest.generation > result.resetGeneration)
+                        }
+                        else if (stepsReached) confirmHaptic?.invoke(previousKey.accountId)
+                    }
                     // The confirmed E34 result survives a failed summary reload.
                     try {
                         val reloaded = getSummary()

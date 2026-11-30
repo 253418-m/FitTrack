@@ -2,6 +2,10 @@ package com.upchiapas.fittrack.features.habits.data
 import com.upchiapas.fittrack.features.habits.domain.*
 import com.upchiapas.fittrack.features.auth.data.ErrorBody
 import com.upchiapas.fittrack.core.network.AuthorizedSession
+import com.upchiapas.fittrack.features.haptics.domain.ConfirmHaptic
+import com.upchiapas.fittrack.features.haptics.domain.crossedDailyGoal
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.*
 import retrofit2.HttpException
@@ -12,6 +16,7 @@ import java.time.LocalDate
 class HabitRepositoryImpl(private val api:HabitApi,private val json:Json,
  private val coordinator:HabitMutationCoordinator=HabitMutationCoordinator(),
  private val session:com.upchiapas.fittrack.core.network.SessionSnapshot?=null,
+ private val confirmHaptic:ConfirmHaptic?=null,
  private val now:()->Long=System::currentTimeMillis):HabitRepository {
  private suspend fun <T> write(day:HabitDay,action:String,block:suspend (AuthorizedSession?)->T):T {
   val lease=session?.current
@@ -27,7 +32,17 @@ class HabitRepositoryImpl(private val api:HabitApi,private val json:Json,
    validate()
    if(result is HabitDay && (result.date!=day.date || result.resetGeneration!=day.resetGeneration ||
      !result.exists || (day.id!=null && result.id!=day.id) || (result.revision?:0)<(day.revision?:0))) throw HabitFailure("INVALID_RESPONSE",true)
-   lease?.ownerId?.let{coordinator.confirmed(it,if(result is HabitDay)result else day,action=="reset",action)}
+   lease?.ownerId?.let { owner ->
+    coordinator.confirmed(owner, if (result is HabitDay) result else day, action == "reset", action)
+    if (action == "manual" && result is HabitDay && result.crossedDailyGoal(day) &&
+        day.date == Instant.ofEpochMilli(now()).atZone(ZoneId.of("America/Merida")).toLocalDate()) {
+     confirmHaptic?.dailyGoal(owner, result) {
+      val latest = coordinator.changes.value
+      session?.current == lease && latest?.owner == owner && latest.date == result.date &&
+          latest.generation == result.resetGeneration
+     }
+    }
+   }
    result
   }
  }

@@ -1,5 +1,10 @@
 package com.upchiapas.fittrack
 import org.junit.Test
+import com.upchiapas.fittrack.core.network.SessionSnapshot
+import com.upchiapas.fittrack.core.network.TokenSnapshot
+import com.upchiapas.fittrack.features.haptics.domain.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import java.time.ZoneId
 import org.junit.Assert.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
@@ -15,7 +20,43 @@ import com.upchiapas.fittrack.features.habits.domain.*
 
 class HabitNetworkTest {
  private fun dto(r:HabitDay)=HabitDayDto(r.exists,r.id,r.date.toString(),r.draft.water,r.draft.sleep,r.draft.stretching,r.steps,r.stepsCompleted,r.revision,r.resetGeneration,r.createdAt?.toString(),r.updatedAt?.toString(),r.completedCount,r.goalReached,r.progressPercent)
- private fun repo(s:MockWebServer)=HabitRepositoryImpl(Retrofit.Builder().baseUrl(s.url("/")).client(OkHttpClient.Builder().retryOnConnectionFailure(false).build()).addConverterFactory(Json.asConverterFactory("application/json".toMediaType())).build().create(HabitApi::class.java),Json)
+ private fun repo(s: MockWebServer, session: SessionSnapshot? = null, haptics: ConfirmHaptic? = null) =
+  HabitRepositoryImpl(Retrofit.Builder().baseUrl(s.url("/")).client(OkHttpClient.Builder().retryOnConnectionFailure(false).build())
+   .addConverterFactory(Json.asConverterFactory("application/json".toMediaType())).build().create(HabitApi::class.java),
+   Json, session = session, confirmHaptic = haptics) {
+    habitDay().date.atStartOfDay(ZoneId.of("America/Merida")).toInstant().toEpochMilli()
+  }
+
+ @Test fun manualMutationPulsesOnlyOnConfirmedDailyGoalCrossing() = runTest {
+  MockWebServer().use { server ->
+   var pulses = 0
+   val haptics = ConfirmHaptic(object : Haptics {
+    override val preference = MutableStateFlow(VibrationPreference())
+    override suspend fun setEnabled(owner: String, enabled: Boolean) = Unit
+    override fun confirm(owner: String) { pulses++ }
+   })
+   val session = SessionSnapshot().apply { current = TokenSnapshot("synthetic", Long.MAX_VALUE, 1, "a") }
+   val repository = repo(server, session, haptics)
+   val one = habitDay(exists = true, steps = 8000)
+   val two = habitDay(exists = true, steps = 8000, draft = HabitDraft(true), revision = 2)
+   val three = habitDay(exists = true, steps = 8000, draft = HabitDraft(true, true), revision = 3)
+   val four = habitDay(exists = true, steps = 8000, draft = HabitDraft(true, true, true), revision = 4)
+   fun respond(day: HabitDay) = server.enqueue(MockResponse().setBody(Json.encodeToString(dto(day))))
+   respond(two)
+   repository.save(one, two.draft)
+   assertEquals(0, pulses)
+   respond(three)
+   repository.save(two, three.draft)
+   assertEquals(1, pulses)
+   respond(four)
+   repository.save(three, four.draft)
+   respond(four)
+   repository.daily(four.date)
+   server.enqueue(MockResponse().setResponseCode(503))
+   assertTrue((runCatching { repository.save(two, three.draft) }.exceptionOrNull() as HabitFailure).ambiguous)
+   assertEquals(1, pulses)
+  }
+ }
  @Test fun creationSendsExplicitNullAndOnlyManualFields()=runTest{
   MockWebServer().use{s->s.enqueue(MockResponse().setResponseCode(201).setBody(Json.encodeToString(dto(habitDay(exists=true,draft=HabitDraft(true,true,true))))))
    val r=SaveHabits(repo(s))(habitDay(),HabitDraft(true,true,true));assertEquals(75,r.progressPercent)
