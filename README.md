@@ -1,5 +1,9 @@
 # FitTrack Gym · v6.1
 
+## P05.A · Seguimiento de pasos
+TYPE_STEP_COUNTER integrado desde Hoy con permiso ACTIVITY_RECOGNITION (API ≥29). Solo acumula diferencias durante seguimiento activo en primer plano; detener, segundo plano, pérdida de permiso/sesión o cambio de fecha invalida la referencia. Pasos observados y confirmados se muestran separados: únicamente E34 confirma el hábito al alcanzar 8000. Persistencia privada por cuenta/fecha/generación de reset, sin suma entre dispositivos. E23/E25/E34 comparten coordinación de mutaciones y reconciliación antes de repetir resultados inciertos. Evidencia definitiva en [cobertura](docs/course-coverage.md). Validación física pendiente, aceptación manual pospuesta y V01 pendiente.
+
+
 P04.A incorpora Room 2.8.5 para copias privadas de rutinas del atleta. Consulta offline de solo lectura durante sesión previamente autenticada y vigente; no permite login nuevo ni cumplimiento offline. La revocación desconocida se detecta al recuperar conexión. Room no implica cifrado automático; base excluida de backups y limpiada al cerrar sesión. Esquema exportado en app/schemas; cambios futuros requieren migración explícita, sin fallback destructivo. Evidencia definitiva en docs/course-coverage.md; V01 y aceptación manual pospuestos.
 
 

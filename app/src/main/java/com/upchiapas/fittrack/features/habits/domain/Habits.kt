@@ -12,7 +12,7 @@ data class HabitWeekDay(val date:LocalDate,val state:HabitWeekState,val record:H
 data class HabitSummary(val businessDate:LocalDate,val timeZone:String,val today:HabitDay,val completedCount:Int,
  val goalReached:Boolean,val progressPercent:Int,val goalCount:Int,val totalHabits:Int,
  val currentStreak:Int,val bestStreak:Int,val week:List<HabitWeekDay>,val history:List<HabitDay>)
-class HabitFailure(val code:String,val ambiguous:Boolean=false):Exception(code)
+class HabitFailure(val code:String,val ambiguous:Boolean=false,val operation:HabitMutationKey?=null):Exception(code)
 interface HabitRepository {
  suspend fun daily(date:LocalDate):HabitDay
  suspend fun summary():HabitSummary

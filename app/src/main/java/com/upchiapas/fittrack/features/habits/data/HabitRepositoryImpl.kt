@@ -1,6 +1,7 @@
 package com.upchiapas.fittrack.features.habits.data
 import com.upchiapas.fittrack.features.habits.domain.*
 import com.upchiapas.fittrack.features.auth.data.ErrorBody
+import com.upchiapas.fittrack.core.network.AuthorizedSession
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.*
 import retrofit2.HttpException
@@ -8,7 +9,28 @@ import java.io.IOException
 import java.net.SocketTimeoutException
 import java.time.LocalDate
 
-class HabitRepositoryImpl(private val api:HabitApi,private val json:Json):HabitRepository {
+class HabitRepositoryImpl(private val api:HabitApi,private val json:Json,
+ private val coordinator:HabitMutationCoordinator=HabitMutationCoordinator(),
+ private val session:com.upchiapas.fittrack.core.network.SessionSnapshot?=null,
+ private val now:()->Long=System::currentTimeMillis):HabitRepository {
+ private suspend fun <T> write(day:HabitDay,action:String,block:suspend (AuthorizedSession?)->T):T {
+  val lease=session?.current
+  fun validate() {
+   if(session!=null && (lease==null || lease.ownerId==null || session.current!=lease || lease.expiresAt<=now()))
+    throw CancellationException("Authorized session changed")
+  }
+  validate()
+  val key=HabitMutationKey(lease?.ownerId,day.date,action)
+  return coordinator.write(key,::validate) {
+   val result=block(lease?.let(::AuthorizedSession))
+   currentCoroutineContext().ensureActive()
+   validate()
+   if(result is HabitDay && (result.date!=day.date || result.resetGeneration!=day.resetGeneration ||
+     !result.exists || (day.id!=null && result.id!=day.id) || (result.revision?:0)<(day.revision?:0))) throw HabitFailure("INVALID_RESPONSE",true)
+   lease?.ownerId?.let{coordinator.confirmed(it,if(result is HabitDay)result else day,action=="reset",action)}
+   result
+  }
+ }
  private suspend fun <T> call(write:Boolean=false,block:suspend ()->T):T=try{block()}catch(e:CancellationException){throw e}
  catch(e:HttpException){
   val code=try{json.decodeFromString<ErrorBody>(e.response()?.errorBody()?.string().orEmpty()).error.code}catch(_:Exception){""}
@@ -19,9 +41,17 @@ class HabitRepositoryImpl(private val api:HabitApi,private val json:Json):HabitR
  catch(e:Exception){currentCoroutineContext().ensureActive();throw HabitFailure("INVALID_RESPONSE",write)}
  override suspend fun daily(date:LocalDate)=call{api.daily(date.toString()).domain().also{require(it.date==date)}}
  override suspend fun summary()=call{api.summary().domain()}
- override suspend fun save(day:HabitDay,draft:HabitDraft)=call(true){
-  api.save(day.date.toString(),HabitWrite(day.id,day.revision,day.resetGeneration,draft.water,draft.sleep,draft.stretching)).domain()
- }
- override suspend fun steps(day:HabitDay,total:Int)=call(true){api.steps(day.date.toString(),HabitStepsWrite(day.id,day.revision,day.resetGeneration,total)).domain()}
- override suspend fun reset(day:HabitDay)=call(true){api.reset(day.date.toString(),requireNotNull(day.id),requireNotNull(day.revision))}
+ override suspend fun save(day:HabitDay,draft:HabitDraft)=write(day,"manual"){lease->call(true){
+  api.save(day.date.toString(),HabitWrite(day.id,day.revision,day.resetGeneration,draft.water,draft.sleep,draft.stretching),lease).domain().also{
+   require(it.draft==draft && it.steps==day.steps)
+  }
+ }}
+ override suspend fun steps(day:HabitDay,total:Int)=write(day,"steps"){lease->call(true){
+  api.steps(day.date.toString(),HabitStepsWrite(day.id,day.revision,day.resetGeneration,total),lease).domain().also{
+   require(it.draft==day.draft && it.steps>=maxOf(total,day.steps))
+  }
+ }}
+ override suspend fun reset(day:HabitDay)=write(day,"reset"){lease->call(true){
+  api.reset(day.date.toString(),requireNotNull(day.id),requireNotNull(day.revision),lease)
+ }}
 }

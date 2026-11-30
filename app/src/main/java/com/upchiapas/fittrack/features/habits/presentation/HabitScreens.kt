@@ -15,8 +15,10 @@ import com.upchiapas.fittrack.features.habits.domain.*
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-@Composable fun HabitRoute(vm:HabitViewModel,accountId:String){
+@Composable fun HabitRoute(vm:HabitViewModel,accountId:String,
+ steps:com.upchiapas.fittrack.features.steps.presentation.StepViewModel?=null,openSteps:()->Unit={}){
  val state by vm.state.collectAsStateWithLifecycle()
+ val stepState=steps?.state?.collectAsStateWithLifecycle()?.value
  val owner=LocalLifecycleOwner.current
  DisposableEffect(owner){
   vm.refresh()
@@ -25,10 +27,11 @@ import java.util.Locale
   owner.lifecycle.addObserver(observer)
   onDispose{owner.lifecycle.removeObserver(observer);vm.leave()}
  }
- HabitScreen(if(state.accountId==accountId)state else HabitUiState(loading=true),vm::edit,{vm.submit()},{vm.submit(true)},vm::refresh,vm::checkResult,vm::acknowledge)
+ HabitScreen(if(state.accountId==accountId)state else HabitUiState(loading=true),vm::edit,{vm.submit()},{vm.submit(true)},vm::refresh,vm::checkResult,vm::acknowledge,stepState?.takeIf{it.scope?.accountId==accountId},openSteps)
 }
 @Composable fun HabitScreen(state:HabitUiState,edit:(Int,Boolean)->Unit={_,_->},save:()->Unit={},reset:()->Unit={},
- refresh:()->Unit={},check:()->Unit={},acknowledge:(Boolean)->Unit={}){
+ refresh:()->Unit={},check:()->Unit={},acknowledge:(Boolean)->Unit={},
+ steps:com.upchiapas.fittrack.features.steps.domain.StepState?=null,openSteps:()->Unit={}){
  var resetDialog by remember{mutableStateOf(false)}
  var saveDialog by remember{mutableStateOf(false)}
  val confirmed=state.confirmed
@@ -103,7 +106,16 @@ import java.util.Locale
     Column(Modifier.heightIn(min=64.dp).semantics(mergeDescendants=true){contentDescription="Pasos confirmados: ${day.steps}. Solo lectura."}){
      Text("Caminar 8000 pasos",style=MaterialTheme.typography.titleMedium)
      Text("${day.steps} de 8000 · "+if(day.stepsCompleted)"Completado" else "Pendiente")
-     Text("Sensor pendiente de integración. Pasos confirmados por el servidor.",style=MaterialTheme.typography.bodySmall)
+     val tracking=steps?.takeIf{it.scope?.accountId==state.accountId && it.scope?.date==day.date && it.scope.resetGeneration==day.resetGeneration}
+     Text(when {
+      tracking==null->"Consulta el estado del sensor y el seguimiento."
+      !tracking.available->"Sensor no disponible en este dispositivo."
+      !tracking.permitted->"Permiso de actividad física requerido."
+      tracking.active->"Seguimiento activo en primer plano."
+      else->"Seguimiento detenido."
+     },style=MaterialTheme.typography.bodySmall)
+     tracking?.let{if(it.pending>0)Text("${it.observed} observados · ${it.pending} pendientes de sincronizar.",style=MaterialTheme.typography.bodySmall)}
+     FitTrackButton("Ver seguimiento de pasos",openSteps)
     }
     FitTrackButton("Guardar hábitos",{saveDialog=true},enabled=state.canEdit && state.dirty)
     TextButton({resetDialog=true},enabled=state.canEdit && day.exists,modifier=Modifier.heightIn(min=48.dp)){Text("Restablecer progreso de hoy")}

@@ -42,8 +42,12 @@ object AuthModule {
     }
     @Provides @Singleton fun api(retrofit: Retrofit): AuthApi = retrofit.create(AuthApi::class.java)
     @Provides @Singleton fun store(@ApplicationContext context: Context): SessionStore = ProtectedSessionStore(context, SessionCipher())
-    @Provides @Singleton fun repository(api: AuthApi, store: SessionStore, snapshot: SessionSnapshot, json: Json, local: com.upchiapas.fittrack.features.routines.data.local.RoutineLocalDataSource) =
-        AuthRepositoryImpl(api, store, snapshot, json, CoroutineScope(SupervisorJob() + Dispatchers.IO), clearPrivateCache = local::clearAll)
+    @Provides @Singleton fun repository(api: AuthApi, store: SessionStore, snapshot: SessionSnapshot, json: Json,
+        local: com.upchiapas.fittrack.features.routines.data.local.RoutineLocalDataSource,
+        steps: com.upchiapas.fittrack.features.steps.domain.StepPersistence,
+        writes: com.upchiapas.fittrack.features.habits.domain.HabitMutationCoordinator) =
+        AuthRepositoryImpl(api, store, snapshot, json, CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            clearPrivateCache = { local.clearAll(); steps.clear(); writes.sessionChanged() })
     @Provides fun auth(repository: AuthRepositoryImpl): AuthRepository = repository
     @Provides fun session(repository: AuthRepositoryImpl): SessionRepository = repository
     @Provides fun login(repository: AuthRepository) = LoginUseCase(repository)

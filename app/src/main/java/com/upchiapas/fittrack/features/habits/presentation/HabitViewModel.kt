@@ -17,7 +17,8 @@ data class HabitUiState(
  val loading:Boolean=false,val readError:String?=null,val notice:String?=null,
  val phase:HabitPhase=HabitPhase.Idle,val pending:HabitOperation?=null,
  val checking:Boolean=false,val observed:Boolean=false,val summaryFresh:Boolean=false,
- val resetVersion:Long=0,val accountId:String?=null
+ val resetVersion:Long=0,val accountId:String?=null,
+ val writeKey:HabitMutationKey?=null
 ){
  val canEdit get()=confirmed!=null && !loading && pending==null && readError==null && (phase!=HabitPhase.Confirmed || summaryFresh)
  val dirty get()=draft!=null && draft!=confirmed?.draft
@@ -25,7 +26,9 @@ data class HabitUiState(
 @HiltViewModel
 class HabitViewModel @Inject constructor(
  private val getSummary:GetHabitSummary,private val getDay:GetHabitDay,
- private val save:SaveHabits,private val reset:ResetHabits,observe:ObserveSession
+ private val save:SaveHabits,private val reset:ResetHabits,observe:ObserveSession,
+ private val review:ReviewHabitMutation?=null,
+ private val changes:HabitMutationCoordinator?=null
 ):ViewModel(){
  private val mutable=MutableStateFlow(HabitUiState())
  val state:StateFlow<HabitUiState> = mutable.asStateFlow()
@@ -44,6 +47,25 @@ class HabitViewModel @Inject constructor(
    if(next!=null)refresh()
   }
  }}}
+ init { changes?.let { coordinator -> viewModelScope.launch {
+  coordinator.changes.collect { notice ->
+   if(notice!=null && notice.owner==account?.user?.id) {
+    invalidateReads()
+    val confirmed=notice.confirmedDay
+    if(notice.reset && mutable.value.confirmed?.date==notice.date &&
+      (mutable.value.confirmed?.resetGeneration?:0)<notice.generation) {
+     mutable.update{it.copy(confirmed=null,draft=null,summary=null,summaryFresh=false)}
+    }
+    if(notice.action=="steps" && confirmed!=null && mutable.value.pending==null &&
+      mutable.value.confirmed?.date==confirmed.date && mutable.value.confirmed?.resetGeneration==confirmed.resetGeneration &&
+      (mutable.value.confirmed?.revision?:0)<=(confirmed.revision?:0)) {
+     mutable.update{old->old.copy(confirmed=confirmed,draft=if(old.dirty)old.draft else confirmed.draft,
+      summaryFresh=false,notice="Pasos confirmados. Actualizando progreso y rachas.")}
+    }
+    if(mutable.value.pending==null)refresh()
+   }
+  }
+ } } }
  fun leave(){readVersion++;loadJob?.cancel();mutable.update{it.copy(loading=false)}}
  private fun invalidateReads(){readVersion++;loadJob?.cancel()}
  private fun valid(e:Long)=account!=null && epoch==e
@@ -81,7 +103,7 @@ class HabitViewModel @Inject constructor(
   val operation=HabitOperation(UUID.randomUUID().toString(),who.user.id,source,current.draft?:source.draft,resetDay)
   val e=epoch
   invalidateReads()
-  mutable.update{it.copy(pending=operation,phase=HabitPhase.Sending,notice=null,observed=false,loading=false)}
+  mutable.update{it.copy(pending=operation,phase=HabitPhase.Sending,notice=null,observed=false,loading=false,writeKey=null)}
   mutationJob=viewModelScope.launch{
    var sent=false
    try{
@@ -110,6 +132,7 @@ class HabitViewModel @Inject constructor(
    catch(ex:Exception){
     if(valid(e) && mutable.value.pending?.key==operation.key){
      val failure=ex as? HabitFailure
+     mutable.update{it.copy(writeKey=failure?.operation)}
      val uncertain=sent && (failure?.ambiguous!=false)
      when{
       failure?.code=="VERSION_CONFLICT"->{
@@ -150,9 +173,17 @@ class HabitViewModel @Inject constructor(
  fun acknowledge(keepDraft:Boolean=false){
   val state=mutable.value
   if(state.pending==null || !state.observed || state.checking)return
-  mutable.update{it.copy(pending=null,observed=false,phase=HabitPhase.Idle,
-   resetVersion=it.resetVersion+if(state.pending.reset && it.confirmed?.date==state.pending.source.date && (it.confirmed.resetGeneration>state.pending.source.resetGeneration))1 else 0,
-   draft=if(keepDraft && it.confirmed?.date==state.pending.source.date && !state.pending.reset)state.pending.draft else it.confirmed?.draft,
-   notice=if(keepDraft)"Borrador preparado sobre el estado remoto. Confirma Guardar para aplicarlo." else "Estado remoto revisado.")}
+  val ticket=epoch
+  fun finish() {
+   if(!valid(ticket) || mutable.value.pending?.key!=state.pending.key)return
+   mutable.update{it.copy(pending=null,observed=false,phase=HabitPhase.Idle,writeKey=null,
+    resetVersion=it.resetVersion+if(state.pending.reset && it.confirmed?.date==state.pending.source.date && (it.confirmed.resetGeneration>state.pending.source.resetGeneration))1 else 0,
+    draft=if(keepDraft && it.confirmed?.date==state.pending.source.date && !state.pending.reset)state.pending.draft else it.confirmed?.draft,
+    notice=if(keepDraft)"Borrador preparado sobre el estado remoto. Confirma Guardar para aplicarlo." else "Estado remoto revisado.")}
+  }
+  if(review==null)finish() else viewModelScope.launch {
+   if(review.invoke(state.writeKey))finish()
+   else if(valid(ticket))mutable.update{it.copy(notice="Hay otra operación pendiente de comprobar y revisar.")}
+  }
  }
 }

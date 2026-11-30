@@ -1,5 +1,9 @@
 # Trazabilidad de la rúbrica · FitTrack v6.1
 
+## P05.A · C08 parcial
+TYPE_STEP_COUNTER, ACTIVITY_RECOGNITION, callbackFlow y ciclo de vida integrados en Android con seguimiento exclusivamente en primer plano, persistencia aislada y sincronización E34 coordinada con E23/E25. Evidencia automatizada: 190 unitarias, 56 instrumentadas focalizadas y un E2E separado con sensor sintético, HTTP/PostgreSQL reales, umbrales 7999/8000 y reset/logout. Véase cobertura para límites y conteos. Sensor real no disponible en el emulador: validación física pendiente, sin acreditar mediciones reales, háptica, biometría ni C08 completo. Aceptación manual pospuesta y V01 conservados; sin LOGRADO global.
+
+
 ## P04.A · C06
 C06 cuenta con evidencia de Room persistente real, esquema versionado, DAO transaccional, reapertura, aislamiento y consulta local de rutinas. Validación automatizada: 142 unitarias, 50 instrumentadas focalizadas y un E2E autenticado separado; detalle en cobertura. No acredita LOGRADO global. Solo lectura con sesión previamente validada y vigente; hardware/FCM/HTTPS/V01 y aceptación manual siguen pendientes.
 

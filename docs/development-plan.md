@@ -1,5 +1,10 @@
 # Plan incremental FitTrack · v6.1
 
+## P05.A · Pasos en primer plano
+Implementación de TYPE_STEP_COUNTER, permisos, acumulación, persistencia por cuenta/fecha/generación y sincronización E34 desde Hoy. Coordinación compartida E23/E25/E34, sesión fijada por solicitud y recibos de incertidumbre por operación; regresión de medianoche reproduce y corrige pérdida de la fecha original al reconciliar. Se conservan hábitos manuales y rutinas. Validación final detallada en cobertura, sin sumar reejecuciones ni repetir backend completo.
+P05.B queda como siguiente etapa sin iniciar. Validación física de sensor pendiente; aceptación manual pospuesta, V01 pendiente. No se acredita cumplimiento global, háptica ni biometría.
+
+
 ## P04.A · Room para HU17/RF-49–RF-52
 Persistencia y consulta offline de rutinas propias implementadas y validadas automáticamente: 142 unitarias, 50 instrumentadas focalizadas y un E2E autenticado separado, con persistencia real; resultados finales en cobertura. Se mantienen hábitos/rutinas independientes, sesión vigente, autoridad remota y mutaciones online. C06 se acredita solo con persistencia real y E2E comprobados en cobertura. Hardware, FCM, HTTPS de despliegue y V01 siguen pendientes; aceptación manual pospuesta.
 
