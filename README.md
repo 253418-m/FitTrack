@@ -1,5 +1,8 @@
 # FitTrack Gym · v6.1
 
+P04.A incorpora Room 2.8.5 para copias privadas de rutinas del atleta. Consulta offline de solo lectura durante sesión previamente autenticada y vigente; no permite login nuevo ni cumplimiento offline. La revocación desconocida se detecta al recuperar conexión. Room no implica cifrado automático; base excluida de backups y limpiada al cerrar sesión. Esquema exportado en app/schemas; cambios futuros requieren migración explícita, sin fallback destructivo. Evidencia definitiva en docs/course-coverage.md; V01 y aceptación manual pospuestos.
+
+
 **R3.0 · 28-11-2026:** alcance objetivo aprobado por el usuario. [Decisiones normativas](docs/decisions.md), [plan único](docs/development-plan.md) y [contrato objetivo](docs/api-contract.md). Contrato operativo todavía v6.0: auth PR4, P01 PR5/50bf766, backend P02.A 98cd0d0 y Android entrenador P02.B 53b39f5. Selección directa/capacidad individual, opiniones Must, cambio atómico, cancelación y niveles predefinidos son objetivos pendientes R3.1–R3.3.
 
 P02.B aprobado funcionalmente mediante 12 comprobaciones manuales reportadas por el usuario; fidelidad visual integral pendiente. P02.C, P03, Room, FCM, hardware, Contactame y HTTPS AWS siguen pendientes. Se incorporará URL pública real tras despliegue; no existe una URL HTTPS pública acreditada.

@@ -1,5 +1,10 @@
 # Arquitectura FitTrack · objetivo v6.1
 
+## P04.A · Persistencia local de rutinas
+Room 2.8.5/KSP: RoutineDatabase singleton Hilt y RoutineLocalDataSource; dominio AthleteRoutineStore/SyncAthleteRoutines y RoutineConnectivity, sin DAO en ViewModel. E09 y /users/me validan cuenta/vínculo antes de descargar E13 completo, y E09 vuelve a validarse antes de reemplazo transaccional. Hoy/fecha derivan subconjuntos sin borrar otras fechas. E14 valida detalles online; offline solo lee copia propia. NetworkCallback/callbackFlow libera registro en awaitClose; red disponible solo sugiere refresco, no acredita servidor accesible.
+Sesión expirada/desconocida/Recovery no permite caché; restauración sigue exigiendo /users/me. TokenSnapshot vincula propietario validado, generación y vencimiento; no se persiste JWT en Room. Mutex/transacciones coordinan logout y respuestas tardías. Logout oculta estado y limpia datos locales, respaldos excluyen dominio database. Sin nuevo login ni escrituras offline, sin cifrado Room acreditado; revocación desconocida requiere conectividad. Validación final en cobertura.
+
+
 **R3.0 · 28-11-2026:** prevalecen [decisiones v6.1](decisions.md) y [plan único](development-plan.md). Se reutilizan monolito modular FastAPI/SQLAlchemy/PostgreSQL y Android Screen→Route/ViewModel→UseCase→Repository→Retrofit, Hilt y sesión cifrada. Auth, coaching v6.0 y rutinas backend/entrenador ya existen; los estados anteriores que los describen como futuros son históricos.
 
 Objetivo pendiente: capacidad individual/selección/cambio/cancelación comparten lock coaching 61001 y orden de locks vigente; opiniones incorporan módulo mínimo con agregados PostgreSQL reales. Sin nuevas capas distribuidas ni ADMIN móvil. Room privado y hábitos API siguen planificados. Pasos solo sensor, cuatro hábitos/meta3/4. Eventos FCM objetivo ROUTINE_ASSIGNED, COACHING_ASSIGNED y COACHING_CHANGED tras commit; eventos de solicitudes retirados del objetivo. Rutas/DTO exactos y migraciones previstas en [API](api-contract.md) y [modelo](data-model.md).

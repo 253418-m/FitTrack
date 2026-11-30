@@ -218,7 +218,7 @@ Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados inc
 - **Criterio de aceptación:** Dada sesión local protegida, JWT vigente y copia Room autorizada para mi cuenta, cuando falla la red, entonces veo lista/detalle con última sincronización y aviso offline. Sin copia veo sin caché, no lista vacía; 401 o sesión expirada bloquean acceso, y al reconectar se revalida y reemplaza la copia.
 - **Flujo satisfactorio:** Abrir offline → recuperar red. **Alternativos:** 401/revocación/caché caducada.
 - **Pantallas / API:** Mis rutinas/Detalle; GET /routines*.
-- **Pruebas previstas / etapa / estado:** DAO, RepositoryImpl, UI offline; 09.B; PLANNED.
+- **Pruebas previstas / etapa / estado:** DAO Room persistente, RepositoryImpl, UI offline; P04.A implementado y validado automáticamente; evidencia en course-coverage.md.
 
 ## HU18 · Registrar y corregir hábitos
 

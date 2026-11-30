@@ -9,7 +9,7 @@ import java.io.IOException
 import java.net.SocketTimeoutException
 import kotlinx.coroutines.CancellationException
 
-data class TokenSnapshot(val token: String, val expiresAt: Long, val generation: Long)
+data class TokenSnapshot(val token: String, val expiresAt: Long, val generation: Long, val ownerId: String? = null)
 class SessionSnapshot {
     @Volatile var current: TokenSnapshot? = null
     var unauthorized: (Long) -> Unit = {}

@@ -1,5 +1,9 @@
 # Trazabilidad de la rúbrica · FitTrack v6.1
 
+## P04.A · C06
+C06 cuenta con evidencia de Room persistente real, esquema versionado, DAO transaccional, reapertura, aislamiento y consulta local de rutinas. Validación automatizada: 142 unitarias, 50 instrumentadas focalizadas y un E2E autenticado separado; detalle en cobertura. No acredita LOGRADO global. Solo lectura con sesión previamente validada y vigente; hardware/FCM/HTTPS/V01 y aceptación manual siguen pendientes.
+
+
 ## P03.B · Alcance Android
 Implementadas HU18/HU19 y racha HU25 Should en Hoy, con datos reales de API, sesión y concurrencia; cobertura distingue 133 unitarias, 25 instrumentadas focalizadas y un E2E autenticado PostgreSQL adicional aprobado. La UI real registra tres hábitos, consulta persistencia/meta/racha y restablece con confirmación; error y conflicto se validan con fakes/Compose, sin atribuirles un fallo de red real E2E. Pasos recibidos son de solo lectura: TYPE_STEP_COUNTER, háptica, biometría y Room siguen pendientes. Sin LOGRADO global ni fidelidad integral acreditada; V01 y aceptación manual pospuesta conservados.
 

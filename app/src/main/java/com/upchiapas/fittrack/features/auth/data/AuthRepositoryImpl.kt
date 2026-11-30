@@ -15,6 +15,7 @@ class AuthRepositoryImpl(
     private val snapshot: SessionSnapshot,
     private val json: Json,
     private val scope: CoroutineScope,
+    private val clearPrivateCache: suspend () -> Unit = {},
     private val now: () -> Long = System::currentTimeMillis
 ) : AuthRepository, SessionRepository {
     private val mutex = Mutex()
@@ -30,7 +31,7 @@ class AuthRepositoryImpl(
         expiry?.cancel()
         mutable.value = SessionState.SignedOut(reason)
         withContext(NonCancellable) {
-            try { store.clear(); cleanupRequired = false } catch (_: Exception) { cleanupRequired = true; mutable.value = SessionState.Recovery(AuthError.Storage) }
+            try { clearPrivateCache(); store.clear(); cleanupRequired = false } catch (_: Exception) { cleanupRequired = true; mutable.value = SessionState.Recovery(AuthError.Storage) }
         }
     }
     override suspend fun logout() { mutex.withLock { clear() } }
@@ -55,7 +56,7 @@ class AuthRepositoryImpl(
             mutex.withLock {
                 if (id != generation) return
                 if (saved.expiresAt <= now()) clear(AuthError.Expired)
-                else mutable.value = SessionState.Authenticated(user, saved.expiresAt)
+                else { snapshot.current = TokenSnapshot(saved.token, saved.expiresAt, id, user.id); mutable.value = SessionState.Authenticated(user, saved.expiresAt) }
             }
         } catch (e: CancellationException) { throw e
         } catch (e: AuthFailure) {
@@ -85,7 +86,7 @@ class AuthRepositoryImpl(
             catch (e: CancellationException) { withContext(NonCancellable) { clear(AuthError.Storage) }; throw e }
             catch (_: Exception) { clear(AuthError.Storage); throw AuthFailure(AuthError.Storage) }
             generation++
-            snapshot.current = TokenSnapshot(result.access_token, until, generation)
+            snapshot.current = TokenSnapshot(result.access_token, until, generation, user.id)
             mutable.value = SessionState.Authenticated(user, until)
             schedule(until, generation)
         }

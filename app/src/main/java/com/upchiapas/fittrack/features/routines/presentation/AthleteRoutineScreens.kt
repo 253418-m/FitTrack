@@ -21,7 +21,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM, yyyy",Locale.forLanguageTag("es-MX")))
-@Composable fun AthleteRoutineRoute(vm:AthleteRoutineViewModel,today:Boolean,name:String,settings:()->Unit,habitContent:(@Composable ()->Unit)?=null,refreshHabits:()->Unit={}){
+@Composable fun AthleteRoutineRoute(vm:AthleteRoutineViewModel,today:Boolean,name:String,settings:()->Unit,habitContent:(@Composable ()->Unit)?=null,refreshHabits:()->Unit={},viewTrainer:()->Unit={}){
  val state by vm.state.collectAsStateWithLifecycle()
  val owner=LocalLifecycleOwner.current
  val detail=state.selectedId!=null
@@ -34,16 +34,16 @@ private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' 
   owner.lifecycle.addObserver(observer)
   onDispose{owner.lifecycle.removeObserver(observer);vm.leave()}
  }
- AthleteRoutineScreen(state,today,name,detail,{vm.refresh();if(today)refreshHabits()}, {vm.filter(it)}, vm::open, vm::closeDetail,vm::submit,vm::checkResult,vm::acknowledge,settings,habitContent)
+ AthleteRoutineScreen(state,today,name,detail,{vm.refresh();if(today)refreshHabits()}, {vm.filter(it)}, vm::open, vm::closeDetail,vm::submit,vm::checkResult,vm::acknowledge,settings,habitContent,viewTrainer)
 }
 @Composable fun AthleteRoutineScreen(
  state:AthleteRoutineState,today:Boolean,name:String,detail:Boolean=false,refresh:()->Unit={},filter:(LocalDate?)->Unit={},
- open:(String)->Unit={},back:()->Unit={},complete:()->Unit={},check:()->Unit={},acknowledge:()->Unit={},settings:()->Unit={},habitContent:(@Composable ()->Unit)?=null
+ open:(String)->Unit={},back:()->Unit={},complete:()->Unit={},check:()->Unit={},acknowledge:()->Unit={},settings:()->Unit={},habitContent:(@Composable ()->Unit)?=null,viewTrainer:()->Unit={}
 ){
  androidx.activity.compose.BackHandler(enabled=detail,onBack=back)
  var confirm by remember(state.detail.value?.id){mutableStateOf(false)}
  val resource=if(today)state.today else state.list
- RefreshContent(!detail && resource.phase==AthleteRoutinePhase.Loading,{if(!detail)refresh()}){
+ RefreshContent(!detail && (state.refreshing || resource.phase==AthleteRoutinePhase.Loading),{if(!detail)refresh()}){
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
    Text("Atleta · "+name,style=MaterialTheme.typography.labelLarge)
@@ -54,6 +54,15 @@ private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' 
    RefreshAction(refresh)
   }
   if(detail)TextButton(back){Text("Volver a rutinas")}
+  if(state.refreshing){LinearProgressIndicator(Modifier.fillMaxWidth());Text("Consultando y actualizando rutinas…")}
+  if(state.access in setOf(RoutineAccess.OfflineCached,RoutineAccess.OfflineCachedEmpty)){
+   Card(Modifier.fillMaxWidth()){Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+    Text(if(detail)"Copia sin conexión" else "Sin conexión · Modo caché",style=MaterialTheme.typography.titleLarge)
+    Text("Solo lectura. El acceso remoto no puede comprobarse sin conexión.")
+    state.syncedAt?.let{Text("Última sincronización: "+it.atZone(ZoneId.of("America/Merida")).format(DateTimeFormatter.ofPattern("d MMM yyyy HH:mm",Locale.forLanguageTag("es-MX"))))}
+    if(!detail)Text(if(state.access==RoutineAccess.OfflineCachedEmpty)"La última consulta autorizada no contenía rutinas." else "${resource.value.orEmpty().size} rutinas guardadas en este dispositivo")
+   }}
+  }
   if(state.pendingId!=null){
    Text(state.notice?:"Confirmando cumplimiento…")
    if(state.completion!=CompletionPhase.Sending)FitTrackButton("Comprobar resultado",check,enabled=!state.checking)
@@ -62,6 +71,22 @@ private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' 
   if(!detail && today){if(habitContent!=null)habitContent() else Text(gymDate().spanish(),style=MaterialTheme.typography.titleMedium)}
   if(!detail && !today)RoutineDateFilter(state.date?.toString().orEmpty()){filter(it.takeIf(String::isNotEmpty)?.let(LocalDate::parse))}
   when{
+   state.access==RoutineAccess.OfflineNoCache->{
+    Card(Modifier.fillMaxWidth()){Column(Modifier.padding(24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
+     Text("Sin conexión",style=MaterialTheme.typography.headlineMedium)
+     Text("No hay rutinas guardadas en este dispositivo.",style=MaterialTheme.typography.titleLarge)
+     Text("Conéctate a FitTrack para descargar una copia autorizada. Este estado no confirma ausencia de rutinas remotas.")
+     FitTrackButton("Reintentar conexión",refresh)
+    }}
+   }
+   state.access==RoutineAccess.Revoked || detail && state.detail.phase==AthleteRoutinePhase.Unavailable->{
+    Card(Modifier.fillMaxWidth()){Column(Modifier.padding(24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
+     Text("Esta rutina ya no está disponible.",style=MaterialTheme.typography.headlineMedium)
+     Text("Por protección de datos, los detalles no se muestran. Actualiza el estado de tu entrenador.")
+     FitTrackButton("Volver a mis rutinas",back)
+     FitTrackButton("Ver estado de mi entrenador",viewTrainer)
+    }}
+   }
    state.relationship.phase==AthleteRoutinePhase.Empty->Text("No tienes entrenador confirmado. Elige uno en Mi entrenador.")
    state.relationship.phase==AthleteRoutinePhase.Error->{Text("No se pudo consultar tu vínculo.");FitTrackButton("Reintentar",refresh)}
    detail->{
@@ -77,7 +102,7 @@ private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' 
      }
      r.completedAt?.let{Text("Cumplimiento confirmado: "+it.atZone(ZoneId.of("America/Merida")).format(DateTimeFormatter.ofPattern("d MMM yyyy HH:mm",Locale.forLanguageTag("es-MX"))))}
      if(r.status==RoutineStatus.CANCELLED)Text("Cancelada por finalización del vínculo.")
-     if(canCompleteRoutine(r,state.relationship.value,gymDate()))FitTrackButton("Completar rutina",{confirm=true},enabled=state.pendingId==null)
+     if(state.access==RoutineAccess.Online && !state.refreshing && canCompleteRoutine(r,state.relationship.value,gymDate()))FitTrackButton("Completar rutina",{confirm=true},enabled=state.pendingId==null)
     }else ResourceMessage(state.detail.phase,state.detail.error,refresh)
    }
    resource.phase==AthleteRoutinePhase.Content->{

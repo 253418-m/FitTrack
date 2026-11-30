@@ -1,5 +1,9 @@
 # Modelo relacional de FitTrack
 
+## P04.A · Modelo Room privado Android
+Esquema local versión 1 exportado en app/schemas/com.upchiapas.fittrack.core.database.RoutineDatabase/1.json. cached_routines: PK(ownerId,id), vínculo/entrenador/fecha/revisión/estado/syncedAt y payload público E14 sin ejercicios. cached_exercises: PK(ownerId,routineId,id), posición única por propietario/rutina, FK compuesta a rutinas ON DELETE CASCADE. routine_sync: PK(ownerId), vínculo/entrenador, fecha real de sincronización y relación pública. Cero metadatos significa nunca sincronizado; metadatos sin filas significa snapshot vacío confirmado. DAO reemplaza rutinas/ejercicios/metadatos en una transacción y elimina obsoletos; lectura propia transaccional, limpieza por cuenta y global de logout. No almacena tokens, contraseñas, correos privados ni invitaciones; PostgreSQL no cambia.
+
+
 ## P03.A · daily_habits vigente
 Nueva tabla daily_habits en f605habits01 (padre e604reviews01): id UUID PK, athlete_id UUID FK users RESTRICT, habit_date DATE, water_completed/sleep_completed/stretching_completed BOOLEAN, steps INTEGER, revision INTEGER, created_at/updated_at TIMESTAMPTZ UTC; todos NOT NULL. UNIQUE(athlete_id,habit_date), CHECK steps>=0 y revision>0. El índice único sirve a consultas por atleta/fecha; no hay contadores redundantes de progreso ni racha. DELETE físico solo hoy con UUID/revisión; nueva instancia obtiene otro UUID (protección ABA). Downgrade bloqueado si contiene registros; prueba de ida/vuelta solo en esquema aislado sin datos. Las entidades PLANNED de hábitos del archivo histórico quedan sustituidas por esta tabla de cuatro hábitos. Tablas previas intactas.
 

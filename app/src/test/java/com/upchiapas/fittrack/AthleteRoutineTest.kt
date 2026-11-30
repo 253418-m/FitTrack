@@ -31,7 +31,7 @@ class AthleteRoutineTest{
  }
  private inner class Coach:CoachingFake(){var active:CoachingRelationship?=this@AthleteRoutineTest.link;var offline=false;override suspend fun current():CoachingRelationship?{if(offline)throw CoachingFailure("OFFLINE");return active}}
  private class Session:SessionRepository{
-  override val state=MutableStateFlow<SessionState>(SessionState.Authenticated(User("a","Ana","ana","a@example.com",Role.ATHLETE),100))
+  override val state=MutableStateFlow<SessionState>(SessionState.Authenticated(User("a","Ana","ana","a@example.com",Role.ATHLETE),Long.MAX_VALUE))
   override suspend fun restore(){}
   override suspend fun logout(){state.value=SessionState.SignedOut()}
  }
