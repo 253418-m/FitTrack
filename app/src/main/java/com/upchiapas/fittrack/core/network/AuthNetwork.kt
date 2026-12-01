@@ -45,6 +45,7 @@ suspend fun <T> safeApi(json: Json, login: Boolean = false, block: suspend () ->
         400 -> if (code == "INVALID_INVITATION") AuthError.InvalidInvitation else AuthError.Validation
         401 -> if (login) AuthError.InvalidCredentials else AuthError.Expired
         403 -> AuthError.Forbidden
+        429 -> AuthError.RateLimited
         409 -> when(code) { "GYM_CAPACITY_REACHED" -> AuthError.CapacityReached; "USERNAME_CONFLICT" -> AuthError.UsernameConflict; "EMAIL_CONFLICT" -> AuthError.EmailConflict; else -> AuthError.Validation }
         422 -> AuthError.Validation
         in 500..599 -> AuthError.Unavailable

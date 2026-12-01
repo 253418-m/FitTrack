@@ -2,6 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
+from app.invitations.service import canonical_short_code
 from app.users.model import UserRole
 from app.users.schemas import PublicUser
 
@@ -14,7 +15,17 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
     password_confirmation: str = Field(min_length=8, max_length=128)
-    invitation_code: str = Field(min_length=16, max_length=128, repr=False)
+    invitation_code: str = Field(min_length=12, max_length=128, repr=False)
+
+    @field_validator("invitation_code")
+    @classmethod
+    def validate_invitation_code(cls, value: str) -> str:
+        canonical = canonical_short_code(value)
+        if canonical is not None:
+            return canonical
+        if len(value) < 16:
+            raise ValueError("Formato de invitación inválido")
+        return value
 
     @field_validator("name", mode="before")
     @classmethod

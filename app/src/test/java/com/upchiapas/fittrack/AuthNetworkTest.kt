@@ -43,7 +43,7 @@ class AuthNetworkTest {
         MockWebServer().use { server ->
             server.start()
             val api = Retrofit.Builder().baseUrl(server.url("/")).addConverterFactory(Json.asConverterFactory("application/json".toMediaType())).build().create(AuthApi::class.java)
-            for ((status, code, expected) in listOf(Triple(400,"INVALID_INVITATION",AuthError.InvalidInvitation),Triple(409,"GYM_CAPACITY_REACHED",AuthError.CapacityReached),Triple(401,"INVALID_CREDENTIALS",AuthError.InvalidCredentials),Triple(409,"USERNAME_CONFLICT",AuthError.UsernameConflict),Triple(409,"EMAIL_CONFLICT",AuthError.EmailConflict),Triple(422,"VALIDATION_ERROR",AuthError.Validation),Triple(403,"FORBIDDEN",AuthError.Forbidden))) {
+            for ((status, code, expected) in listOf(Triple(400,"INVALID_INVITATION",AuthError.InvalidInvitation),Triple(409,"GYM_CAPACITY_REACHED",AuthError.CapacityReached),Triple(401,"INVALID_CREDENTIALS",AuthError.InvalidCredentials),Triple(409,"USERNAME_CONFLICT",AuthError.UsernameConflict),Triple(409,"EMAIL_CONFLICT",AuthError.EmailConflict),Triple(429,"RATE_LIMITED",AuthError.RateLimited),Triple(422,"VALIDATION_ERROR",AuthError.Validation),Triple(403,"FORBIDDEN",AuthError.Forbidden))) {
                 server.enqueue(MockResponse().setResponseCode(status).setBody("""{"error":{"code":"$code","message":"private detail","details":[]}}"""))
                 try { safeApi(Json, login = true) { api.login(LoginDto("a@example.com","password")) }; fail() }
                 catch(e: AuthFailure) { assertEquals(expected,e.reason); assertFalse(e.message.orEmpty().contains("private detail")) }

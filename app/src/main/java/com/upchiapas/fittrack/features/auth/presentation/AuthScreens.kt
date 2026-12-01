@@ -18,17 +18,18 @@ fun AuthError.message(): String = when(this) {
     AuthError.InvalidInvitation -> "Invitación no válida. Solicita ayuda al gimnasio."
     AuthError.CapacityReached -> "No hay cupo disponible para completar el registro."
     AuthError.InvalidCredentials -> "Correo o contraseña incorrectos."
-    AuthError.Expired -> "Tu sesión ha expirado. Conéctate a Internet e inicia sesión para continuar."
+    AuthError.Expired -> "Tu sesión ha terminado. Inicia sesión nuevamente."
     AuthError.UsernameConflict -> "Este nombre de usuario ya está registrado."
     AuthError.EmailConflict -> "Este correo ya está registrado."
     AuthError.Validation -> "Revisa los campos: correo válido y contraseñas coincidentes dentro de los límites indicados."
     AuthError.Forbidden -> "No tienes permiso para realizar esta operación."
-    AuthError.Offline -> "No se pudo conectar con el servicio. Comprueba tu conexión y vuelve a intentarlo."
-    AuthError.Timeout -> "El servicio tardó demasiado. Vuelve a intentarlo."
-    AuthError.Unavailable -> "Servicio temporalmente no disponible."
-    AuthError.InvalidResponse -> "La respuesta del servicio no es válida."
-    AuthError.Storage -> "No se pudo proteger o eliminar la sesión. El acceso está bloqueado."
-    AuthError.Unexpected -> "No se pudo completar la operación."
+    AuthError.Offline -> "No pudimos conectarnos. Inténtalo de nuevo."
+    AuthError.Timeout -> "No pudimos conectarnos. Inténtalo de nuevo."
+    AuthError.Unavailable -> "No pudimos conectarnos. Inténtalo de nuevo más tarde."
+    AuthError.InvalidResponse -> "Algo salió mal. Inténtalo de nuevo."
+    AuthError.Storage -> "No pudimos mantener tu sesión segura. Inicia sesión nuevamente."
+    AuthError.RateLimited -> "Demasiados intentos. Espera un momento e inténtalo de nuevo."
+    AuthError.Unexpected -> "Algo salió mal. Inténtalo de nuevo."
 }
 @Composable
 fun AuthScreen(state: AuthUiState, registration: Boolean, onLogin: (LoginInput) -> Unit, onRegister: (RegisterInput) -> Unit, onSubmit: () -> Unit, onSwitch: () -> Unit, sessionError: AuthError? = null) {
@@ -60,7 +61,7 @@ fun AuthScreen(state: AuthUiState, registration: Boolean, onLogin: (LoginInput) 
         if (registration) FitTrackPasswordField("Confirmar contraseña", r.confirmation, { onRegister(r.copy(confirmation = it)) }, enabled = !state.loading,
             isError = r.confirmation.isNotEmpty() && r.confirmation != r.password)
         (state.error ?: sessionError)?.let { Text(it.message(), color = MaterialTheme.colorScheme.error) }
-        FitTrackButton(if (state.loading) "Verificando credenciales" else if (registration) "Crear cuenta" else "Iniciar sesión",
+        FitTrackButton(if (registration) "Crear cuenta" else "Iniciar sesión",
             onSubmit, Modifier.fillMaxWidth(), enabled = if (registration) AuthValidation.valid(r) else AuthValidation.valid(state.login), loading = state.loading)
         TextButton(onClick = onSwitch, enabled = !state.loading, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (registration) "Ya tengo cuenta: iniciar sesión" else "¿No tienes cuenta? Crear cuenta") }
     }
@@ -69,8 +70,8 @@ fun AuthScreen(state: AuthUiState, registration: Boolean, onLogin: (LoginInput) 
 fun SessionScreen(restoring: Boolean, error: AuthError? = null, onRetry: () -> Unit = {}, onLogout: () -> Unit = {}) {
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         FitTrackStateContent(if (restoring) FitTrackState.Loading else FitTrackState.Error,
-            if (restoring) "Restaurando sesión" else "Sesión sin validar",
-            if (restoring) "Verificando tu identidad con el servidor." else error?.message().orEmpty(),
+            if (restoring) "Iniciando sesión" else "No pudimos validar tu sesión",
+            if (restoring) "Comprobando tu sesión…" else error?.message().orEmpty(),
             actionLabel = if (restoring) null else "Reintentar", onAction = onRetry)
         if (!restoring) FitTrackButton("Cerrar sesión", onLogout)
     }
