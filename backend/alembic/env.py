@@ -1,6 +1,7 @@
 from alembic import context
 from sqlalchemy import create_engine, pool
 
+from app.contact import model as contact_model
 from app.core.config import get_settings
 from app.db.base import Base
 from app.habits import model as habits_model

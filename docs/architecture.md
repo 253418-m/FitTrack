@@ -181,6 +181,24 @@ El cliente Retrofit de E26 convierte el cuerpo y la cabecera `X-Routine-Completi
 
 Haptics expone UseCases por Hilt y guarda la preferencia por cuenta en DataStore. Android usa VibratorManager desde API 31 y Vibrator en API 26 a 30, con VIBRATE y un pulso de 100 ms. Sin motor o con la app en segundo plano se omite el pulso.
 
+## P06.A · Backend de Contáctame
+
+El módulo `app.contact` separa el router, los esquemas, el servicio y la persistencia. Reutiliza JWT, roles, sesión SQLAlchemy y errores normalizados. El servicio construye el recibo desde la fila insertada y lo entrega tras el commit. P06.B integra Retrofit, DTO y mappers, repositorio, casos de uso, Hilt, ViewModel, UiState, Compose e Intent externo. El correo se abre mediante un Intent independiente.
+
 ## P05.C.2 · Persistencia de sesión activa
 
 La sesión ACTIVE usa el almacenamiento cifrado convencional de SessionStore (AES-GCM y Keystore). Habilitar biometría prepara una copia del mismo JWT y vencimiento en un archivo excluido de respaldos. Esa copia exige autenticación fuerte por operación y vincula cuenta, vencimiento, versión e identificador mediante datos autenticados. API 26–29 usa la política heredada de autenticación por operación y API 30+ exige AUTH_BIOMETRIC_STRONG. El permiso USE_BIOMETRIC no requiere solicitud en ejecución. Al cerrar voluntariamente, SessionStore invalida primero la clave de la copia activa y reemplaza el ciphertext por un marcador REMEMBERED vinculado al identificador biométrico en una transacción DataStore. La ausencia de una sesión persistida equivale a SIGNED_OUT. La restauración activa y el acceso biométrico validan cuenta, rol y vigencia con GET /users/me mediante una credencial limitada a esa solicitud. Solo después se publica SessionSnapshot y, al acceder con biometría, primero se persiste ACTIVE. Cerrar sesión detiene pasos, conserva las observaciones de la cuenta recordada y aplica la limpieza de Room existente.
+
+## P06.R.1 · Consulta offline y capturas
+
+Durante una sesión vigente, una desconexión o un fallo temporal del servidor permite leer la copia de rutinas autorizada en Room. La interfaz distingue una lista sincronizada vacía de la ausencia de copia. Los rechazos de autorización siguen bloqueando el acceso.
+
+El último resumen de hábitos se conserva en memoria durante la sesión. Sobrevive a la recreación de pantallas y se muestra como pendiente de actualizar. Al cambiar la fecha en America/Merida, los datos del día anterior dejan de contar como progreso de hoy. La semana sigue visible y los días desconocidos se marcan como tales. El seguimiento conserva las observaciones locales del contexto autorizado y requiere confirmar el contexto del nuevo día antes de contabilizarlo. La reconexión vuelve a consultar el contexto y sincroniza según la cuenta, fecha y generación confirmadas.
+
+Tras la muerte del proceso, la política D03 sigue exigiendo revalidación remota antes de mostrar datos privados. Expirar el JWT, cerrar sesión o recibir un 401 bloquea el acceso.
+
+Las pantallas funcionales admiten capturas. La autenticación y las operaciones biométricas sensibles aplican FLAG_SECURE. Desde API 33, FitTrack desactiva las miniaturas de Recientes por separado. En versiones anteriores, las pantallas funcionales pueden aparecer en Recientes.
+
+## P06.C.1 · Confirmación y reconexión
+
+El usuario reportó capturas funcionales y observó la ausencia de confirmación de Contáctame y un indicador de desconexión persistente en pasos. El formulario presenta el recibo confirmado en un diálogo. Una respuesta real de resumen habilita el estado conectado y el seguimiento vuelve a intentar sincronizar sus observaciones pendientes. La comprobación física de estas correcciones queda pendiente.

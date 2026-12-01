@@ -66,16 +66,23 @@ class OfflineRoutineRepository(
         } catch (e: HttpException) {
             requireLease(owner, lease)
             if (e.code() in setOf(401, 403, 404)) local.invalidate(owner)
-            // HTTP errors are not an authorization for an offline fallback.
+            if (e.code() in 500..599) return@withLock cached(owner, lease, "SERVICE_UNAVAILABLE")
             throw RoutineFailure(when(e.code()) { 401 -> "UNAUTHENTICATED"; 403 -> "FORBIDDEN"; 404 -> "ROUTINE_NOT_FOUND"; else -> "SERVICE_UNAVAILABLE" })
         } catch (e: IOException) {
             requireLease(owner, lease)
-            val cached = local.read(owner, lease)
-            if (cached == null) AthleteSnapshot(RoutineAccess.OfflineNoCache, null, emptyList(), null)
-            else AthleteSnapshot(if(cached.second.isEmpty())RoutineAccess.OfflineCachedEmpty else RoutineAccess.OfflineCached,
-                json.decodeFromString<RelationshipDto>(cached.first.relationshipPayload).domain(), cached.second,
-                Instant.ofEpochMilli(cached.first.syncedAt), if(e is java.net.SocketTimeoutException)"TIMEOUT" else "OFFLINE")
+            cached(owner, lease, if(e is java.net.SocketTimeoutException) "TIMEOUT" else "OFFLINE")
         }
+    }
+
+    private suspend fun cached(owner: String, lease: Long, reason: String): AthleteSnapshot {
+        val cached = local.read(owner, lease)
+        requireLease(owner, lease)
+        if (cached == null) return AthleteSnapshot(RoutineAccess.OfflineNoCache, null, emptyList(), null)
+        return AthleteSnapshot(
+            if (cached.second.isEmpty()) RoutineAccess.OfflineCachedEmpty else RoutineAccess.OfflineCached,
+            json.decodeFromString<RelationshipDto>(cached.first.relationshipPayload).domain(),
+            cached.second, Instant.ofEpochMilli(cached.first.syncedAt), reason
+        )
     }
     private fun Routine.dto() = RoutineDto(id,relationshipId,MemberDto(athlete.id,athlete.name,athlete.username),
         MemberDto(trainer.id,trainer.name,trainer.username),scheduledDate.toString(),name,muscleGroup,level,
@@ -97,7 +104,12 @@ class OfflineRoutineRepository(
             requireLease(owner, lease)
             require(row.id == id && row.athlete.id == owner && row.relationshipId == cached.first.relationshipId)
             row
+        } catch(e: IOException) {
+            requireLease(owner, lease)
+            cached.second.firstOrNull { it.id == id }
         } catch(e: HttpException) {
+            requireLease(owner, lease)
+            if (e.code() in 500..599) return@withLock cached.second.firstOrNull { it.id == id }
             if(e.code() in setOf(401,403,404)) {
                 local.remove(owner, id)
                 if(e.code()!=401) {

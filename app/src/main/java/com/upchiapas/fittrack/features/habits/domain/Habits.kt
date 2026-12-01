@@ -12,16 +12,22 @@ data class HabitWeekDay(val date:LocalDate,val state:HabitWeekState,val record:H
 data class HabitSummary(val businessDate:LocalDate,val timeZone:String,val today:HabitDay,val completedCount:Int,
  val goalReached:Boolean,val progressPercent:Int,val goalCount:Int,val totalHabits:Int,
  val currentStreak:Int,val bestStreak:Int,val week:List<HabitWeekDay>,val history:List<HabitDay>)
+fun Exception.isTemporaryHabitReadFailure() = (this as? HabitFailure)?.code in setOf("OFFLINE", "TIMEOUT", "SERVICE_UNAVAILABLE")
+
 class HabitFailure(val code:String,val ambiguous:Boolean=false,val operation:HabitMutationKey?=null):Exception(code)
 interface HabitRepository {
  suspend fun daily(date:LocalDate):HabitDay
+ fun cachedSummary():HabitSummary? = null
  suspend fun summary():HabitSummary
  suspend fun save(day:HabitDay,draft:HabitDraft):HabitDay
  suspend fun reset(day:HabitDay)
  suspend fun steps(day:HabitDay,total:Int):HabitDay
 }
 class GetHabitDay(private val r:HabitRepository){suspend operator fun invoke(date:LocalDate)=r.daily(date)}
-class GetHabitSummary(private val r:HabitRepository){suspend operator fun invoke()=r.summary()}
+class GetHabitSummary(private val r:HabitRepository){
+ suspend operator fun invoke()=r.summary()
+ fun cached()=r.cachedSummary()
+}
 class SaveHabits(private val r:HabitRepository){suspend operator fun invoke(day:HabitDay,draft:HabitDraft)=r.save(day,draft)}
 class ResetHabits(private val r:HabitRepository){suspend operator fun invoke(day:HabitDay){if(!day.exists)throw HabitFailure("VALIDATION_ERROR");r.reset(day)}}
 class SyncHabitSteps(private val r:HabitRepository){suspend operator fun invoke(day:HabitDay,total:Int):HabitDay{if(total<0)throw HabitFailure("VALIDATION_ERROR");return r.steps(day,total)}}

@@ -119,3 +119,7 @@ Consulta de solo lectura confirmó desarrollo en bd7cce2c8602 con dos cuentas pr
 ## Estado vigente R2.1 · 28-11-2026
 
 Se autorizó y aplicó a600invites01 en fittrack_dev tras respaldo pg_dump verificado y restringido, sin alterar los dos usuarios previos. Las menciones R1–R2 a migración de desarrollo pendiente son históricas. HTTP y CLI reales pasaron; E2E Android permanece bloqueado por superficie negra en emulator-5554. Ver [evidencia R2.1](../docs/course-coverage.md). No se declara listo para versionado.
+
+## Contáctame
+
+E19 conserva los mensajes en PostgreSQL. SMTP fue descartado por ajuste al requerimiento docente. El Intent de correo es independiente. Los límites por cuenta se configuran con `CONTACT_LIMIT_10_MINUTES` (5) y `CONTACT_LIMIT_24_HOURS` (20).

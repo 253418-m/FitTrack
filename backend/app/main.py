@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from app.coaching.router import router as coaching_router
+from app.contact.router import router as contact_router
 
 from app.auth.router import router as auth_router
 from app.core.errors import install_error_handlers
@@ -10,6 +11,7 @@ install_error_handlers(app)
 app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(coaching_router)
+app.include_router(contact_router)
 from app.routines.router import router as routines_router
 app.include_router(routines_router)
 from app.habits.router import router as habits_router

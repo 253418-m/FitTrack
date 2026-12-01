@@ -253,6 +253,14 @@ Para C08, la validación automatizada cubre los eventos de atleta y entrenador. 
 
 C08 cuenta con pasos y una segunda integracion de hardware para vibracion. La comprobacion fisica de vibracion y la biometria quedan pendientes.
 
+## P06.A · Contáctame
+
+C03, C04, C05 y C09 incorporan la evidencia del endpoint E19 con autorización para ambos roles, persistencia transaccional y validación focalizada. RF-47 está implementado en el backend. La interfaz de HU06 y HU07/RF-48 están implementados. El flujo aporta trazabilidad a C02 y C06. P06.C mantiene pendientes la comprobación física, E2E y la entrega real de correo. Se conserva la aceptación docente de los tres tipos de hardware y el estado de C08.
+
 ## P05.C.2 · Persistencia de sesión activa
 
 P05.C.2 mantiene la trazabilidad de C03 con los estados ACTIVE, REMEMBERED y SIGNED_OUT, y de C08 con biometría fuerte por operación, sensor continuo de pasos y vibración. La restauración de ACTIVE usa el almacenamiento cifrado convencional. Para recuperar REMEMBERED se exige la operación biométrica y la validación de la sesión vigente. El usuario confirmó que la última versión funciona correctamente en su celular. Las pruebas instrumentadas y E2E siguen pendientes de ejecución. El usuario confirmó el 01-12-2026 que el docente aceptó la biometría como tercer tipo de hardware. El cierre de C08 sigue pendiente de las comprobaciones técnicas y evidencias restantes.
+
+## P06 · Validación reportada
+
+El usuario confirmó el 01-12-2026 que las últimas pruebas físicas fueron satisfactorias. La consulta de solo lectura confirmó dos mensajes de Contactame en PostgreSQL. La evidencia automatizada registrada incluye 102 pruebas backend aprobadas y una omitida, 129 pruebas Android aprobadas en P06.R.1 y las suites focalizadas de contacto y pasos posteriores. Las pruebas instrumentadas recientes se compilaron y permanecen pendientes de ejecución. FCM y despliegue siguen pendientes.

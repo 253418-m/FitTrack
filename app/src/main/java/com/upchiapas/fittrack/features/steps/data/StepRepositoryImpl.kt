@@ -101,8 +101,7 @@ class StepRepositoryImpl(
                     if (!valid(epoch) || !sensor.permitted() || !sensor.available()) break
                     if (!state.value.active && ioJob?.isActive != true) start()
                     if (clock.millis() >= nextSync) {
-                        if (state.value.active && state.value.pending > 0 && state.value.connected &&
-                            !uncertain && !needsReview) synchronize()
+                        if (state.value.active && state.value.pending > 0 && !uncertain && !needsReview) synchronize()
                         interval = if (state.value.phase == StepPhase.Error) (interval * 2).coerceAtMost(120_000L) else 30_000L
                         nextSync = clock.millis() + interval
                     }
@@ -118,7 +117,7 @@ class StepRepositoryImpl(
                 mutable.update { it.copy(connected = connected) }
                 if (previous == false && connected && account != null) {
                     if (needsReview || uncertain) reconcile() else {
-                        if (state.value.scope == null) refresh()
+                        refresh()
                         if (state.value.pending > 0) synchronize()
                     }
                     resumeTracking()
@@ -210,13 +209,14 @@ class StepRepositoryImpl(
         val receipt=writeKey ?: writes.pending.value?.takeIf {
             it.owner==account?.user?.id && it.action=="steps" && it.date==old?.date
         }
-        counter.clear(); persistence.clear()
+        // Keep the previous observation on disk until the next date is authorized.
+        counter.clear()
         writeKey=receipt; reviewKey=null
         uncertain=false; needsReview=receipt!=null && writes.pending.value==receipt
         mutable.update { it.copy(scope=null,observed=0,confirmed=0,active=false,summary=null,
             summaryFresh=false,reviewReady=false,phase=if(needsReview)StepPhase.NeedsReview else StepPhase.Idle) }
     }
-    private suspend fun apply(summary: HabitSummary, ticket: Long) {
+    private suspend fun apply(summary: HabitSummary, ticket: Long, fresh: Boolean = true) {
         currentCoroutineContext().ensureActive()
         if (!valid(ticket)) return
         val day = summary.today
@@ -237,7 +237,7 @@ class StepRepositoryImpl(
         val confirmed = if (changed) day.steps else maxOf(state.value.confirmed, day.steps)
         counter.reconcileConfirmed(confirmed)
         mutable.update { it.copy(scope = key, observed = counter.observed, confirmed = confirmed,
-            summary = summary, summaryFresh = true, available = sensor.available(), permitted = sensor.permitted(),
+            summary = summary, summaryFresh = fresh, connected = if (fresh) true else state.value.connected, available = sensor.available(), permitted = sensor.permitted(),
             lastSyncMillis = if (changed) null else it.lastSyncMillis,
             active = counter.active, reviewReady = false, phase = if (needsReview || uncertain) StepPhase.NeedsReview
                 else if (counter.active) StepPhase.Tracking else StepPhase.Idle, error = null) }
@@ -278,8 +278,15 @@ class StepRepositoryImpl(
                     apply(summary, ticket)
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { if (valid(ticket)) {
-                    if (denied(e)) removePrivate() else mutable.update {
-                        it.copy(phase = StepPhase.Error, error = "No se pudo consultar pasos.", summaryFresh = false)
+                    if (denied(e)) removePrivate() else {
+                        val cached = getSummary.cached()?.takeIf { it.businessDate == civilToday() }
+                        if (e.isTemporaryHabitReadFailure() && state.value.scope == null && cached != null) {
+                            apply(cached, ticket, fresh = false)
+                        }
+                        mutable.update {
+                            it.copy(phase = if (it.active) StepPhase.Tracking else StepPhase.Error,
+                                error = "No se pudo consultar pasos.", summaryFresh = false)
+                        }
                     }
                 } }
             }

@@ -22,7 +22,7 @@ data class HabitUiState(
  val phase:HabitPhase=HabitPhase.Idle,val pending:HabitOperation?=null,
  val checking:Boolean=false,val observed:Boolean=false,val summaryFresh:Boolean=false,
  val resetVersion:Long=0,val accountId:String?=null,
- val writeKey:HabitMutationKey?=null
+ val writeKey:HabitMutationKey?=null,val civilDate:LocalDate?=null
 ){
  val canEdit get()=confirmed!=null && !loading && pending==null && readError==null && (phase!=HabitPhase.Confirmed || summaryFresh)
  val dirty get()=draft!=null && draft!=confirmed?.draft
@@ -72,11 +72,12 @@ class HabitViewModel @Inject constructor(
    invalidateReads()
    loadJob=null
    mutable.update { old ->
-    old.copy(summary=null,confirmed=null,draft=null,loading=false,readError=null,summaryFresh=false,
+    old.copy(confirmed=null,draft=null,loading=false,readError=null,summaryFresh=false,
      phase=if(old.pending==null)HabitPhase.Idle else old.phase,
      notice=if(old.pending==null)null else old.notice)
    }
   }
+  mutable.update { it.copy(civilDate=today) }
   scheduleMidnight()
  }
 
@@ -143,8 +144,17 @@ class HabitViewModel @Inject constructor(
      else mutable.update{it.copy(loading=false,readError="No pudimos comprobar tus hábitos de hoy. Inténtalo de nuevo.")}
     }
    }catch(ex:CancellationException){throw ex}
-   catch(_:Exception){if(valid(e)&&v==readVersion)mutable.update{it.copy(loading=false,readError="No se pudo actualizar hábitos. Reintenta.",summaryFresh=false,
-    phase=if(it.phase==HabitPhase.Confirmed)HabitPhase.ReloadFailed else it.phase)}}
+   catch(ex:Exception){if(valid(e)&&v==readVersion) {
+    val temporary=ex.isTemporaryHabitReadFailure()
+    val cached=if(temporary)getSummary.cached() ?: mutable.value.summary else null
+    val today=cached?.today?.takeIf{it.date==civilDate()}
+    mutable.update { old -> old.copy(
+     summary=cached,confirmed=if(temporary)old.confirmed ?: today else null,
+     draft=if(temporary)old.draft ?: today?.draft else null,loading=false,summaryFresh=false,
+     readError="No se pudo actualizar hábitos. Reintenta.",
+     phase=if(old.phase==HabitPhase.Confirmed)HabitPhase.ReloadFailed else old.phase)
+    }
+   }}
   }
  }
  private fun applySummary(s:HabitSummary){

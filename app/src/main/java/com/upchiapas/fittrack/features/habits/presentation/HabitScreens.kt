@@ -36,32 +36,43 @@ import java.util.Locale
  val confirmed=state.confirmed
  LaunchedEffect(confirmed?.date,confirmed?.id){saveDialog=false}
  Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(16.dp)){
-  state.summary?.businessDate?.let{Text(it.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM, yyyy",Locale.forLanguageTag("es-MX"))),style=MaterialTheme.typography.titleMedium)}
+  (state.civilDate ?: state.summary?.businessDate)?.let{Text(it.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM, yyyy",Locale.forLanguageTag("es-MX"))),style=MaterialTheme.typography.titleMedium)}
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
    HabitPanel(Modifier.weight(1f)){Text("RACHA ACTUAL",style=MaterialTheme.typography.labelMedium)
-    Text(if(state.summaryFresh)streakLabel(state.summary?.currentStreak ?: 0) else "—",style=MaterialTheme.typography.headlineSmall)}
+    Text(state.summary?.currentStreak?.let(::streakLabel) ?: "—",style=MaterialTheme.typography.headlineSmall)}
    HabitPanel(Modifier.weight(1f)){Text("MEJOR RACHA",style=MaterialTheme.typography.labelMedium)
-    Text(if(state.summaryFresh)streakLabel(state.summary?.bestStreak ?: 0) else "—",style=MaterialTheme.typography.headlineSmall)}
+    Text(state.summary?.bestStreak?.let(::streakLabel) ?: "—",style=MaterialTheme.typography.headlineSmall)}
   }
   if(state.loading && confirmed==null){LinearProgressIndicator(Modifier.fillMaxWidth());Text("Actualizando tus hábitos…")}
   state.readError?.let{HabitPanel{Text(it,color=MaterialTheme.colorScheme.error);FitTrackButton("Reintentar hábitos",refresh)}}
-  if(state.summary!=null && !state.summaryFresh)Text("Resumen pendiente de actualizar.",color=MaterialTheme.colorScheme.onSurfaceVariant)
-  state.summary?.let{s->HabitPanel{
+  if(state.summary!=null && !state.summaryFresh)Text("Último resumen disponible. Pendiente de actualizar.",color=MaterialTheme.colorScheme.onSurfaceVariant)
+  val dates=state.civilDate?.let{today->(0L..6L).map{today.minusDays(today.dayOfWeek.value-1L).plusDays(it)}}
+  HabitPanel{
    Text("Semana activa",style=MaterialTheme.typography.titleLarge)
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-    s.week.forEachIndexed{index,day->
-     val reached=day.state==HabitWeekState.PAST_REACHED || day.state==HabitWeekState.TODAY_REACHED
-     val label=when(day.state){HabitWeekState.FUTURE->"Futuro";HabitWeekState.TODAY_PENDING->"Hoy pendiente";HabitWeekState.TODAY_REACHED->"Hoy con meta alcanzada";HabitWeekState.PAST_REACHED->"Meta alcanzada";HabitWeekState.PAST_NOT_REACHED->"Meta no alcanzada"}
-     Column(Modifier.weight(1f).heightIn(min=48.dp).semantics(mergeDescendants=true){contentDescription="${day.date}: $label"},
+    listOf("L","M","X","J","V","S","D").forEachIndexed{index,labelDay->
+     val date=dates?.get(index) ?: state.summary?.week?.getOrNull(index)?.date
+     val day=state.summary?.week?.firstOrNull{it.date==date}
+     val status=day?.state
+     val reached=status==HabitWeekState.PAST_REACHED || status==HabitWeekState.TODAY_REACHED
+     val label=when(status){null->"Sin datos";HabitWeekState.FUTURE->"Futuro";HabitWeekState.TODAY_PENDING->"Hoy pendiente";HabitWeekState.TODAY_REACHED->"Hoy con meta alcanzada";HabitWeekState.PAST_REACHED->"Meta alcanzada";HabitWeekState.PAST_NOT_REACHED->"Meta no alcanzada"}
+     Column(Modifier.weight(1f).heightIn(min=48.dp).semantics(mergeDescendants=true){contentDescription="${date ?: labelDay}: $label"},
       horizontalAlignment=androidx.compose.ui.Alignment.CenterHorizontally){
-      Text(listOf("L","M","X","J","V","S","D")[index],style=MaterialTheme.typography.labelMedium)
-      Text(if(reached)"✓" else if(day.state==HabitWeekState.FUTURE)"–" else "○",
+      Text(labelDay,style=MaterialTheme.typography.labelMedium)
+      Text(if(reached)"✓" else if(status==null || status==HabitWeekState.FUTURE)"–" else "○",
        color=if(reached)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
        style=MaterialTheme.typography.titleLarge)
      }
     }
    }
-  }}
+  }
+  if(confirmed==null) {
+   val local=steps?.takeIf{it.scope?.accountId==state.accountId && it.scope?.date==state.civilDate}
+   HabitPanel {
+    Text(local?.let{"${it.observed} pasos guardados en el dispositivo"} ?: "Pasos de hoy aún sin datos")
+    FitTrackButton("Ver seguimiento de pasos",openSteps)
+   }
+  }
   confirmed?.let{day->
    HabitPanel{
     Text("Progreso del día",style=MaterialTheme.typography.titleLarge)

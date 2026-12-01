@@ -20,15 +20,18 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.upchiapas.fittrack.core.designsystem.components.FitTrackButton
-import com.upchiapas.fittrack.features.auth.domain.SessionState
 import com.upchiapas.fittrack.features.biometrics.data.KeystoreOperation
 import com.upchiapas.fittrack.features.biometrics.domain.*
 
 @Composable
-internal fun BiometricHost(vm: BiometricViewModel, initializing: Boolean) {
+internal fun BiometricHost(vm: BiometricViewModel, initializing: Boolean, authenticated: Boolean) {
     val state by vm.state.collectAsStateWithLifecycle()
     val host = LocalActivity.current as? FragmentActivity
-    val secure = initializing || state.enabled || state.session is SessionState.Remembered
+    val secure = initializing || !authenticated || state.busy
+    DisposableEffect(host) {
+        if (Build.VERSION.SDK_INT >= 33) host?.setRecentsScreenshotEnabled(false)
+        onDispose { }
+    }
     DisposableEffect(host, secure) {
         val flag = WindowManager.LayoutParams.FLAG_SECURE
         val hadFlag = host?.window?.attributes?.flags?.and(flag) == flag

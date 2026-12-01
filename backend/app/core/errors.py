@@ -43,7 +43,10 @@ def install_error_handlers(app: FastAPI) -> None:
         for issue in exc.errors():
             location = issue.get("loc", ())
             field = str(location[-1]) if location else "request"
-            if field not in {"name", "username", "email", "password", "password_confirmation", "role"}:
+            public_fields = {"name", "username", "email", "password", "password_confirmation", "role"}
+            if request.url.path == "/api/v1/contact":
+                public_fields = {"subject", "message"}
+            if field not in public_fields:
                 field = "request"
             message = (
                 "Valor de contraseña inválido."

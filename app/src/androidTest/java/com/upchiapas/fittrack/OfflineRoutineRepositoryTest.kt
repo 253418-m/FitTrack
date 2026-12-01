@@ -67,6 +67,15 @@ class OfflineRoutineRepositoryTest {
   offline=true;assertEquals(RoutineAccess.OfflineCached,repo.refresh(a).access)
   assertEquals("Sentadillas",repo.detail(a,id,true)!!.exercises.single().name)
  }
+ @Test fun temporaryServerFailureUsesAuthorizedRoomSnapshot()=runBlocking{
+  assertEquals(RoutineAccess.Online,repo.refresh(a).access)
+  denial=503
+  repeat(2) {
+   val snapshot=repo.refresh(a)
+   assertEquals(RoutineAccess.OfflineCached,snapshot.access)
+  }
+  assertEquals("Sentadillas",repo.detail(a,id,true)!!.exercises.single().name)
+ }
  @Test fun noCacheDoesNotCreateMetadata()=runBlocking{
   offline=true;assertEquals(RoutineAccess.OfflineNoCache,repo.refresh(a).access);assertNull(db.routines().metadata(a))
  }
