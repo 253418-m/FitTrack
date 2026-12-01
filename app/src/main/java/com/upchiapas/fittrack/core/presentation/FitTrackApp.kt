@@ -21,6 +21,7 @@ import com.upchiapas.fittrack.features.biometrics.presentation.BiometricLoginAct
 import com.upchiapas.fittrack.features.biometrics.presentation.ForgetAccountDialog
 import com.upchiapas.fittrack.features.biometrics.domain.BiometricPurpose
 import com.upchiapas.fittrack.features.biometrics.domain.BiometricAvailability
+import com.upchiapas.fittrack.features.contact.presentation.ContactScreen
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 
@@ -32,6 +33,7 @@ import androidx.compose.foundation.verticalScroll
 @Serializable data object TrainerHome
 @Serializable data object TrainerIdentityDestination
 @Serializable data object SettingsDestination
+@Serializable data object ContactDestination
 
 @Composable
 internal fun FitTrackApp(
@@ -42,7 +44,7 @@ internal fun FitTrackApp(
     val session by root.state.collectAsStateWithLifecycle()
     val biometrics = biometricViewModel()
     val ready by root.ready.collectAsStateWithLifecycle()
-    BiometricHost(biometrics, initializing = !ready)
+    BiometricHost(biometrics, initializing = !ready, authenticated = session is SessionState.Authenticated)
     Surface(Modifier.fillMaxSize().safeDrawingPadding(), color = MaterialTheme.colorScheme.background) {
         if (!ready) SessionScreen(true) else when (val current = session) {
             SessionState.Restoring -> SessionScreen(true)
@@ -169,6 +171,9 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Un
             TrainerArea(user, { nav.navigate(SettingsDestination) })
         }
         if (user.role == Role.TRAINER) composable<TrainerIdentityDestination> { TrainerIdentity(user) { nav.popBackStack() } }
+        composable<ContactDestination> {
+            ContactScreen(user, hiltViewModel()) { nav.popBackStack() }
+        }
         composable<SettingsDestination> {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text("Configuración", style = MaterialTheme.typography.headlineMedium)
@@ -176,6 +181,7 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Un
                 Text("@${user.username}")
                 com.upchiapas.fittrack.features.haptics.presentation.VibrationSettings(user.id, athlete = user.role == Role.ATHLETE)
                 BiometricSettings(biometrics)
+                FitTrackButton("Contáctame", { nav.navigate(ContactDestination) { launchSingleTop = true } })
                 Text("Rol de la cuenta: ${if (user.role == Role.ATHLETE) "Atleta" else "Entrenador"}")
                 if (user.role == Role.TRAINER) FitTrackButton("Mi identificación", { nav.navigate(TrainerIdentityDestination) })
                 FitTrackButton("Volver", { nav.popBackStack() })

@@ -32,6 +32,7 @@ class HabitRepositoryImpl(private val api:HabitApi,private val json:Json,
    validate()
    if(result is HabitDay && (result.date!=day.date || result.resetGeneration!=day.resetGeneration ||
      !result.exists || (day.id!=null && result.id!=day.id) || (result.revision?:0)<(day.revision?:0))) throw HabitFailure("INVALID_RESPONSE",true)
+   if (action == "reset" && lastSummary?.first == lease) lastSummary = null
    lease?.ownerId?.let { owner ->
     coordinator.confirmed(owner, if (result is HabitDay) result else day, action == "reset", action)
     if (action == "manual" && result is HabitDay && result.crossedDailyGoal(day) &&
@@ -55,7 +56,24 @@ class HabitRepositoryImpl(private val api:HabitApi,private val json:Json,
  catch(e:IOException){currentCoroutineContext().ensureActive();throw HabitFailure("OFFLINE",write)}
  catch(e:Exception){currentCoroutineContext().ensureActive();throw HabitFailure("INVALID_RESPONSE",write)}
  override suspend fun daily(date:LocalDate)=call{api.daily(date.toString()).domain().also{require(it.date==date)}}
- override suspend fun summary()=call{api.summary().domain()}
+ @Volatile private var lastSummary: Pair<com.upchiapas.fittrack.core.network.TokenSnapshot, HabitSummary>? = null
+
+ override fun cachedSummary(): HabitSummary? = lastSummary?.let { (owner, summary) ->
+  summary.takeIf { session?.current == owner && owner.expiresAt > now() }
+ }
+
+ override suspend fun summary(): HabitSummary {
+  val owner = session?.current
+  try {
+   val summary = call { api.summary().domain() }
+   if (owner != null && owner.ownerId != null && owner == session.current && owner.expiresAt > now())
+    lastSummary = owner to summary
+   return summary
+  } catch (e: HabitFailure) {
+   if (!e.isTemporaryHabitReadFailure() && lastSummary?.first == owner) lastSummary = null
+   throw e
+  }
+ }
  override suspend fun save(day:HabitDay,draft:HabitDraft)=write(day,"manual"){lease->call(true){
   api.save(day.date.toString(),HabitWrite(day.id,day.revision,day.resetGeneration,draft.water,draft.sleep,draft.stretching),lease).domain().also{
    require(it.draft==draft && it.steps==day.steps)

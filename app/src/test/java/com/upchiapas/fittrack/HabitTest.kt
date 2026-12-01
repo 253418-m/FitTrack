@@ -70,7 +70,15 @@ class HabitTest{
    runCurrent()
    assertNull(vm.state.value.confirmed)
    assertNull(vm.state.value.draft)
+   assertEquals(12,vm.state.value.summary?.currentStreak)
+   assertFalse(vm.state.value.summaryFresh)
+   assertEquals(7,vm.state.value.summary?.week?.size)
    assertNotNull(vm.state.value.readError)
+   advanceTimeBy(Duration.ofHours(2).toMillis())
+   repeat(2) { vm.refresh(); runCurrent() }
+   assertNull(vm.state.value.confirmed)
+   assertEquals(12,vm.state.value.summary?.currentStreak)
+   assertFalse(vm.state.value.canEdit)
    r.readFail=false
    vm.refresh()
    runCurrent()

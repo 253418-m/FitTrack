@@ -170,6 +170,7 @@ fun StepScreen(
                 if (!state.connected) Text("Sin conexión")
                 when {
                     state.phase == StepPhase.Sending -> Text("Sincronizando pasos…")
+                    state.phase == StepPhase.Confirmed && state.pending == 0 -> Text("Pasos sincronizados")
                     state.pending > 0 && state.phase == StepPhase.Error -> Text("No se pudieron sincronizar los pasos.")
                     state.pending > 0 -> Text("Pasos guardados en el dispositivo")
                 }
