@@ -163,12 +163,12 @@ Todas las decisiones de esta tabla están **APPROVED por el usuario**. No consti
 | D05 | Contactame autenticado desde Configuración para ambos roles. Nombre/correo derivados del usuario, solo lectura; asunto 1–120 y mensaje 1–2000; POST /api/v1/contact y éxito tras 201 persistido. Sin SMTP/chat/tickets/panel. |
 | D06 | ACTION_SENDTO mailto con manejo de aplicación ausente. Dirección real autorizada pendiente; Intent aún no verificado. |
 | D07 | Conservar mensajes durante operación/evaluación MVP, acceso restringido y eliminación controlada posterior. Sin plazo exacto ni promesa de respuesta. |
-| D08 | HW01 vibración, HW02 biometría voluntaria y HW03 pasos mediante DataSources, RepositoryImpl, UseCases/Hilt; permisos, alternativas y cancelación. Aceptación docente biométrica pendiente; QR/cámara solo contingencia. |
+| D08 | HW01 vibración, HW02 biometría voluntaria y HW03 pasos mediante DataSources, RepositoryImpl, UseCases/Hilt; permisos, alternativas y cancelación. El usuario confirmó el 01-12-2026 que el docente aceptó la biometría como tercer hardware. La cámara con QR sigue siendo una contingencia. |
 | D09 | FCM/Admin: TRAINER_REQUEST_RECEIVED, TRAINER_REQUEST_ACCEPTED, TRAINER_REQUEST_REJECTED, ROUTINE_ASSIGNED; dispositivos asociados/desasociados con seguridad. WorkManager local solo si verifica meta pendiente. |
 | D10 | Conservar 22 etapas, ramas, puntos de integración y funcionalidades Should/Could acordadas; subetapas aprobadas según plan. |
 | D11 | Completar wireframes incrementalmente antes de cada feature Must, reutilizando componentes. Cobertura global parcial y C01 no completamente acreditado. |
 
-**Verificaciones externas abiertas:** correo real autorizado; aceptación docente de biometría y disponibilidad de hardware físico; brechas visuales Must; aclaración sobre historias por proceso y conversión de puntos; renderizado Mermaid y verificación independiente SVG; pruebas funcionales, seguridad, firewall, FCM y HTTPS. Estas verificaciones no suspenden la aprobación de alcance. Otras decisiones técnicas no incluidas, como el outbox o límites técnicos aún no fijados, conservan su estado propio.
+**Verificaciones externas abiertas:** correo real autorizado; disponibilidad de hardware físico; brechas visuales Must; aclaración sobre historias por proceso y conversión de puntos; renderizado Mermaid y verificación independiente SVG; pruebas funcionales, seguridad, firewall, FCM y HTTPS. Estas verificaciones no suspenden la aprobación de alcance. Otras decisiones técnicas no incluidas, como el outbox o límites técnicos aún no fijados, conservan su estado propio.
 
 ## Decisiones vigentes v6.0 (aprobadas por el usuario)
 

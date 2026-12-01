@@ -37,7 +37,7 @@ Inventario RF: 73 IDs históricos, 9 sustituidos, **64 vigentes: 60 Must, 4 Shou
 
 RNF vigentes consolidados (IDs nuevos, todos Must): RNF-01 autorización/privacidad/JWT; RNF-02 HTTPS y secretos fuera de Git; RNF-03 atomicidad, restricciones PostgreSQL y concurrencia; RNF-04 MVVM/Clean/Hilt y MainActivity SRP; RNF-05 Retrofit/Serialization/OkHttp/corrutinas; RNF-06 Room privado, lectura offline con JWT vigente y limpieza/revalidación; RNF-07 accesibilidad, español, Material 3 y fidelidad visual; RNF-08 pruebas UseCase/ViewModel con fakes y PostgreSQL real; RNF-09 Version Catalog y contribuciones reales; RNF-10 auditoría UTC, America/Merida y despliegue API/PostgreSQL con README URL real. **10 RNF Must, 0 Should/Could**; esta numeración consolida reglas previas, no afirma implementación.
 
-P03: agua 8 vasos, sueño 8 horas, estirar 10 minutos, pasos 8000 por sensor; sin sensor/permiso pendiente explicado, sin pasos ficticios. Rutina independiente, hábitos privados. Room, FCM, tres hardware (pasos/vibración/biometría), Contactame/Intent y HTTPS obligatorios; biometría aún requiere validación docente. Pagos/chat/múltiples gimnasios fuera de alcance.
+P03: agua 8 vasos, sueño 8 horas, estirar 10 minutos, pasos 8000 por sensor; sin sensor/permiso pendiente explicado, sin pasos ficticios. Rutina independiente, hábitos privados. Room, FCM, tres hardware (pasos/vibración/biometría), Contactame/Intent y HTTPS obligatorios. La aceptación docente de biometría como tercer hardware fue confirmada por el usuario el 01-12-2026. Pagos/chat/múltiples gimnasios fuera de alcance.
 
 ## Archivo histórico de implementación y decisiones previas
 

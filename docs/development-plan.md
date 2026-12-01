@@ -99,7 +99,7 @@ Base acreditada: auth PR4, P01 v6.0 PR5 merge 50bf766; P02.A 98cd0d0 y P02.B 53b
 | P03.A | Backend de cuatro hábitos privados y racha diaria Should desde persistencia real | 253699-bot |
 | P03.B | Hoy, hábitos y racha diaria Should; rutina independiente | 253418-m |
 | Room | Caché rutinas privada, offline JWT vigente, limpieza y revalidación | 253418-m |
-| Hardware | Pasos automáticos, vibración, biometría; validación docente de limitación biométrica | 253418-m |
+| Hardware | Pasos automáticos, vibración y biometría. El usuario confirmó la aceptación docente de la biometría el 01-12-2026 | 253418-m |
 | Contactame | API persistente e Intent real, manejo sin app | 253699-bot y 253418-m |
 | FCM | Instalación segura y al menos un evento real de negocio tras commit | Ambos |
 | AWS/HTTPS | API/PostgreSQL, URL pública real en README, prueba TLS | 253699-bot |

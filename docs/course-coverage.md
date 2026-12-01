@@ -110,7 +110,7 @@ Formalización documental, sin implementación adicional ni nuevas pruebas. Auth
 
 Objetivo v6.1 aprobado: [decisiones](decisions.md), [requisitos](requirements.md), [historias](user-stories.md), [procesos](business-processes.md). Cupos individuales, selección/cambio, opiniones Must, cancelación y niveles siguen PLANNED R3.1–R3.3; contrato v6.0 aún operativo. P02.C y P03, Room, hardware, Contactame/Intent, FCM real, AWS/HTTPS y URL pública siguen pendientes según [plan único](development-plan.md).
 
-Trazabilidad documental consolidada: 64 RF vigentes/10 RNF/43 HU; historias sustituidas no cuentan. No implica tres procesos completos ni LOGRADO global. Fidelidad visual, accesibilidad integral y limitación biométrica docente permanecen abiertas. No se inspeccionan PDFs docentes ni se atribuyen nuevas instrucciones al docente en R3.0.
+Trazabilidad documental consolidada: 64 RF vigentes/10 RNF/43 HU; historias sustituidas no cuentan. No implica tres procesos completos ni LOGRADO global. En R3.0 seguían abiertas la fidelidad visual, la accesibilidad integral y la aceptación docente de biometría. El usuario confirmó esta última el 01-12-2026. Las comprobaciones técnicas de C08 siguen pendientes. No se inspeccionan PDFs docentes ni se atribuyen nuevas instrucciones al docente en R3.0.
 
 ## Archivo histórico de implementación y decisiones previas
 
