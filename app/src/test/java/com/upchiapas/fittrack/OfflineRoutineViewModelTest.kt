@@ -33,7 +33,7 @@ class OfflineRoutineViewModelTest {
   var writes=0
   override suspend fun list(date:java.time.LocalDate?,athleteId:String?)=error("Use specialized snapshot")
   override suspend fun get(id:String)=row
-  override suspend fun complete(id:String):Routine {writes++;return row}
+  override suspend fun complete(id:String):RoutineCompletionResult {writes++;return RoutineCompletionResult(row,false)}
   override suspend fun create(input:CreateRoutineInput)=error("unsupported")
   override suspend fun update(id:String,input:UpdateRoutineInput)=error("unsupported")
   override suspend fun delete(id:String,revision:Int)=error("unsupported")

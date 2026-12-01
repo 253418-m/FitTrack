@@ -19,5 +19,10 @@ class RoutineRepositoryImpl(private val api:RoutineApi,private val json:Json):Ro
  override suspend fun create(input:CreateRoutineInput)=call{with(input){api.create(CreateBody(athleteId,scheduledDate.toString(),name.trim(),muscleGroup.trim(),level.trim(),durationMinutes,exercises.body())).domain()}}
  override suspend fun update(id:String,input:UpdateRoutineInput)=call{with(input){api.update(id,UpdateBody(scheduledDate.toString(),name.trim(),muscleGroup.trim(),level.trim(),durationMinutes,exercises.body(),expectedRevision)).domain()}}
  override suspend fun delete(id:String,revision:Int)=call{api.delete(id,revision)}
- override suspend fun complete(id:String)=call{api.complete(id).domain()}
+ override suspend fun complete(id:String)=call{
+  val response=api.complete(id)
+  if(!response.isSuccessful)throw HttpException(response)
+  val created=response.headers().values("X-Routine-Completion-Created").singleOrNull()=="true"
+  RoutineCompletionResult(requireNotNull(response.body()).domain(),created)
+ }
 }

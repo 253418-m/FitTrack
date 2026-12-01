@@ -40,11 +40,25 @@ def test_authenticated_android_workflow(api):
     sock = socket.socket()
     server = None
     worker = None
+    completion_receipts = []
+
+    async def observe_completion(scope, receive, send):
+        async def capture(message):
+            if message["type"] == "http.response.start" and message["status"] == 200:
+                values = dict(message.get("headers", []))
+                completion_receipts.append(values.get(b"x-routine-completion-created"))
+            await send(message)
+
+        if scope["type"] == "http" and scope["method"] == "POST" and scope["path"].endswith("/complete"):
+            await app(scope, receive, capture)
+        else:
+            await app(scope, receive, send)
+
     def device(*args):
         return subprocess.run([adb,"-s","emulator-5554",*args],capture_output=True,timeout=240)
     try:
         sock.bind(("127.0.0.1",8000))
-        server=uvicorn.Server(uvicorn.Config(app,log_level="critical",access_log=False))
+        server=uvicorn.Server(uvicorn.Config(observe_completion,log_level="critical",access_log=False))
         worker=threading.Thread(target=server.run,kwargs={"sockets":[sock]},daemon=True)
         worker.start()
         for _ in range(100):
@@ -65,6 +79,7 @@ def test_authenticated_android_workflow(api):
                     if line.startswith(("Error in", "java.lang.", "Reason:", "INSTRUMENTATION_RESULT")):
                         print(line.replace(password, "[REDACTED]"))
                 pytest.fail("Android UI workflow failed; see sanitized diagnostics", pytrace=False)
+        assert completion_receipts == [b"true"]
         with Session(engine) as db:
             rows=list(db.scalars(select(Routine).where(Routine.athlete_id==UUID(members["athlete"]["id"]))))
             assert len(rows)==1 and rows[0].name=="QA Rutina de integracion"
@@ -109,7 +124,8 @@ def test_authenticated_android_workflow(api):
         assert http("GET","/coaching/athletes/"+members["athlete"]["id"],"trainer")[0]==200
         item=http("GET","/routines","athlete")[1][0]; rid=item["id"]
         assert item["status"]=="COMPLETED" and item["completed_at"]
-        assert http("POST","/routines/"+rid+"/complete","athlete")[1]==item
+        assert http("POST","/routines/"+rid+"/complete","athlete")==(200,item)
+        assert completion_receipts == [b"true", b"false"]
         assert http("GET","/routines/"+rid,"other")[0] in (403,404)
         assert http("POST","/routines/"+rid+"/complete","trainer")[0]==403
         assert http("DELETE","/routines/"+rid+"?expected_revision="+str(item["revision"]),"trainer")[0]==409

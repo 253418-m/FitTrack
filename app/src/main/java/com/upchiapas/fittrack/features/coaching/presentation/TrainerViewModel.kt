@@ -14,24 +14,24 @@ data class TrainerState(
  val athletes: CoachingResource<List<CoachingRelationship>> = CoachingResource(),
  val capacity: CoachingResource<TrainerCapacity> = CoachingResource(),
  val detail: CoachingRelationship? = null, val detailAthleteId: String? = null,
- val detailPhase: DetailPhase = DetailPhase.Initial, val detailError: String? = null,
+ val detailPhase: DetailPhase = DetailPhase.Initial, val detailError: String? = null, val detailRefreshing:Boolean=false,
  val reviews: ReviewFeed = ReviewFeed()
 )
 fun coachingMessage(code:String):String=when(code){
- "UNAUTHENTICATED"->"La sesión ha expirado."
+ "UNAUTHENTICATED"->"Tu sesión ha terminado. Inicia sesión nuevamente."
  "FORBIDDEN"->"No tienes permiso para esta operación."
  "MEMBERSHIP_REQUIRED"->"Tu membresía requiere revisión del gimnasio."
  "TRAINER_NOT_FOUND","ATHLETE_NOT_FOUND","RELATIONSHIP_NOT_FOUND","NOT_FOUND"->"El recurso ya no está disponible."
- "TRAINER_CAPACITY_FULL"->"El cupo del entrenador se agotó. El vínculo anterior se conserva; revisa la disponibilidad."
- "VERSION_CONFLICT"->"Tu vínculo cambió. Actualiza el estado antes de tomar otra decisión."
- "ACTIVE_RELATIONSHIP_EXISTS","RELATIONSHIP_NOT_ACTIVE","CONFLICT"->"El estado del vínculo cambió. Actualiza la información."
+ "TRAINER_CAPACITY_FULL"->"El entrenador ya no tiene lugares disponibles. Tu elección anterior se conserva."
+ "VERSION_CONFLICT"->"Tu relación con el entrenador cambió. Actualiza antes de continuar."
+ "ACTIVE_RELATIONSHIP_EXISTS","RELATIONSHIP_NOT_ACTIVE","CONFLICT"->"Tu relación con el entrenador cambió. Actualiza antes de continuar."
  "REVIEW_NOT_ELIGIBLE"->"Para valorar necesitas un vínculo activo y una rutina completada de ese entrenador."
  "VALIDATION_ERROR"->"Revisa los datos enviados."
- "TIMEOUT"->"El servicio tardó demasiado."
- "OFFLINE"->"No hay conexión. Reintenta cuando esté disponible."
- "SERVICE_UNAVAILABLE"->"El servicio no está disponible."
- "INVALID_RESPONSE"->"La respuesta del servicio no es válida."
- else->"No se pudo completar la operación."
+ "TIMEOUT"->"No pudimos conectarnos. Inténtalo de nuevo."
+ "OFFLINE"->"No hay conexión. Inténtalo de nuevo cuando estés en línea."
+ "SERVICE_UNAVAILABLE"->"No pudimos completar la solicitud. Inténtalo de nuevo más tarde."
+ "INVALID_RESPONSE"->"Algo salió mal. Inténtalo de nuevo."
+ else->"Algo salió mal. Inténtalo de nuevo."
 }
 @HiltViewModel class TrainerViewModel @Inject constructor(
  private val athletes:GetAthletes,private val capacity:GetTrainerCapacity,
@@ -60,17 +60,17 @@ fun coachingMessage(code:String):String=when(code){
   if(session==null)return
   val ticket=epoch
   if(athleteJob?.isActive!=true){
-   mutable.update{it.copy(athletes=it.athletes.copy(phase=LoadPhase.Loading,error=null))}
+   mutable.update{it.copy(athletes=it.athletes.copy(phase=if(it.athletes.phase==LoadPhase.Content)LoadPhase.Content else LoadPhase.Loading,error=null,refreshing=true))}
    athleteJob=viewModelScope.launch{
     try{val result=athletes();if(valid(ticket))mutable.update{it.copy(athletes=CoachingResource(LoadPhase.Content,result))}}
-    catch(e:CancellationException){throw e}catch(e:Exception){if(valid(ticket))mutable.update{it.copy(athletes=it.athletes.copy(phase=LoadPhase.Error,error=message(e)))}}
+    catch(e:CancellationException){throw e}catch(e:Exception){if(valid(ticket))mutable.update{it.copy(athletes=CoachingResource(LoadPhase.Error,error=message(e)))}}
    }
   }
   if(capacityJob?.isActive!=true){
-   mutable.update{it.copy(capacity=it.capacity.copy(phase=LoadPhase.Loading,error=null))}
+   mutable.update{it.copy(capacity=it.capacity.copy(phase=if(it.capacity.phase==LoadPhase.Content)LoadPhase.Content else LoadPhase.Loading,error=null,refreshing=true))}
    capacityJob=viewModelScope.launch{
     try{val result=capacity();if(valid(ticket))mutable.update{it.copy(capacity=CoachingResource(LoadPhase.Content,result))}}
-    catch(e:CancellationException){throw e}catch(e:Exception){if(valid(ticket))mutable.update{it.copy(capacity=it.capacity.copy(phase=LoadPhase.Error,error=message(e)))}}
+    catch(e:CancellationException){throw e}catch(e:Exception){if(valid(ticket))mutable.update{it.copy(capacity=CoachingResource(LoadPhase.Error,error=message(e)))}}
    }
   }
   if(id!=null)loadDetail(id)
@@ -78,27 +78,31 @@ fun coachingMessage(code:String):String=when(code){
  private fun loadDetail(id:String){
   if(detailJob?.isActive==true && state.value.detailAthleteId==id)return
   detailJob?.cancel();val ticket=epoch;val version=++detailVersion
-  mutable.update{it.copy(detail=null,detailAthleteId=id,detailPhase=DetailPhase.Loading,detailError=null)}
+  mutable.update { old ->
+   val same=old.detailAthleteId==id && old.detailPhase==DetailPhase.Content
+   old.copy(detail=old.detail.takeIf{same},detailAthleteId=id,detailPhase=if(same)old.detailPhase else DetailPhase.Loading,detailError=null,detailRefreshing=true)
+  }
   detailJob=viewModelScope.launch{
    try{val result=detail(id);if(valid(ticket)&&version==detailVersion)mutable.update{
-    if(result.athlete.id!=id)it.copy(detailPhase=DetailPhase.Error,detailError="La respuesta no corresponde al atleta solicitado.")
-    else it.copy(detail=result,detailPhase=DetailPhase.Content)
+    if(result.athlete.id!=id)it.copy(detail=null,detailRefreshing=false,detailPhase=DetailPhase.Error,detailError="La respuesta no corresponde al atleta solicitado.")
+    else it.copy(detail=result,detailPhase=DetailPhase.Content,detailRefreshing=false)
    }}catch(e:CancellationException){throw e}catch(e:Exception){if(valid(ticket)&&version==detailVersion)mutable.update{
-    it.copy(detail=null,detailPhase=if((e as? CoachingFailure)?.code in setOf("ATHLETE_NOT_FOUND","RELATIONSHIP_NOT_FOUND","NOT_FOUND"))DetailPhase.Unavailable else DetailPhase.Error,detailError=message(e))
+    it.copy(detail=null,detailRefreshing=false,detailPhase=if((e as? CoachingFailure)?.code in setOf("ATHLETE_NOT_FOUND","RELATIONSHIP_NOT_FOUND","NOT_FOUND"))DetailPhase.Unavailable else DetailPhase.Error,detailError=message(e))
    }}
   }
  }
  fun loadReviews(reset:Boolean=false){
-  if(session==null || reviewsJob?.isActive==true && !reset)return
+  if(session==null || reviewsJob?.isActive==true &&
+    (!reset || state.value.reviews.refreshing || state.value.reviews.phase==LoadPhase.Loading))return
   reviewsJob?.cancel();val ticket=epoch;val version=++reviewsVersion
   val offset=if(reset)0 else state.value.reviews.nextOffset
   if(!reset && state.value.reviews.phase==LoadPhase.Content && offset>=state.value.reviews.total)return
-  mutable.update{it.copy(reviews=if(reset)ReviewFeed(LoadPhase.Loading) else it.reviews.copy(moreLoading=true,error=null))}
+  mutable.update{it.copy(reviews=if(reset && it.reviews.phase!=LoadPhase.Content)ReviewFeed(LoadPhase.Loading) else it.reviews.copy(moreLoading=!reset,error=null,refreshing=reset))}
   reviewsJob=viewModelScope.launch{
    try{val page=reviews(20,offset);if(valid(ticket) && version==reviewsVersion)mutable.update{
     it.copy(reviews=ReviewFeed(LoadPhase.Content,((if(reset)emptyList() else it.reviews.items)+page.items).distinctBy{r->r.id},page.total,page.offset+page.items.size))
    }}catch(e:CancellationException){throw e}catch(e:Exception){if(valid(ticket) && version==reviewsVersion)mutable.update{
-    it.copy(reviews=it.reviews.copy(phase=if(reset)LoadPhase.Error else it.reviews.phase,moreLoading=false,error=message(e)))
+    it.copy(reviews=it.reviews.copy(phase=if(reset)LoadPhase.Error else it.reviews.phase,moreLoading=false,refreshing=false,error=message(e)))
    }}
   }
  }

@@ -47,7 +47,7 @@ class CoachingScreenInstrumentedTest {
  @Test fun transportErrorIsNotUnavailable(){
   compose.setContent{FitTrackTheme{TrainerScreen(TrainerState(detailPhase=DetailPhase.Error),"Detalle del atleta")}}
   compose.onNodeWithText("El vínculo no está disponible. Puedes regresar.").assertDoesNotExist()
-  compose.onNodeWithContentDescription("Actualizar informacion").assertIsEnabled()
+  compose.onNodeWithText("Reintentar").assertIsEnabled()
  }
  @Test fun identityCopiesUsernameAndHidesUuid(){
   val id="12345678-1234-4234-8234-123456789abc"

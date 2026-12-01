@@ -25,5 +25,5 @@ interface RoutineApi {
  @POST("api/v1/routines") suspend fun create(@Body input:CreateBody):RoutineDto
  @PUT("api/v1/routines/{id}") suspend fun update(@Path("id")id:String,@Body input:UpdateBody):RoutineDto
  @DELETE("api/v1/routines/{id}") suspend fun delete(@Path("id")id:String,@Query("expected_revision")revision:Int)
- @POST("api/v1/routines/{id}/complete") suspend fun complete(@Path("id")id:String):RoutineDto
+ @POST("api/v1/routines/{id}/complete") suspend fun complete(@Path("id")id:String):retrofit2.Response<RoutineDto>
 }

@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.*
+import androidx.navigation.NavDestination.Companion.hasRoute
 import com.upchiapas.fittrack.core.designsystem.components.*
 import com.upchiapas.fittrack.features.auth.domain.*
 import com.upchiapas.fittrack.features.auth.presentation.*
@@ -86,44 +87,49 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit) {
         }
     }
     var confirm by remember { mutableStateOf(false) }
-    var athleteTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
-    NavHost(nav, if (user.role == Role.ATHLETE) AthleteHome else TrainerHome) {
+    var athleteTab by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
+    val entry by nav.currentBackStackEntryAsState()
+    val destination = entry?.destination
+    val inCoaching = destination?.hasRoute<AthleteCoachingDestination>() == true
+    val inSteps = destination?.hasRoute<StepDestination>() == true
+    val showBar = user.role == Role.ATHLETE &&
+        (destination == null || destination.hasRoute<AthleteHome>() || inCoaching || inSteps)
+    fun openCoaching() {
+        nav.navigate(AthleteCoachingDestination) {
+            popUpTo<AthleteHome>()
+            launchSingleTop = true
+        }
+    }
+    Scaffold(bottomBar = {
+        if (showBar) AthleteNavigationBar(if (inCoaching) 2 else if (inSteps) 0 else athleteTab) { index ->
+            if (index == 2) {
+                if (!inCoaching) openCoaching()
+            } else if (inCoaching || inSteps || index != athleteTab) {
+                athleteTab = index
+                if (inCoaching || inSteps) nav.popBackStack<AthleteHome>(inclusive = false)
+            }
+        }
+    }) { padding ->
+    NavHost(nav, if (user.role == Role.ATHLETE) AthleteHome else TrainerHome,
+        modifier = Modifier.fillMaxSize().padding(padding)) {
         if (user.role == Role.ATHLETE) composable<AthleteHome> {
             val routineVm: com.upchiapas.fittrack.features.routines.presentation.AthleteRoutineViewModel = hiltViewModel(viewModelStoreOwner = coachingOwner)
             val habitVm: com.upchiapas.fittrack.features.habits.presentation.HabitViewModel = hiltViewModel(viewModelStoreOwner = coachingOwner)
             val stepVm: com.upchiapas.fittrack.features.steps.presentation.StepViewModel = hiltViewModel(viewModelStoreOwner = coachingOwner)
-            val tab=athleteTab
-            Scaffold(bottomBar = {
-                AthleteNavigationBar(tab) { index ->
-                    if(index == 2) nav.navigate(AthleteCoachingDestination) else athleteTab=index
-                }
-            }) { padding ->
-                Box(Modifier.padding(padding)) {
-                    key(tab) {
-                        com.upchiapas.fittrack.features.routines.presentation.AthleteRoutineRoute(
-                            routineVm, tab == 0, user.name, { nav.navigate(SettingsDestination) },
-                            habitContent = { com.upchiapas.fittrack.features.habits.presentation.HabitRoute(habitVm,user.id,stepVm) { nav.navigate(StepDestination) { launchSingleTop=true } } },
-                            refreshHabits = habitVm::refresh, viewTrainer = { nav.navigate(AthleteCoachingDestination) })
-                    }
-                }
+            key(athleteTab) {
+                com.upchiapas.fittrack.features.routines.presentation.AthleteRoutineRoute(
+                    routineVm, athleteTab == 0, user.name, { nav.navigate(SettingsDestination) },
+                    habitContent = { com.upchiapas.fittrack.features.habits.presentation.HabitRoute(habitVm,user.id,stepVm) { nav.navigate(StepDestination) { launchSingleTop=true } } },
+                    refreshHabits = habitVm::refresh, viewTrainer = ::openCoaching)
             }
         }
         if (user.role == Role.ATHLETE) composable<StepDestination> {
             val vm: com.upchiapas.fittrack.features.steps.presentation.StepViewModel = hiltViewModel(viewModelStoreOwner = coachingOwner)
-            Scaffold(bottomBar = {
-                AthleteNavigationBar(0) { index ->
-                    if(index==2) nav.navigate(AthleteCoachingDestination) else {
-                        athleteTab=index
-                        nav.popBackStack(AthleteHome,false)
-                    }
-                }
-            }) { padding ->
-                Box(Modifier.padding(padding)) {
-                    com.upchiapas.fittrack.features.steps.presentation.StepRoute(vm,user.id) { nav.popBackStack() }
-                }
-            }
+            com.upchiapas.fittrack.features.steps.presentation.StepRoute(vm,user.id) { nav.popBackStack() }
         }
-        if (user.role == Role.ATHLETE) composable<AthleteCoachingDestination> { AthleteCoachingArea({ nav.popBackStack() }, vm = hiltViewModel(viewModelStoreOwner = coachingOwner)) }
+        if (user.role == Role.ATHLETE) composable<AthleteCoachingDestination> {
+            AthleteCoachingArea({ nav.popBackStack() }, vm = hiltViewModel(viewModelStoreOwner = coachingOwner))
+        }
         if (user.role == Role.TRAINER) composable<TrainerHome> {
             TrainerArea(user, { nav.navigate(SettingsDestination) })
         }
@@ -140,6 +146,7 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit) {
                 FitTrackButton("Cerrar sesión", { confirm = true })
             }
         }
+    }
     }
     if (confirm) FitTrackDialog("Cerrar sesión", "¿Quieres cerrar tu sesión en este dispositivo?", "Cerrar sesión", "Cancelar",
         { confirm = false; onLogout() }, { confirm = false }, destructive = true)

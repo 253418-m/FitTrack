@@ -1,8 +1,12 @@
 package com.upchiapas.fittrack.core.designsystem.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -49,13 +53,20 @@ fun FitTrackButton(
         ),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
     ) {
-        if (loading) {
-            CircularProgressIndicator(modifier = Modifier.width(18.dp), color = content, strokeWidth = 2.dp)
-            Spacer(Modifier.width(8.dp))
-        } else if (icon != null) {
-            icon()
-            Spacer(Modifier.width(8.dp))
+        Box(contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier.alpha(if (loading) 0f else 1f),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (icon != null) {
+                    icon()
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(text, style = MaterialTheme.typography.labelLarge)
+            }
+            if (loading) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            }
         }
-        Text(text, style = MaterialTheme.typography.labelLarge)
     }
 }

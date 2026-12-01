@@ -131,9 +131,10 @@ def complete(db, user_id, routine_id):
     authorized(db, link.trainer_id)
     if item.cancelled_at or item.scheduled_date != gym_today():
         conflict("ROUTINE_NOT_COMPLETABLE")
-    if item.completion is None:
+    created = item.completion is None
+    if created:
         now = db.scalar(select(func.clock_timestamp()))
         item.completion = RoutineCompletion(completed_at=now)
         item.updated_at, item.revision = now, item.revision + 1
         flush(db)
-    return response(db,item,link,trainer)
+    return response(db,item,link,trainer), created

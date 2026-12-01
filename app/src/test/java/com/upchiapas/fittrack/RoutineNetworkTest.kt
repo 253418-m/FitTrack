@@ -19,6 +19,23 @@ class RoutineNetworkTest{
    val request=s.takeRequest();assertEquals(0L,request.bodySize);assertEquals("POST",request.method)
   }
  }
+ @Test fun completionRequiresExactlyOneExplicitTrueHeader()=runTest{
+  MockWebServer().use{s->s.start()
+   val api=Retrofit.Builder().baseUrl(s.url("/")).addConverterFactory(Json.asConverterFactory("application/json".toMediaType())).build().create(RoutineApi::class.java)
+   val repo=RoutineRepositoryImpl(api,Json)
+   val id="00000000-0000-0000-0000-000000000001"
+   val member=MemberDto(id,"Test","test")
+   val ts="2026-11-30T00:00:00Z"
+   val body=Json.encodeToString(RoutineDto.serializer(),RoutineDto(id,id,member,member,"2026-11-30",
+    "Rutina","Pierna","Principiante",30,"COMPLETED",ts,ts,ts,2,listOf(ExerciseDto(id,"Sentadilla",3,12,0))))
+   for(headers in listOf(listOf("true"),listOf("false"),emptyList(),listOf("yes"),listOf("true","false"))){
+    s.enqueue(MockResponse().setBody(body).apply{headers.forEach{addHeader("X-Routine-Completion-Created",it)}})
+    val result=repo.complete(id)
+    assertEquals(2,result.routine.revision)
+    assertEquals(headers==listOf("true"),result.created)
+   }
+  }
+ }
  @Test fun athleteFilterAndDetailRoutes()=runTest{
   MockWebServer().use{s->s.start()
    val api=Retrofit.Builder().baseUrl(s.url("/")).addConverterFactory(Json.asConverterFactory("application/json".toMediaType())).build().create(RoutineApi::class.java)

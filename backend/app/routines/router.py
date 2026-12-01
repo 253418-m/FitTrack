@@ -41,8 +41,20 @@ async def no_body(request:Request):
     if await request.body():
         raise ApiError(422, "VALIDATION_ERROR", "Esta operación no admite cuerpo.")
 
-@router.post("/{id}/complete", response_model=RoutineResponse, dependencies=[Depends(no_body)])
-def complete(id:UUID, user=Depends(athlete), db:Session=Depends(get_db)):
-    result=s.complete(db,user.id,id)
+COMPLETION_CREATED_HEADER = "X-Routine-Completion-Created"
+
+
+@router.post(
+    "/{id}/complete",
+    response_model=RoutineResponse,
+    dependencies=[Depends(no_body)],
+    responses={200: {"headers": {COMPLETION_CREATED_HEADER: {
+        "description": "Whether this request created the completion.",
+        "schema": {"type": "string", "enum": ["true", "false"]},
+    }}}},
+)
+def complete(id: UUID, response: Response, user=Depends(athlete), db: Session=Depends(get_db)):
+    result, created = s.complete(db, user.id, id)
     db.commit()
+    response.headers[COMPLETION_CREATED_HEADER] = "true" if created else "false"
     return result

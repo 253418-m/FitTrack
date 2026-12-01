@@ -75,10 +75,9 @@ import com.upchiapas.fittrack.core.designsystem.components.*
 }
 @Composable fun TrainerScreen(state:TrainerState,title:String,refresh:()->Unit={},open:(String)->Unit={},
  expectedAthleteId:String?=null,routines:()->Unit={},more:()->Unit={}){
- RefreshContent(when(title){"Mis opiniones"->state.reviews.phase==LoadPhase.Loading;"Mis atletas"->state.athletes.phase==LoadPhase.Loading;else->false},{if(title!="Detalle del atleta")refresh()}){
+ RefreshContent(when(title){"Mis opiniones"->state.reviews.refreshing || state.reviews.phase==LoadPhase.Loading;"Mis atletas"->state.athletes.refreshing || state.capacity.refreshing || state.athletes.phase==LoadPhase.Loading;else->state.detailRefreshing || state.detailPhase==DetailPhase.Loading},refresh){
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
   Text(title,style=MaterialTheme.typography.headlineMedium)
-  if(title=="Detalle del atleta")RefreshAction(refresh) else TextButton(refresh,modifier=Modifier.heightIn(min=48.dp)){Text("Actualizar")}
   when(title){
    "Mis atletas"->{
     LoadNotice(state.capacity.phase,state.capacity.error,"Consultando capacidad...",refresh)

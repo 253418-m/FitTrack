@@ -64,6 +64,17 @@ def test_validation(assigned,change):
     g,_=assigned
     assert call(g,"post","/routines","t",json=body(g)|change).status_code==422
 
+def test_create_keeps_civil_date_and_accepts_numeric_limits(assigned):
+    g, _ = assigned
+    payload = body(g, 2)
+    payload["exercises"][0].update(sets=100, repetitions=1000)
+    payload["exercises"][1].update(sets=5, repetitions=9)
+    result = call(g, "post", "/routines", "t", json=payload)
+    assert result.status_code == 201
+    assert result.json()["scheduled_date"] == payload["scheduled_date"]
+    assert [(e["sets"], e["repetitions"]) for e in result.json()["exercises"]] == [(100, 1000), (5, 9)]
+
+
 def test_edit_delete_revision_and_date_release(assigned):
     g,_=assigned
     r=create(assigned)
@@ -81,12 +92,20 @@ def test_edit_delete_revision_and_date_release(assigned):
 def test_completion_idempotent_and_immutable(assigned):
     g,_=assigned;r=create(assigned)
     path="/routines/"+r["id"]
-    assert call(g,"post",path+"/complete","t").status_code==403
+    forbidden=call(g,"post",path+"/complete","t")
+    assert forbidden.status_code==403
+    assert "X-Routine-Completion-Created" not in forbidden.headers
     first=call(g,"post",path+"/complete")
     second=call(g,"post",path+"/complete")
     assert first.status_code==second.status_code==200
-    assert first.json()["completed_at"]==second.json()["completed_at"]
+    assert first.headers["X-Routine-Completion-Created"]=="true"
+    assert second.headers["X-Routine-Completion-Created"]=="false"
+    assert first.json()==second.json()
+    assert first.json()["revision"]==r["revision"]+1
     assert first.json()["status"]=="COMPLETED"
+    occupied = call(g, "post", "/routines", "t", json=body(g))
+    assert occupied.status_code == 409
+    assert occupied.json()["error"]["code"] == "ROUTINE_DATE_CONFLICT"
     assert call(g,"put",path,"t",json=update_body(first.json())).json()["error"]["code"]=="ROUTINE_NOT_EDITABLE"
     assert call(g,"delete",path,"t",params={"expected_revision":2}).json()["error"]["code"]=="ROUTINE_NOT_DELETABLE"
     with Session(g[2]) as db: assert len(list(db.scalars(select(RoutineCompletion).where(RoutineCompletion.routine_id==UUID(r["id"])))))==1
@@ -117,7 +136,10 @@ def test_history_new_link_not_reactivated(assigned):
     assert link(g)["id"]!=rel["id"]
     assert call(g,"get","/routines").json()==[]
     assert call(g,"get","/routines/"+r["id"],"t").json()["status"]=="CANCELLED"
-    assert call(g,"post","/routines","t",json=body(g,1)).status_code==201
+    replacement = call(g, "post", "/routines", "t", json=body(g,1))
+    assert replacement.status_code == 201
+    assert replacement.json()["id"] != r["id"]
+    assert replacement.json()["scheduled_date"] == r["scheduled_date"]
 
 @pytest.mark.parametrize("key",["a","t"])
 def test_deactivation(assigned,key):
@@ -132,24 +154,49 @@ def test_races(assigned,kind):
     g,rel=assigned
     r=None if kind in ("create","end_create","deactivate_create") else create(assigned)
     def run(i):
+        if kind=="complete":return call(g,"post","/routines/"+r["id"]+"/complete")
         if kind=="deactivate_create" and i:
             with Session(g[2]) as db: deactivate_user(db,UUID(g[1]["a"]["user"]["id"]));db.commit()
             return 200
         if kind=="end_create" and i:return call(g,"post","/coaching/relationships/"+rel["id"]+"/end").status_code
         if kind in ("create","end_create","deactivate_create"):return call(g,"post","/routines","t",json=body(g)).status_code
-        if kind=="complete" or (kind in ("edit_complete","delete_complete") and i):return call(g,"post","/routines/"+r["id"]+"/complete").status_code
+        if kind in ("edit_complete","delete_complete") and i:return call(g,"post","/routines/"+r["id"]+"/complete").status_code
         if kind=="delete_complete":return call(g,"delete","/routines/"+r["id"],"t",params={"expected_revision":1}).status_code
         return call(g,"put","/routines/"+r["id"],"t",json=update_body(r)).status_code
     with ThreadPoolExecutor(max_workers=2) as pool: results=list(pool.map(run,[0,1]))
     if kind=="create":assert sorted(results)==[201,409]
     elif kind=="edit":assert sorted(results)==[200,409]
-    elif kind=="complete":assert results==[200,200]
+    elif kind=="complete":
+        assert [x.status_code for x in results]==[200,200]
+        assert sorted(x.headers["X-Routine-Completion-Created"] for x in results)==["false","true"]
+        assert results[0].json()==results[1].json()
+        assert results[0].json()["revision"]==r["revision"]+1
     else: assert all(x in (200,201,204,401,403,404,409) for x in results)
     with Session(g[2]) as db:
         records=list(db.scalars(select(Routine).where(Routine.athlete_id==UUID(g[1]["a"]["user"]["id"]))))
         assert len(records)<=1
         if records:
             assert not (records[0].deleted_at and records[0].completion)
+
+def test_failed_completion_commit_has_no_receipt(assigned, monkeypatch):
+    g, _ = assigned
+    item = create(assigned)
+    path = "/routines/" + item["id"] + "/complete"
+
+    def fail_commit(self):
+        raise IntegrityError("simulated commit failure", None, ValueError("test"))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Session, "commit", fail_commit)
+        failed = call(g, "post", path)
+    assert failed.status_code == 503
+    assert "X-Routine-Completion-Created" not in failed.headers
+    with Session(g[2]) as db:
+        row = db.get(Routine, UUID(item["id"]))
+        assert row.completion is None
+        assert row.revision == item["revision"]
+    assert call(g, "post", path).headers["X-Routine-Completion-Created"] == "true"
+
 
 def test_rollback_exercise_failure(assigned,monkeypatch):
     g,_=assigned;r=create(assigned)
