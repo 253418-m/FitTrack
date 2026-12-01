@@ -163,7 +163,7 @@ Los párrafos anteriores describen el plan histórico v5.0. El estado vigente es
 | 03.R.2.1 · docs/rubric-alignment | Corregir HU, RF, API y Room; 03.R.2 | Por confirmar | 56 RF y 32 HU tras HU32; enlaces y trazabilidad revisados | Corregida |
 | 03.R.3 · docs/rubric-alignment | Inventariar 13 PNG/13 SVG y 25 vistas; 03.R.2.1 | Por confirmar | Diseño base revisado, 26 HU Must mapeadas; faltan estados obligatorios y aprobación | Registro completo; cobertura parcial |
 | 04 · feat/android-auth | Sesión, Navigation, roles; integración 03.R.8 y revisión de wireframes Must | Integrante 1 | HU01–05,22; UseCase/ViewModel, 401 y logout | Pendiente |
-| 04.B · feat/contact | API y pantalla Contactame; 04 | Integrante 2 aprobado | HU06–07; HTTP real, VM, Intent | Aprobada; implementación pendiente |
+| 04.B · feat/contact | P06.A API y P06.B pantalla e Intent de contacto | Integrante 2 aprobado | HU06–HU07, RF-47–RF-48 | P06.A, P06.A.1 y P06.B implementadas. P06.C pendiente |
 | 05 · feat/backend-coaching | Solicitudes y vínculo; 03 | Integrante 1 | HU08–12; permisos, concurrencia y transacciones | Pendiente |
 | 06 · feat/trainer-athletes | Bandeja y atletas; 05 | Integrante 2 | HU10,13; aceptación y lista | Pendiente |
 | 07 · feat/athlete-coaching | Búsqueda y vínculo; 05–06 | Integrante 1 | HU08–12/HU31–HU32; P01 extremo a extremo | Pendiente |
@@ -353,8 +353,18 @@ El usuario confirmó en su dispositivo las comprobaciones manuales de P05.B.8. P
 
 Las etapas siguientes deben redactar mensajes visibles en español natural y claro, preferentemente de México. Comunicar el resultado real y el siguiente paso útil, evitar terminología técnica innecesaria y mantener distinción entre éxito confirmado, pendiente, error, modo sin conexión, permiso y hardware. No reemplazar términos en masa ni ocultar errores. Conservar códigos y terminología técnica dentro del código, registros y documentación para desarrolladores.
 
+## P06.A · Backend de Contáctame
+
+E19 se verificó con 100 pruebas aprobadas, 0 fallos y 1 omisión prevista de una prueba de migraciones históricas que requiere una base vacía. La cobertura incluye persistencia real, rechazo de suplantación, rollback y una solicitud autenticada sobre TCP. En `fittrack_test` pasó el descenso y ascenso de la migración de contacto sobre la tabla vacía. En `fittrack_dev` se aplicó `g606contact01` después de verificar un respaldo privado y la integridad de las 12 tablas preexistentes. Alembic no detectó cambios de esquema pendientes.
+
+P06.B incorpora la pantalla compartida de ambos roles, con las referencias finales 25, 25.A, 25.F y 25.G. P06.C conserva pendientes la validación física, el E2E Android y la entrega de correo real.
+
 ## P05.C.2 · Persistencia de sesión activa
 
 P05.C.2 responde al comportamiento observado en el dispositivo al retirar FitTrack de Recientes. Ambos roles restauran la sesión ACTIVE vigente sin otro diálogo biométrico. Cerrar sesión vuelve al login y permite recuperar una sesión REMEMBERED si sigue vigente. La recreación de la tarea puede reiniciar la navegación y, si Android finalizó el servicio de pasos, el seguimiento se reanuda cuando lo permiten las reglas y permisos existentes. P05.C, P05.C.1 y P05.C.2 están implementadas. El usuario confirmó el funcionamiento de la última versión en el celular.
 
 La última validación técnica registró 72 pruebas unitarias aprobadas, 0 fallos y 0 omitidas. `lintDebug` reportó 0 errores y 26 advertencias. `assembleDebug` y `assembleDebugAndroidTest` finalizaron correctamente. Las pruebas instrumentadas y E2E siguen pendientes de ejecución.
+
+## P06 · Validación reportada
+
+El usuario confirmó el 01-12-2026 que las últimas pruebas físicas fueron satisfactorias. La consulta de solo lectura confirmó dos mensajes de Contactame en PostgreSQL. La evidencia automatizada registrada incluye 102 pruebas backend aprobadas y una omitida, 129 pruebas Android aprobadas en P06.R.1 y las suites focalizadas de contacto y pasos posteriores. Las pruebas instrumentadas recientes se compilaron y permanecen pendientes de ejecución. FCM y despliegue siguen pendientes.

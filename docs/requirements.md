@@ -143,8 +143,8 @@ La exclusión anterior de Room/SQLite Android y consulta offline quedó sustitui
 
 | ID | Requisito | Origen / proceso |
 |---|---|---|
-| RF-47 | Contáctame envía formulario validado a `POST /api/v1/contact` y persiste mensaje real; campos y acceso final pendientes. | Docente, transversal |
-| RF-48 | Contáctame abre al menos un Intent de contacto con dato autorizado y maneja ausencia de aplicación; correo/teléfono/WhatsApp según disponibilidad real. | Docente |
+| RF-47 | Contáctame envía formulario validado a `POST /api/v1/contact` y persiste mensaje real; backend implementado para ambos roles autenticados. Pantalla Android disponible para ambos roles. El correo se abre mediante un Intent independiente. | Docente, transversal |
+| RF-48 | Contáctame abre al menos un Intent de contacto con dato autorizado y maneja ausencia de aplicación; `ACTION_SENDTO` abre una aplicación de correo con el destinatario institucional. Si no hay una compatible, se permite copiar la dirección. | Docente |
 | RF-49 | Room guarda copia local de rutinas asignadas y ejercicios autorizados, con esquema versionado. | Docente, P02 |
 | RF-50 | Atleta consulta copia Room vigente sin conexión; distinguir sin caché de lista vacía y mostrar antigüedad. | Docente, P02 |
 | RF-51 | Al recuperar conectividad durante flujo activo, revalidar API y actualizar/eliminar copias; reintento manual y errores tipados. | Docente, P02 |

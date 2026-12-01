@@ -122,6 +122,10 @@ La API debug utiliza `http://10.0.2.2:8000/`. Una instalación nueva puede reque
 
 Sustituye `emulator-5554` por el identificador real de `adb devices`. Release conserva HTTPS obligatorio.
 
+## P06.A · Backend de Contáctame
+
+`POST /api/v1/contact` guarda mensajes de atletas y entrenadores autenticados y devuelve un recibo tras persistirlos. La pantalla está disponible para ambos roles y ofrece un Intent de correo independiente. SMTP fue descartado por ajuste al requerimiento docente. Consulta el [contrato de E19](docs/api-contract.md).
+
 ## P05.C.2 · Persistencia de sesión activa
 
 Atletas y entrenadores pueden activar **Acceso biométrico** en Configuración. Cerrar FitTrack o retirarla de Recientes conserva la sesión activa vigente. Al volver a abrirla, FitTrack valida la sesión y abre el destino del usuario. **Cerrar sesión** regresa al login y ofrece **Acceder con biometría** si queda una sesión recordada vigente. **Olvidar cuenta en este dispositivo** elimina el acceso guardado. La biometría conserva la fecha de expiración original.

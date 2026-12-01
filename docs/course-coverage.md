@@ -112,6 +112,10 @@ Objetivo v6.1 aprobado: [decisiones](decisions.md), [requisitos](requirements.md
 
 Trazabilidad documental consolidada: 64 RF vigentes/10 RNF/43 HU; historias sustituidas no cuentan. No implica tres procesos completos ni LOGRADO global. En R3.0 seguían abiertas la fidelidad visual, la accesibilidad integral y la aceptación docente de biometría. El usuario confirmó esta última el 01-12-2026. Las comprobaciones técnicas de C08 siguen pendientes. No se inspeccionan PDFs docentes ni se atribuyen nuevas instrucciones al docente en R3.0.
 
+## P06.A · Contáctame
+
+E19 aporta evidencia para C03 (autenticación y roles), C04 (REST y PostgreSQL), C05 (separación de capas) y C09 (pruebas). HU06/RF-47 tiene soporte de backend. P06.B implementa la pantalla de HU06 y el Intent independiente de HU07/RF-48. P06.C queda para validación física y E2E.
+
 ## Archivo histórico de implementación y decisiones previas
 
 Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados incompatibles quedan sustituidos por el apartado vigente v6.1 anterior; no constituyen planes simultáneos.
@@ -308,3 +312,7 @@ El usuario confirma que realizó las 12 pruebas manuales solicitadas y que todas
 ## Plan v6.1 · refinamiento de dificultad
 
 El usuario aprobó sustituir el nivel libre de rutina por Principiante, Intermedio o Avanzado. No se implementa en este bloque. R3.0 formalizará el requerimiento; R3.1 validará backend y persistencia tras revisar compatibilidad con registros históricos y sus datos existentes, sin conversiones arbitrarias; R3.3 añadirá selector Material 3 y conservará la opción actual al editar. También permanecen planificados asignación directa por cupos, opiniones y calificaciones Must, cambio transaccional de entrenador, alineación visual y simplificación segura de invitaciones. La aprobación del alcance no implica implementación; los contratos actuales no cambian aquí.
+
+## P06 · Validación reportada
+
+El usuario confirmó el 01-12-2026 que las últimas pruebas físicas fueron satisfactorias. La consulta de solo lectura confirmó dos mensajes de Contactame en PostgreSQL. La evidencia automatizada registrada incluye 102 pruebas backend aprobadas y una omitida, 129 pruebas Android aprobadas en P06.R.1 y las suites focalizadas de contacto y pasos posteriores. Las pruebas instrumentadas recientes se compilaron y permanecen pendientes de ejecución. FCM y despliegue siguen pendientes.

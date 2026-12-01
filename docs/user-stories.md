@@ -113,7 +113,7 @@ Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados inc
 - **Precondiciones:** sesión vigente; política propuesta.
 - **Criterio de aceptación:** Dada mi identidad autenticada y asunto/mensaje válidos, cuando envío el formulario, entonces la API guarda el mensaje asociado a mi cuenta y devuelve 201 tras confirmar PostgreSQL. La pantalla muestra carga y éxito; 401, 422, 429 o fallo de red muestran error y permiten reintento sin fingir envío.
 - **Flujo satisfactorio:** Enviar → confirmación API. **Alternativos:** 422/429/503.
-- **Pantallas / API:** Contáctame; POST /contact.
+- **Pantallas / API:** Contáctame. P06.A implementa E19 (`POST /api/v1/contact`) para ambos roles. P06.B añade la pantalla y el Intent independiente de HU07. La validación física queda en P06.C.
 - **Pruebas previstas / etapa / estado:** ViewModel, API, PostgreSQL; 04.B; PLANNED.
 
 ## HU07 · Intents de contacto
