@@ -243,6 +243,12 @@ El usuario confirma que realizó las 12 pruebas manuales solicitadas y que todas
 
 El usuario aprobó sustituir el nivel libre de rutina por Principiante, Intermedio o Avanzado. No se implementa en este bloque. R3.0 formalizará el requerimiento; R3.1 validará backend y persistencia tras revisar compatibilidad con registros históricos y sus datos existentes, sin conversiones arbitrarias; R3.3 añadirá selector Material 3 y conservará la opción actual al editar. También permanecen planificados asignación directa por cupos, opiniones y calificaciones Must, cambio transaccional de entrenador, alineación visual y simplificación segura de invitaciones. La aprobación del alcance no implica implementación; los contratos actuales no cambian aquí.
 
+## P05.B.9
+
+Se actualiza la navegación del atleta y la presentación de cargas. Hoy cambia automáticamente de fecha en Mérida y conserva historial y rachas. La meta de sueño visible pasa a 8 horas con el mismo registro manual y meta de tres de cuatro. El restablecimiento manual deja de mostrarse. La validación física de P05.B.8 fue reportada por el usuario.
+
 ## P05.B
+
+Para C08, la validación automatizada cubre los eventos de atleta y entrenador. E26 usa una confirmación de creación posterior al commit. La percepción física del pulso y la biometría siguen pendientes.
 
 C08 cuenta con pasos y una segunda integracion de hardware para vibracion. La comprobacion fisica de vibracion y la biometria quedan pendientes.

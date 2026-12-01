@@ -341,4 +341,14 @@ El usuario aprobó sustituir el nivel libre de rutina por Principiante, Intermed
 
 ## P05.B
 
-P05.B integra vibracion y configuracion por cuenta. La comprobacion fisica y la biometria quedan pendientes.
+P05.B.5 sustituye la comparación de relojes de E26 por una cabecera emitida tras el commit. Queda pendiente verificar que el usuario perciba el pulso en el Samsung.
+
+P05.B integra vibración y configuración por cuenta. El usuario confirmó que las pruebas físicas de vibración y de los nuevos códigos de invitación funcionaron; esta es evidencia manual reportada por el usuario, no una comprobación física ejecutada por Codex. La biometría sigue pendiente.
+
+## P05.B.9
+
+El usuario confirmó en su dispositivo las comprobaciones manuales de P05.B.8. P05.B.9 mantiene visibles Hoy, Rutinas y Entrenador dentro de la navegación del atleta, separa actualización y carga inicial, y cambia automáticamente el contexto de hábitos al comenzar el día en Mérida. Sueño cambia a 8 horas y la meta diaria permanece en tres de cuatro.
+
+## Convención permanente de UX Writing
+
+Las etapas siguientes deben redactar mensajes visibles en español natural y claro, preferentemente de México. Comunicar el resultado real y el siguiente paso útil, evitar terminología técnica innecesaria y mantener distinción entre éxito confirmado, pendiente, error, modo sin conexión, permiso y hardware. No reemplazar términos en masa ni ocultar errores. Conservar códigos y terminología técnica dentro del código, registros y documentación para desarrolladores.

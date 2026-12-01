@@ -203,8 +203,38 @@ Cumplimiento independiente de hábitos: únicamente atleta asignado, fecha igual
 Mutaciones comparten advisory lock transaccional coaching 61001; desactivación mantiene orden cupo 60001/60002 → coaching 61001 → filas. Rutinas no adquieren locks de cupo. Se revalidan membresía, vínculo y revisión después del lock; commit precede al éxito. Índice único parcial y FK compuesta protegen invariantes entre procesos. PUT/DELETE usan expected_revision; cumplimiento incrementa revisión solo una vez. Conflictos SQL conocidos se traducen sin exponer trazas.
 Estas decisiones técnicas concretan P02 aprobado; sustituyen reglas históricas de reasignación y condiciones de Deshacer. No modifican D01–D11 ni implementan invitaciones cortas.
 
+## P05.B.7 · Invitaciones
+
+La CLI sustituye `secrets.token_urlsafe(32)` para nuevas emisiones por 12 elecciones criptográficas independientes de un alfabeto de 32 símbolos (60 bits). Presenta `XXXX-XXXX-XXXX` y almacena SHA-256 de los 12 símbolos en mayúsculas. En una colisión, PostgreSQL ignora solo el conflicto de hash y la CLI reintenta hasta un máximo de cinco intentos. La emisión conserva sus bloqueos, cupos y vigencia. La normalización se aplica únicamente al formato nuevo y los hashes anteriores se conservan.
+
+El registro aplica una ventana móvil en memoria de 60 segundos, con 12 intentos por origen, un cupo adicional compartido para solicitudes reenviadas y 240 intentos totales por proceso. Se responde 429 con `Retry-After`. Uvicorn debe usar la dirección de la conexión (`--no-proxy-headers`). En varios procesos el límite requiere control compartido en el proxy de entrada.
+
 ## P05.B
+
+P05.B.4 añade confirmaciones hápticas del entrenador en E15, E16 y E17. En E16 el cliente compara el contenido editable, ya que el servidor incrementa la revisión y reemplaza los identificadores de ejercicios incluso cuando se guarda el mismo contenido. Las lecturas de reconciliación no emiten pulsos.
+
+En el Samsung se comprobó la presencia del motor, el permiso VIBRATE y la preferencia activa de la cuenta asociada al último cumplimiento registrado en desarrollo. Los relojes actuales diferían menos de un segundo. Durante P05.B.4, el historial disponible no mostraba una solicitud al motor de FitTrack. No se pudo reconstruir la hora de envío ni la revisión vista por el cliente durante el intento original. La causa del pulso ausente queda sin confirmar.
+
+En P05.B.4, E26 devolvía solo la misma representación para un cumplimiento nuevo y para uno existente, y el cliente comparaba la fecha de cumplimiento con su reloj local. Se aprobaron 83 pruebas unitarias focalizadas, 3 pruebas instrumentadas de háptica y el flujo E2E de rutinas contra `fittrack_test`. Lint reportó 0 errores. Las pruebas automatizadas de háptica usan sustitutos del motor. La percepción del pulso y la biometría quedan pendientes.
 
 La vibración se activa por defecto cuando DataStore confirma que la cuenta carece de una preferencia. Un fallo de lectura deja el estado desconocido y permite reintentar. Ante un fallo de escritura se muestra el último valor guardado. El pulso se cancela al desactivar, salir a segundo plano o cerrar sesión.
 
-E26 conserva el filtro de revisión y fecha de cumplimiento. Un reloj del teléfono adelantado puede suprimir un pulso legítimo. La respuesta tampoco identifica qué cliente completó la rutina si dos clientes compiten. E23 y E34 comparan el estado anterior con la mutación confirmada. DataStore guarda el último logro diario por cuenta, fecha y generación para evitar otro pulso al volver a cruzar el mismo umbral. Alcanzar ambas metas con E34 produce un solo pulso.
+Desde P05.B.5, E26 distingue qué solicitud creó el cumplimiento mediante `X-Routine-Completion-Created`. El servidor decide bajo el bloqueo y emite la cabecera solo después del commit. Android elimina el filtro de reloj y permite la confirmación funcional sin pulso ante cabeceras ausentes, inválidas o repetidas. E23 y E34 comparan el estado anterior con la mutación confirmada. DataStore guarda el último logro diario por cuenta, fecha y generación para evitar otro pulso al volver a cruzar el mismo umbral. Alcanzar ambas metas con E34 produce un solo pulso.
+
+En P05.B.5, el historial del Samsung registró un efecto de FitTrack de 100 ms con uso `TOUCH` finalizado, además de gestos de interfaz ignorados por ajustes del sistema. Los registros no permiten asociar ese efecto con el E26 original ni comprobar si el usuario lo percibió. Se mantuvieron el efecto y los ajustes del teléfono.
+
+P05.B.6 revisó en modo de solo lectura la fecha reportada (2026-12-02). No había fila para el atleta en esa fecha. El índice único de PostgreSQL excluye filas borradas o canceladas y conserva la ocupación de las rutinas completadas. El selector interpreta en UTC los milisegundos de Compose para obtener una fecha civil y Retrofit envía su representación ISO. No quedó una captura del cuerpo de la solicitud original. El formulario podía seguir mostrando un conflicto anterior después de cambiar la selección.
+
+El conflicto queda ligado al atleta y a la fecha enviados. Cambiar uno de ellos borra ese aviso y conserva el borrador. Al guardar datos válidos, el formulario libera el foco, cierra el teclado y presenta el estado de envío. Los errores locales muestran su límite correspondiente y llevan el foco al primer campo inválido. Los ejercicios mantienen su identidad al reordenarse o eliminarse. La zona desplazable reserva espacio para el teclado y conserva el diseño basado en los mockups 10 y 10.A de `mockups-final`. Las capturas de prueba con datos sintéticos se guardaron fuera del repositorio en `FitTrack-references/evidence/p05b/` como `p05b6-form-valid-save.png` y `p05b6-form-invalid-repetitions.png`. Las pruebas focalizadas de P05.B.6 aprobaron 55 casos unitarios Android, 7 casos Compose, 25 casos PostgreSQL y el E2E autenticado de rutinas. El selector fue probado cambiando de mes y conservando el borrador. Lint registró 0 errores, 26 advertencias y 1 sugerencia. El refinamiento V01 sigue pendiente.
+
+P05.B.5 pasó 36 pruebas de rutinas con PostgreSQL, incluida la concurrencia y el rollback ante un fallo de commit. Pasaron 94 pruebas unitarias Android, 3 pruebas instrumentadas de háptica y el E2E autenticado, que observó `true` en el cumplimiento desde Android y `false` al repetirlo. Lint registró 0 errores, 26 advertencias y 1 sugerencia.
+
+## P05.B.9 · Navegación, actualización y hábitos
+
+La barra del atleta pertenece al contenedor autenticado. El indicador de deslizamiento se activa por solicitud manual y la carga inicial se presenta por separado. El indicador de acceso usa un círculo centrado de tamaño fijo.
+
+El cambio de día en America/Merida invalida la vista diaria y vuelve a consultar los datos. Una operación incierta conserva su fecha original. No se borra el historial al cambiar de día. La meta de sueño pasa a 8 horas de forma prospectiva mediante la misma marca manual. El restablecimiento deja de ofrecerse en Android y su contrato se conserva por compatibilidad.
+
+## P05.B.8 · Mensajes para la persona usuaria
+
+La interfaz usa español natural, claro y consistente entre roles. Se ocultan términos de implementación cuando no ayudan a resolver la situación; los códigos internos permanecen intactos. Los estados pendientes o inciertos no se redactan como éxitos. El usuario confirma que las pruebas físicas de los nuevos códigos de invitación y de la vibración funcionaron; este dato se registra como confirmación manual del usuario, no como medición realizada por Codex.

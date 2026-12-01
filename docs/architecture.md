@@ -177,4 +177,6 @@ Próximo bloque de pasos: SensorManager/TYPE_STEP_COUNTER → callbackFlow/trySe
 
 ## P05.B
 
+El cliente Retrofit de E26 convierte el cuerpo y la cabecera `X-Routine-Completion-Created` en un resultado de dominio. El ViewModel valida la rutina y la sesión, conserva el flujo de Room e invoca `ConfirmHaptic` solo para una creación confirmada. La hora del dispositivo no interviene en esa decisión.
+
 Haptics expone UseCases por Hilt y guarda la preferencia por cuenta en DataStore. Android usa VibratorManager desde API 31 y Vibrator en API 26 a 30, con VIBRATE y un pulso de 100 ms. Sin motor o con la app en segundo plano se omite el pulso.

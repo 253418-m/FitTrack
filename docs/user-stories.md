@@ -228,10 +228,12 @@ Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados inc
 
 ## HU18 · Registrar y corregir hábitos
 
+Desde P05.B.9, Hoy cambia automáticamente de fecha en America/Merida. El atleta puede marcar y guardar agua, sueño de 8 horas y estiramiento. Los pasos siguen siendo automáticos. La interfaz no ofrece restablecimiento manual. Consultar un nuevo día no borra registros ni cambia las rachas anteriores.
+
 - **Actor / proceso / prioridad / RF:** Atleta; P03; MUST; RF-08,RF-53,RF-55,RF-56.
 - **Historia:** Como atleta, quiero registrar y corregir los hábitos de mi día para que mi progreso confirmado refleje lo que hice.
 - **Precondiciones:** sesión ATHLETE; P03 aprobado por D01.
-- **Criterio de aceptación:** Dada sesión ATHLETE y fecha local válida, cuando marco o corrijo un hábito, entonces la API confirma el registro propio y la UI muestra la versión guardada. Cuando elijo Restablecer progreso, la UI solicita confirmación y solo tras DELETE propio confirmado elimina el registro del día y recalcula progreso/racha. Si cancelo, nada cambia. Un conflicto de versión devuelve 409 y exige recargar; fallo de red no se presenta como guardado. D04 aprueba eliminación física con control de identidad de instancia y versión.
+- **Criterio de aceptación:** Dada sesión ATHLETE y fecha local válida, cuando marco o corrijo un hábito, entonces la API confirma el registro propio y la UI muestra la versión guardada. Cuando comienza otra fecha, Hoy carga su registro. Si confirma que está vacío, muestra los cuatro hábitos pendientes. Si falla la consulta, ofrece reintentar sin mostrar el progreso anterior como actual. Un conflicto de versión devuelve 409 y exige recargar; fallo de red no se presenta como guardado. El DELETE de D04 queda disponible por compatibilidad con control de identidad de instancia y versión.
 - **Flujo satisfactorio:** Marcar o corregir → confirmación; Restablecer → confirmar → DELETE → día sin registro. **Alternativos:** cancelar restablecimiento, 401/409/422/503.
 - **Pantallas / API:** Hoy y diálogo de restablecimiento; PUT y DELETE /habits/daily/{date}.
 - **Pruebas previstas / etapa / estado:** API, concurrencia, DELETE/confirmación/cancelación y ViewModel; 11.A/11.B; PLANNED.
@@ -265,6 +267,10 @@ Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados inc
 - **Flujo satisfactorio:** Meta → vibración. **Alternativos:** Motor ausente/cancelación.
 - **Pantallas / API:** Hoy; Respuesta de hábitos.
 - **Pruebas previstas / etapa / estado:** UseCase fake, dispositivo físico; 14; PLANNED.
+
+Al completar una rutina, el atleta recibe el pulso si E26 confirma que la solicitud creó el cumplimiento y la preferencia está activa. Un cumplimiento previo, una reconciliación o una cabecera ausente o inválida conservan el estado funcional sin emitir un pulso.
+
+**Extensión de HU21 para el entrenador.** Como entrenador, quiero un pulso al recibir confirmación de una asignación nueva, una edición con cambios o una eliminación. Con la preferencia activa, E15, E16 y E17 emiten como máximo un pulso por confirmación; un guardado sin cambios, un conflicto o un resultado incierto no emiten ninguno.
 
 ## HU22 · Desbloqueo biométrico
 

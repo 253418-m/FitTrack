@@ -100,7 +100,7 @@ La rúbrica de Unidad 4 exige tres procesos de negocio completos, Contactame, Ro
 
 ## FitTrack Gym v6.0 · R1–R2
 
-Gimnasio ficticio único, dos roles móviles (ATHLETE/TRAINER), administración mediante CLI privada. Cupos iniciales configurables: 100 atletas y 10 entrenadores activos; cada invitación vigente reserva una plaza por 48 horas configurables. El servidor asigna el rol; no existe ADMIN móvil ni registro libre.
+Gimnasio ficticio único, dos roles móviles (ATHLETE/TRAINER), administración mediante CLI privada. Cupos iniciales configurables: 100 atletas y 10 entrenadores activos; cada invitación vigente reserva una plaza por 48 horas configurables. El servidor asigna el rol; no existe ADMIN móvil ni registro libre. La CLI emite códigos de 12 caracteres en formato `XXXX-XXXX-XXXX`. Las invitaciones vigentes anteriores conservan su valor exacto. Consulta los [comandos de emisión y límites de registro](backend/README.md).
 
 P01 selección de entrenador activo del catálogo y vinculación formal (máximo uno por atleta); P02 rutinas diarias (máximo una por atleta/fecha); P03 cumplimiento de rutina independiente y cuatro hábitos personales (agua, pasos, sueño, estiramiento), meta 3 de 4. Hoy agrupará rutina y hábitos. Pasos exclusivamente observados por hardware; sin marcado ni entrada manual. Opiniones/puntuaciones son Should posteriores al núcleo.
 
