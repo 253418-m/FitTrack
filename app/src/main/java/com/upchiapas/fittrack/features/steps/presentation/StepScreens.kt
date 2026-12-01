@@ -163,7 +163,7 @@ fun StepScreen(
                         }
                     }
                 } else if (state.phase != StepPhase.Error) {
-                    Text("Consultando pasos del día…")
+                    Text("Cargando tus pasos de hoy…")
                 }
                 if (state.goalConfirmed) Text("Meta de pasos confirmada", color = MaterialTheme.colorScheme.primary)
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -177,11 +177,11 @@ fun StepScreen(
         }
         when {
             !state.available -> StepInfo("Sensor no disponible",
-                "Este dispositivo no dispone de TYPE_STEP_COUNTER. No se pueden registrar pasos manualmente.")
+                "Este dispositivo no puede contar pasos automáticamente. No es posible registrar los pasos manualmente.")
             !state.permitted -> {
                 StepInfo(if (permissionDenied) "Permiso denegado" else "Permiso de actividad requerido",
-                    if (permissionRationale) "Permite la actividad física para leer el contador mientras el seguimiento está activo. Puedes detenerlo cuando quieras."
-                    else "FitTrack necesita el permiso de actividad física para consultar el contador de pasos.")
+                    if (permissionRationale) "Permite el acceso a la actividad física para contar tus pasos mientras el seguimiento está activo. Puedes detenerlo cuando quieras."
+                    else "FitTrack necesita permiso para contar tus pasos.")
                 if (settingsRequired) FitTrackButton("Abrir ajustes", openSettings)
                 else FitTrackButton("Permitir actividad física", requestPermission, enabled = !busy)
             }
@@ -198,15 +198,15 @@ fun StepScreen(
                     modifier = Modifier.semantics { contentDescription = "Seguimiento automático" })
             }
         }
-        state.error?.let { StepInfo(if (state.phase == StepPhase.NeedsReview) "Resultado incierto o en conflicto" else "Información de sincronización", it) }
+        state.error?.let { StepInfo(if (state.phase == StepPhase.NeedsReview) "No pudimos confirmar el resultado" else "Estado de tus pasos", it) }
         if (state.phase == StepPhase.NeedsReview) {
             FitTrackButton("Comprobar resultado", checkResult, enabled = !busy)
-            if (state.reviewReady) FitTrackButton("Revisé el estado; reintentar sincronización", retry, enabled = !busy)
+            if (state.reviewReady) FitTrackButton("Ya revisé el estado; reintentar", retry, enabled = !busy)
         } else {
             if (state.pending > 0 && state.phase == StepPhase.Error)
-                FitTrackButton("Reintentar sincronización", retry, enabled = !busy)
+                FitTrackButton("Reintentar envío", retry, enabled = !busy)
             if (state.phase == StepPhase.Error && state.pending == 0 || state.phase == StepPhase.Confirmed && !state.summaryFresh)
-                FitTrackButton("Reintentar consulta", refresh, enabled = !busy)
+                FitTrackButton("Actualizar pasos", refresh, enabled = !busy)
         }
     }
 }

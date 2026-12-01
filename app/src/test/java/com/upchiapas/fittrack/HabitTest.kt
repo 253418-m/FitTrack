@@ -48,6 +48,46 @@ class HabitTest{
    runCurrent();block(r,s,v);s.logout();runCurrent()
   }finally{Dispatchers.resetMain()}
  }
+ @Test fun midnightClearsYesterdayOfflineAndLoadsNewDayOnRetry()=runTest{
+  Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+  val scheduler=testScheduler
+  val start=Instant.parse("2026-11-30T05:59:59Z")
+  val clock=object:Clock(){
+   override fun getZone():ZoneId=ZoneOffset.UTC
+   override fun withZone(zone:ZoneId):Clock=Clock.fixed(instant(),zone)
+   override fun instant():Instant=start.plusMillis(scheduler.currentTime)
+  }
+  val r=Repo()
+  val session=Session()
+  val yesterday=r.row.date
+  r.row=habitDay(yesterday,true,HabitDraft(true,true,true),8000)
+  try {
+   val vm=HabitViewModel(GetHabitSummary(r),GetHabitDay(r),SaveHabits(r),ResetHabits(r),ObserveSession(session),clock=clock)
+   runCurrent()
+   assertEquals(4,vm.state.value.confirmed?.completedCount)
+   r.readFail=true
+   advanceTimeBy(1000)
+   runCurrent()
+   assertNull(vm.state.value.confirmed)
+   assertNull(vm.state.value.draft)
+   assertNotNull(vm.state.value.readError)
+   r.readFail=false
+   vm.refresh()
+   runCurrent()
+   assertNull("Yesterday's response must stay hidden",vm.state.value.confirmed)
+   r.row=habitDay(yesterday.plusDays(1))
+   vm.refresh()
+   runCurrent()
+   assertEquals(yesterday.plusDays(1),vm.state.value.confirmed?.date)
+   assertEquals(0,vm.state.value.confirmed?.completedCount)
+   assertEquals(0,r.writes)
+   assertEquals(0,r.resets)
+  } finally {
+   session.logout()
+   runCurrent()
+   Dispatchers.resetMain()
+  }
+ }
  private fun HabitViewModel.all(){edit(0,true);edit(1,true);edit(2,true)}
  @Test fun absentAndStreakAreConfirmedBackendValues()=test{r,_,v->assertFalse(v.state.value.confirmed!!.exists);assertEquals(11,v.state.value.summary!!.currentStreak);assertEquals(21,v.state.value.summary!!.bestStreak);assertEquals(1,r.summaries)}
  @Test fun draftDoesNotChangeConfirmedProgress()=test{_,_,v->v.all();assertTrue(v.state.value.dirty);assertEquals(0,v.state.value.confirmed!!.completedCount)}

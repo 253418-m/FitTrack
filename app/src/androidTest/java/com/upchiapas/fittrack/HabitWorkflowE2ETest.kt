@@ -40,28 +40,21 @@ class HabitWorkflowE2ETest {
   click("Iniciar sesión")
   waitText("Aún no hay registro de hoy.")
   capture("p03b-real-empty")
-  for(label in listOf("Beber 8 vasos de agua","Dormir 7 horas","Estirar 10 minutos")){
+  for(label in listOf("Beber 8 vasos de agua","Dormir 8 horas","Estirar 10 minutos")){
    rule.onNodeWithContentDescription(label).performScrollTo().assertIsEnabled().performClick()
   }
   click("Guardar hábitos");click("Confirmar guardado")
-  waitText("Hábitos confirmados por el servidor.")
-  waitText("3 de 4 hábitos confirmados · 75%")
+  waitText("Hábitos guardados.")
+  waitText("3 de 4 hábitos completados · 75%")
   capture("p03b-real-goal")
   val automation=InstrumentationRegistry.getInstrumentation().uiAutomation
   fun shell(command:String)=automation.executeShellCommand(command).use{android.os.ParcelFileDescriptor.AutoCloseInputStream(it).use{s->String(s.readBytes())}}
   shell("touch /data/local/tmp/fittrack-p03b-goal")
   rule.waitUntil(30000){shell("stat -c %s /data/local/tmp/fittrack-p03b-goal-ack").trim()=="0"}
-  rule.onNodeWithContentDescription("Actualizar informacion").performScrollTo().performClick()
+  refreshByAccessibility(rule)
   rule.waitUntil(30000){rule.onAllNodesWithText("Consultando hábitos…").fetchSemanticsNodes().isEmpty()}
-  waitText("3 de 4 hábitos confirmados · 75%")
-  click("Restablecer progreso de hoy")
-  waitText("¿Restablecer registro diario?")
-  saveHabitWindowEvidence("p03b-real-reset-dialog")
-  click("Restablecer")
-  waitText("Registro restablecido por el servidor.")
-  waitText("Aún no hay registro de hoy.")
-  waitText("0 de 4 hábitos confirmados · 0%")
-  capture("p03b-real-after-reset")
+  waitText("3 de 4 hábitos completados · 75%")
+  rule.onNodeWithText("Restablecer progreso de hoy").assertDoesNotExist()
   click("Configuración");click("Cerrar sesión")
   rule.onAllNodesWithText("Cerrar sesión").onLast().performClick()
   waitText("Iniciar sesión")

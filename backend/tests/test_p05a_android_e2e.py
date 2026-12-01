@@ -55,7 +55,7 @@ def test_real_android_steps(p05a_api):
     member = register(client, ids, data)["user"]
     aid = UUID(member["id"])
     paths = ["/data/local/tmp/fittrack-p05a.json"]
-    stages = ("7999", "8000", "8120", "reset", "logout")
+    stages = ("7999", "8000", "8120", "logout")
     for stage in stages:
         paths.extend(["/data/local/tmp/p05a-"+stage, "/data/local/tmp/p05a-"+stage+"-ack"])
     server = worker = runner = sock = None
@@ -108,10 +108,9 @@ def test_real_android_steps(p05a_api):
                             assert report.current_streak == report.best_streak == (1 if reached else 0)
                             assert len(step_requests) == ("7999", "8000", "8120").index(stage) + 1
                         else:
-                            assert row is None
-                            generation = db.scalar(select(HabitResetGeneration).where(HabitResetGeneration.athlete_id == aid))
-                            assert generation is not None and generation.generation == 1
-                            assert report.completed_count == report.current_streak == report.best_streak == 0
+                            assert row is not None and row.steps == 8120
+                            assert report.today.reset_generation == 0
+                            assert report.completed_count == 3
                             assert len(step_requests) == 3
                     completed.add(stage)
                     assert device("shell", "touch", marker+"-ack").returncode == 0

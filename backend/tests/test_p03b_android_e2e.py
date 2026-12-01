@@ -84,13 +84,10 @@ def test_real_android_habits(api):
                 pytest.fail("Android UI workflow failed; sanitized diagnostics only",pytrace=False)
             assert verified_goal
         with Session(engine) as db:
-            assert db.scalar(select(DailyHabit).where(DailyHabit.athlete_id==aid)) is None
-            generation = db.scalar(select(HabitResetGeneration).where(HabitResetGeneration.athlete_id==aid))
-            assert generation is not None and generation.generation==1
             report = summary(db,aid)
-            assert not report.today.exists and report.today.reset_generation==1
-            assert report.completed_count==0 and report.current_streak==0 and report.best_streak==0
-        print("AndroidJUnitRunner OK (1 test); UI save/read/reset/logout and PostgreSQL persistence PASS")
+            assert report.today.exists and report.today.reset_generation==0
+            assert report.completed_count==3 and report.current_streak==report.best_streak==1
+        print("AndroidJUnitRunner OK (1 test); UI save/read/logout and PostgreSQL persistence PASS")
     finally:
         if runner is not None and runner.poll() is None: runner.kill()
         device("shell","rm","-f",*private_paths)

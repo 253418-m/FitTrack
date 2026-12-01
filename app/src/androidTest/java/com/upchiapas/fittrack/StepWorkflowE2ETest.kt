@@ -97,7 +97,7 @@ class StepWorkflowE2ETest {
         rule.onNodeWithText("Correo electrónico").performTextReplacement(data.getJSONObject("athlete").getString("email"))
         rule.onNodeWithText("Contraseña").performTextReplacement(data.getString("password"))
         click("Iniciar sesión");waitText("Aún no hay registro de hoy.")
-        for(label in listOf("Beber 8 vasos de agua","Dormir 7 horas")){
+        for(label in listOf("Beber 8 vasos de agua","Dormir 8 horas")){
             rule.onNodeWithContentDescription(label).performScrollTo().performClick()
         }
         click("Guardar hábitos");click("Confirmar guardado")
@@ -123,20 +123,13 @@ class StepWorkflowE2ETest {
         assertEquals(1,sensor.collectors)
         checkpoint("8120")
         rule.onNodeWithContentDescription("Volver a Hoy").performClick()
-        waitText("3 de 4 hábitos confirmados · 75%")
+        waitText("3 de 4 hábitos completados · 75%")
         rule.onAllNodesWithText("Hoy").onFirst().performScrollTo()
         saveStepEvidence("p05a-e2e-fake-sensor-today",rule.onRoot())
-        click("Restablecer progreso de hoy");waitText("¿Restablecer registro diario?");click("Restablecer")
-        waitText("Aún no hay registro de hoy.")
-        waitText("0 de 4 hábitos confirmados · 0%")
-        checkpoint("reset")
+        rule.onNodeWithText("Restablecer progreso de hoy").assertDoesNotExist()
         click("Ver seguimiento de pasos")
-        awaitState{it.scope?.resetGeneration==1 && it.summaryFresh && it.observed==0 && it.confirmed==0}
-        awaitState{it.active && sensor.collectors==1}
-        sample(90000,6);awaitState{it.observed==0}
         toggleAutomatic();awaitState{!it.active}
-        assertEquals(0,repository!!.state.value.observed)
-        saveStepEvidence("p05a-e2e-fake-sensor-after-reset",rule.onRoot())
+        assertEquals(8120,repository!!.state.value.observed)
         rule.onNodeWithContentDescription("Volver a Hoy").performClick();click("Configuración");click("Cerrar sesión")
         rule.onAllNodesWithText("Cerrar sesión").onLast().performClick()
         waitText("Iniciar sesión");awaitState{it.scope==null && it.observed==0}

@@ -10,6 +10,7 @@ import retrofit2.Retrofit
 import kotlinx.serialization.json.Json
 @Module @InstallIn(SingletonComponent::class) object HabitModule {
  @Provides @Singleton fun api(r:Retrofit):HabitApi=r.create(HabitApi::class.java)
+ @Provides fun habitClock():java.time.Clock=java.time.Clock.systemUTC()
  @Provides @Singleton fun coordinator()=HabitMutationCoordinator()
  @Provides fun review(c:HabitMutationCoordinator)=ReviewHabitMutation(c)
  @Provides @Singleton fun repository(a:HabitApi,j:Json,c:HabitMutationCoordinator,s:com.upchiapas.fittrack.core.network.SessionSnapshot,h:ConfirmHaptic):HabitRepository=HabitRepositoryImpl(a,j,c,s,h)

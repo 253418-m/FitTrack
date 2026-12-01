@@ -218,6 +218,7 @@ class StepRepositoryImpl(
         if (!valid(ticket)) return
         val day = summary.today
         require(day.date == summary.businessDate && summary.timeZone == "America/Merida")
+        require(day.date == civilToday()) { "The step summary must belong to the current gym date" }
         val key = StepScope(account!!.user.id, day.date, day.resetGeneration)
         val changed = counter.scope != key
         if (changed) {
@@ -362,7 +363,7 @@ class StepRepositoryImpl(
                     if ((old != null && old == state.value.scope) || capturedReview != null) {
                         uncertain = false; needsReview = true
                         mutable.update { it.copy(phase = StepPhase.NeedsReview, reviewReady = true,
-                            error = "Estado remoto observado. Revisa y reintenta explícitamente; no demuestra la causa del cambio.") }
+                            error = "No pudimos confirmar qué originó el cambio. Revisa el estado antes de volver a intentarlo.") }
                         persist()
                     }
                 } catch (e: CancellationException) { throw e }
@@ -445,7 +446,7 @@ class StepRepositoryImpl(
                     } catch (e: CancellationException) { throw e }
                     catch (_: Exception) { if (valid(ticket)) mutable.update {
                         it.copy(phase = StepPhase.Confirmed, summaryFresh = false,
-                            error = "Pasos confirmados. Falta actualizar progreso y rachas.")
+                            error = "Pasos guardados. No pudimos actualizar tu progreso.")
                     } }
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) {
@@ -459,7 +460,7 @@ class StepRepositoryImpl(
                         needsReview = dispatched || failure?.code in setOf("VERSION_CONFLICT", "RECONCILIATION_REQUIRED")
                         if (!needsReview) uncertain = false
                         mutable.update { it.copy(phase = if (needsReview) StepPhase.NeedsReview else StepPhase.Error, reviewReady = false,
-                            error = if (needsReview) "Comprueba el estado remoto antes de otro envío." else "No se pudo sincronizar pasos.") }
+                            error = if (needsReview) "Revisa el estado antes de volver a intentarlo." else "No pudimos guardar tus pasos. Inténtalo de nuevo.") }
                         persist()
                     }
                 }
