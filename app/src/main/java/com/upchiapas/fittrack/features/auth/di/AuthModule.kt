@@ -45,14 +45,17 @@ object AuthModule {
     @Provides @Singleton fun repository(api: AuthApi, store: SessionStore, snapshot: SessionSnapshot, json: Json,
         local: com.upchiapas.fittrack.features.routines.data.local.RoutineLocalDataSource,
         steps: com.upchiapas.fittrack.features.steps.domain.StepPersistence,
-        writes: com.upchiapas.fittrack.features.habits.domain.HabitMutationCoordinator) =
+        writes: com.upchiapas.fittrack.features.habits.domain.HabitMutationCoordinator,
+        biometrics: com.upchiapas.fittrack.features.biometrics.domain.BiometricRepository) =
         AuthRepositoryImpl(api, store, snapshot, json, CoroutineScope(SupervisorJob() + Dispatchers.IO),
-            clearPrivateCache = { local.clearAll(); steps.clear(); writes.sessionChanged() })
+            clearPrivateCache = { local.clearAll(); steps.clear(); writes.sessionChanged() },
+            clearRememberedCache = { local.clearAll(); writes.sessionChanged() }, biometrics = biometrics)
     @Provides fun auth(repository: AuthRepositoryImpl): AuthRepository = repository
     @Provides fun session(repository: AuthRepositoryImpl): SessionRepository = repository
     @Provides fun login(repository: AuthRepository) = LoginUseCase(repository)
     @Provides fun register(repository: AuthRepository) = RegisterUseCase(repository)
     @Provides fun observe(repository: SessionRepository) = ObserveSession(repository)
     @Provides fun restore(repository: SessionRepository) = RestoreSession(repository)
+    @Provides fun closeAccess(repository: SessionRepository) = CloseAccess(repository)
     @Provides fun logout(repository: SessionRepository) = Logout(repository)
 }

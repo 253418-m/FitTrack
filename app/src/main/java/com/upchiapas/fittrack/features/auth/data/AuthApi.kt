@@ -25,4 +25,5 @@ interface AuthApi {
     @POST("api/v1/auth/login") suspend fun login(@Body body: LoginDto): SessionDto
     @POST("api/v1/auth/register") suspend fun register(@Body body: RegisterDto): SessionDto
     @GET("api/v1/users/me") suspend fun me(): UserDto
+    @GET("api/v1/users/me") suspend fun validateRemembered(@Tag validation: com.upchiapas.fittrack.core.network.SessionValidation): UserDto
 }

@@ -32,7 +32,8 @@ fun AuthError.message(): String = when(this) {
     AuthError.Unexpected -> "Algo salió mal. Inténtalo de nuevo."
 }
 @Composable
-fun AuthScreen(state: AuthUiState, registration: Boolean, onLogin: (LoginInput) -> Unit, onRegister: (RegisterInput) -> Unit, onSubmit: () -> Unit, onSwitch: () -> Unit, sessionError: AuthError? = null) {
+fun AuthScreen(state: AuthUiState, registration: Boolean, onLogin: (LoginInput) -> Unit, onRegister: (RegisterInput) -> Unit, onSubmit: () -> Unit, onSwitch: () -> Unit, sessionError: AuthError? = null, biometricBusy: Boolean = false,
+               biometricActions: @Composable () -> Unit = {}) {
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FitTrackBrandMark()
         Text("FitTrack Gym", style = MaterialTheme.typography.headlineLarge)
@@ -62,8 +63,9 @@ fun AuthScreen(state: AuthUiState, registration: Boolean, onLogin: (LoginInput) 
             isError = r.confirmation.isNotEmpty() && r.confirmation != r.password)
         (state.error ?: sessionError)?.let { Text(it.message(), color = MaterialTheme.colorScheme.error) }
         FitTrackButton(if (registration) "Crear cuenta" else "Iniciar sesión",
-            onSubmit, Modifier.fillMaxWidth(), enabled = if (registration) AuthValidation.valid(r) else AuthValidation.valid(state.login), loading = state.loading)
-        TextButton(onClick = onSwitch, enabled = !state.loading, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (registration) "Ya tengo cuenta: iniciar sesión" else "¿No tienes cuenta? Crear cuenta") }
+            onSubmit, Modifier.fillMaxWidth(), enabled = !biometricBusy && (if (registration) AuthValidation.valid(r) else AuthValidation.valid(state.login)), loading = state.loading)
+        if (!registration) biometricActions()
+        TextButton(onClick = onSwitch, enabled = !state.loading && !biometricBusy, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (registration) "Ya tengo cuenta: iniciar sesión" else "¿No tienes cuenta? Crear cuenta") }
     }
 }
 @Composable

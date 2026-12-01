@@ -50,6 +50,34 @@ class AuthNetworkTest {
             }
         }
     }
+    @Test fun rememberedCredentialOnlyAuthenticatesItsValidationRequest() {
+        MockWebServer().use { server ->
+            server.start()
+            val permit = SessionValidation("validation-fixture", 100)
+            val snapshot = SessionSnapshot().apply { validation = permit }
+            val client = OkHttpClient.Builder()
+                .addInterceptor(AuthInterceptor(server.url("/"), snapshot, now = { 0 })).build()
+            fun request(path: String, token: SessionValidation? = null) = Request.Builder()
+                .url(server.url(path)).tag(SessionValidation::class.java, token).build()
+
+            server.enqueue(MockResponse())
+            client.newCall(request("/api/v1/users/me")).execute().close()
+            assertNull(server.takeRequest().getHeader("Authorization"))
+            assertTrue(runCatching {
+                client.newCall(request("/api/v1/routines", permit)).execute().close()
+            }.exceptionOrNull() is java.io.IOException)
+            server.enqueue(MockResponse())
+            client.newCall(request("/api/v1/users/me", permit)).execute().close()
+            assertEquals("Bearer validation-fixture", server.takeRequest().getHeader("Authorization"))
+            snapshot.validation = null
+            assertTrue(runCatching {
+                client.newCall(request("/api/v1/users/me", permit)).execute().close()
+            }.exceptionOrNull() is java.io.IOException)
+            assertEquals(2, server.requestCount)
+            assertNull(snapshot.current)
+        }
+    }
+
     @Test fun neverSendsTokenToOtherOriginOrExpiredSession() {
         MockWebServer().use { server -> MockWebServer().use { other ->
             server.start(); other.start()

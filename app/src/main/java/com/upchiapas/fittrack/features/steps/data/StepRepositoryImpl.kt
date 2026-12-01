@@ -55,7 +55,10 @@ class StepRepositoryImpl(
                 mutable.value = StepState(foreground = mutable.value.foreground, available = sensor.available(), permitted = sensor.permitted(),
                     automatic = next?.let { tracking?.enabled(it.user.id) } == true)
                 mutex.withLock {
-                    if (previous != null) withContext(NonCancellable) { persistence.clear() }
+                    val remembered = session as? SessionState.Remembered
+                    if (previous != null && remembered?.account?.accountId != previous.user.id) {
+                        withContext(NonCancellable) { persistence.clear() }
+                    }
                     uncertain = false; needsReview = false; writeKey = null; reviewKey = null
                 }
                 if (next != null) {

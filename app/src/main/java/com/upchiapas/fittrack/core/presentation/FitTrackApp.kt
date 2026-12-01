@@ -14,6 +14,15 @@ import com.upchiapas.fittrack.features.auth.domain.*
 import com.upchiapas.fittrack.features.auth.presentation.*
 import kotlinx.serialization.Serializable
 import com.upchiapas.fittrack.features.coaching.presentation.*
+import com.upchiapas.fittrack.features.biometrics.presentation.BiometricSettings
+import com.upchiapas.fittrack.features.biometrics.presentation.BiometricViewModel
+import com.upchiapas.fittrack.features.biometrics.presentation.BiometricHost
+import com.upchiapas.fittrack.features.biometrics.presentation.BiometricLoginActions
+import com.upchiapas.fittrack.features.biometrics.presentation.ForgetAccountDialog
+import com.upchiapas.fittrack.features.biometrics.domain.BiometricPurpose
+import com.upchiapas.fittrack.features.biometrics.domain.BiometricAvailability
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 @Serializable data object LoginDestination
 @Serializable data object RegisterDestination
@@ -25,14 +34,28 @@ import com.upchiapas.fittrack.features.coaching.presentation.*
 @Serializable data object SettingsDestination
 
 @Composable
-fun FitTrackApp(root: RootViewModel = hiltViewModel(), authViewModel: @Composable () -> AuthViewModel = { hiltViewModel() }) {
+internal fun FitTrackApp(
+    root: RootViewModel = hiltViewModel(),
+    authViewModel: @Composable () -> AuthViewModel = { hiltViewModel() },
+    biometricViewModel: @Composable () -> BiometricViewModel = { hiltViewModel() }
+) {
     val session by root.state.collectAsStateWithLifecycle()
+    val biometrics = biometricViewModel()
+    val ready by root.ready.collectAsStateWithLifecycle()
+    BiometricHost(biometrics, initializing = !ready)
     Surface(Modifier.fillMaxSize().safeDrawingPadding(), color = MaterialTheme.colorScheme.background) {
-        when (val current = session) {
+        if (!ready) SessionScreen(true) else when (val current = session) {
             SessionState.Restoring -> SessionScreen(true)
             is SessionState.Recovery -> SessionScreen(false, current.error, root::retry, root::signOut)
-            is SessionState.SignedOut -> key("public") { PublicNavigation(current.error, authViewModel) }
-            is SessionState.Authenticated -> key(current.user.id, current.expiresAt) { PrivateNavigation(current.user, root::signOut) }
+            is SessionState.SignedOut -> key("public") {
+                PublicNavigation(current.error, authViewModel, biometrics, false, root::signOut)
+            }
+            is SessionState.Remembered -> key("public") {
+                PublicNavigation(current.error, authViewModel, biometrics, true, root::signOut)
+            }
+            is SessionState.Authenticated -> key(current.user.id, current.generation) {
+                PrivateNavigation(current.user, root::closeSession, root::signOut, biometrics)
+            }
         }
     }
 }
@@ -46,14 +69,24 @@ private fun AthleteNavigationBar(selected:Int,onSelect:(Int)->Unit) {
     }
 }
 @Composable
-private fun PublicNavigation(error: AuthError?, authViewModel: @Composable () -> AuthViewModel) {
+private fun PublicNavigation(
+    error: AuthError?,
+    authViewModel: @Composable () -> AuthViewModel,
+    biometrics: BiometricViewModel,
+    remembered: Boolean,
+    forget: () -> Unit
+) {
+    val access by biometrics.state.collectAsStateWithLifecycle()
     val nav = rememberNavController()
     NavHost(nav, LoginDestination) {
         composable<LoginDestination> {
             val vm = authViewModel()
             val state by vm.state.collectAsStateWithLifecycle()
             DisposableEffect(Unit) { onDispose { vm.clear() } }
-            AuthScreen(state, false, vm::editLogin, vm::editRegister, { vm.submit(false) }, { vm.clear(); nav.navigate(RegisterDestination) }, error)
+            AuthScreen(state, false, vm::editLogin, vm::editRegister, { vm.submit(false) },
+                { vm.clear(); nav.navigate(RegisterDestination) }, error, biometricBusy = access.busy) {
+                if (remembered) BiometricLoginActions(access, { biometrics.request(BiometricPurpose.Unlock) }, forget, state.loading)
+            }
         }
         composable<RegisterDestination> {
             val vm = authViewModel()
@@ -64,7 +97,9 @@ private fun PublicNavigation(error: AuthError?, authViewModel: @Composable () ->
     }
 }
 @Composable
-private fun PrivateNavigation(user: User, onLogout: () -> Unit) {
+private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Unit, biometrics: BiometricViewModel) {
+    val biometricState by biometrics.state.collectAsStateWithLifecycle()
+    var confirmForget by remember { mutableStateOf(false) }
     // Parent owner retains pending coaching operations when its destination is popped.
     // ObserveSession still cancels work and clears private state on logout/account change.
     val coachingOwner = checkNotNull(androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner.current)
@@ -135,19 +170,26 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit) {
         }
         if (user.role == Role.TRAINER) composable<TrainerIdentityDestination> { TrainerIdentity(user) { nav.popBackStack() } }
         composable<SettingsDestination> {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text("Configuración", style = MaterialTheme.typography.headlineMedium)
                 Text(user.name)
                 Text("@${user.username}")
                 com.upchiapas.fittrack.features.haptics.presentation.VibrationSettings(user.id, athlete = user.role == Role.ATHLETE)
+                BiometricSettings(biometrics)
                 Text("Rol de la cuenta: ${if (user.role == Role.ATHLETE) "Atleta" else "Entrenador"}")
                 if (user.role == Role.TRAINER) FitTrackButton("Mi identificación", { nav.navigate(TrainerIdentityDestination) })
                 FitTrackButton("Volver", { nav.popBackStack() })
-                FitTrackButton("Cerrar sesión", { confirm = true })
+                FitTrackButton("Cerrar sesión", { confirm = true }, enabled = !biometricState.busy)
+                TextButton({ confirmForget = true }, enabled = !biometricState.busy,
+                    modifier = Modifier.heightIn(min = 48.dp)) { Text("Olvidar cuenta en este dispositivo") }
             }
         }
     }
     }
-    if (confirm) FitTrackDialog("Cerrar sesión", "¿Quieres cerrar tu sesión en este dispositivo?", "Cerrar sesión", "Cancelar",
+    if (confirmForget) ForgetAccountDialog({ confirmForget = false; forget() }, { confirmForget = false })
+    if (confirm) FitTrackDialog("Cerrar sesión",
+        if (biometricState.enabled && biometricState.availability == BiometricAvailability.Ready)
+            "Podrás volver a acceder con tu huella mientras tu sesión siga vigente."
+        else "Para volver a entrar, necesitarás tu correo y contraseña.", "Cerrar sesión", "Cancelar",
         { confirm = false; onLogout() }, { confirm = false }, destructive = true)
 }

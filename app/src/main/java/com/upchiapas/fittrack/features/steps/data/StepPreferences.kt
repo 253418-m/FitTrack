@@ -33,7 +33,6 @@ class StepPreferences(context: Context, private val session: SessionSnapshot) : 
                 .putInt("generation", record.scope.resetGeneration)
                 .putInt("observed", record.observed).putBoolean("uncertain", record.uncertain).commit())
             if (session.current != lease) {
-                check(preferences.edit().clear().commit())
                 throw kotlinx.coroutines.CancellationException("Session changed")
             }
         }
