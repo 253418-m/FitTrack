@@ -252,3 +252,7 @@ Se actualiza la navegación del atleta y la presentación de cargas. Hoy cambia 
 Para C08, la validación automatizada cubre los eventos de atleta y entrenador. E26 usa una confirmación de creación posterior al commit. La percepción física del pulso y la biometría siguen pendientes.
 
 C08 cuenta con pasos y una segunda integracion de hardware para vibracion. La comprobacion fisica de vibracion y la biometria quedan pendientes.
+
+## P05.C.2 · Persistencia de sesión activa
+
+P05.C.2 mantiene la trazabilidad de C03 con los estados ACTIVE, REMEMBERED y SIGNED_OUT, y de C08 con biometría fuerte por operación, sensor continuo de pasos y vibración. La restauración de ACTIVE usa el almacenamiento cifrado convencional. Para recuperar REMEMBERED se exige la operación biométrica y la validación de la sesión vigente. El usuario confirmó que la última versión funciona correctamente en su celular. Las pruebas instrumentadas y E2E siguen pendientes de ejecución. La aceptación docente de biometría como tercer hardware y el cierre de C08 siguen pendientes.

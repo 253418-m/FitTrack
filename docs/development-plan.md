@@ -352,3 +352,9 @@ El usuario confirmó en su dispositivo las comprobaciones manuales de P05.B.8. P
 ## Convención permanente de UX Writing
 
 Las etapas siguientes deben redactar mensajes visibles en español natural y claro, preferentemente de México. Comunicar el resultado real y el siguiente paso útil, evitar terminología técnica innecesaria y mantener distinción entre éxito confirmado, pendiente, error, modo sin conexión, permiso y hardware. No reemplazar términos en masa ni ocultar errores. Conservar códigos y terminología técnica dentro del código, registros y documentación para desarrolladores.
+
+## P05.C.2 · Persistencia de sesión activa
+
+P05.C.2 responde al comportamiento observado en el dispositivo al retirar FitTrack de Recientes. Ambos roles restauran la sesión ACTIVE vigente sin otro diálogo biométrico. Cerrar sesión vuelve al login y permite recuperar una sesión REMEMBERED si sigue vigente. La recreación de la tarea puede reiniciar la navegación y, si Android finalizó el servicio de pasos, el seguimiento se reanuda cuando lo permiten las reglas y permisos existentes. P05.C, P05.C.1 y P05.C.2 están implementadas. El usuario confirmó el funcionamiento de la última versión en el celular.
+
+La última validación técnica registró 72 pruebas unitarias aprobadas, 0 fallos y 0 omitidas. `lintDebug` reportó 0 errores y 26 advertencias. `assembleDebug` y `assembleDebugAndroidTest` finalizaron correctamente. Las pruebas instrumentadas y E2E siguen pendientes de ejecución.

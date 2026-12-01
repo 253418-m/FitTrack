@@ -121,3 +121,9 @@ La API debug utiliza `http://10.0.2.2:8000/`. Una instalación nueva puede reque
 ```
 
 Sustituye `emulator-5554` por el identificador real de `adb devices`. Release conserva HTTPS obligatorio.
+
+## P05.C.2 · Persistencia de sesión activa
+
+Atletas y entrenadores pueden activar **Acceso biométrico** en Configuración. Cerrar FitTrack o retirarla de Recientes conserva la sesión activa vigente. Al volver a abrirla, FitTrack valida la sesión y abre el destino del usuario. **Cerrar sesión** regresa al login y ofrece **Acceder con biometría** si queda una sesión recordada vigente. **Olvidar cuenta en este dispositivo** elimina el acceso guardado. La biometría conserva la fecha de expiración original.
+
+P05.C, P05.C.1 y P05.C.2 están implementadas. El usuario confirmó que la última versión funciona correctamente en su celular. Las pruebas instrumentadas y E2E siguen pendientes de ejecución.

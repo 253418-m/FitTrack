@@ -238,3 +238,7 @@ El cambio de día en America/Merida invalida la vista diaria y vuelve a consulta
 ## P05.B.8 · Mensajes para la persona usuaria
 
 La interfaz usa español natural, claro y consistente entre roles. Se ocultan términos de implementación cuando no ayudan a resolver la situación; los códigos internos permanecen intactos. Los estados pendientes o inciertos no se redactan como éxitos. El usuario confirma que las pruebas físicas de los nuevos códigos de invitación y de la vibración funcionaron; este dato se registra como confirmación manual del usuario, no como medición realizada por Codex.
+
+## P05.C.2 · Persistencia de sesión activa
+
+P05.C.2 corrige la restauración tras recrear la tarea, el proceso o el dispositivo. La copia cifrada de SessionStore conserva el acceso activo mientras la sesión siga vigente. Solo Cerrar sesión produce el marcador REMEMBERED. Si Android interrumpe el cierre después de eliminar la clave activa y antes de guardar el marcador, se exige contraseña. Los archivos biométricos de P05.C.1 sin sesión activa ni marcador tampoco identifican con certeza un cierre voluntario y requieren iniciar sesión y configurar la opción de nuevo. Olvidar cuenta invalida los registros y claves locales. No existe revocación remota desde esta acción. El acceso biométrico no renueva las 24 horas ni amplía los permisos offline. El usuario confirmó la validación física de la última versión de P05.C.2.

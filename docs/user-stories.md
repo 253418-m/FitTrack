@@ -424,3 +424,7 @@ Inventario actual: 36 HU únicas, 30 Must, 5 Should y 1 Could. Opiniones/puntuac
 ## P05.B
 
 La nueva confirmación de rutina en E26 y el cruce confirmado de 8,000 pasos en E34 también emiten un pulso. Si E34 confirma ambas metas, se emite un solo pulso. Las cuentas de atleta y entrenador pueden editar la preferencia sin conexión.
+
+## P05.C.2 · Persistencia de sesión activa
+
+HU22 actualizado. Como atleta o entrenador, puedo cerrar FitTrack y conservar mi sesión activa vigente. Si selecciono Cerrar sesión con biometría habilitada, regreso al login y puedo recuperar la sesión vigente con biometría. Si cancelo o hay un fallo criptográfico, permanezco en el login. Una sesión vencida requiere correo y contraseña. Puedo confirmar Olvidar cuenta en este dispositivo para quitar el acceso recordado.

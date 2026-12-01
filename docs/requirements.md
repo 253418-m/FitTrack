@@ -223,3 +223,7 @@ RF-40 contempla vibración por cuenta para el atleta al confirmar una nueva ruti
 ## Convención permanente de mensajes
 
 Los textos de la interfaz deben usar español natural y claro, preferentemente de México. Explican qué ocurrió y, cuando ayude, qué puede hacer la persona. Evitan detalles técnicos (API, servidor, token, caché, códigos internos) que no aporten a la acción. Distinguen con precisión acciones confirmadas, pendientes, datos guardados sin conexión, errores, permisos y hardware no disponible. Los códigos internos y detalles de implementación se conservan para el código y la documentación técnica; nunca se presenta como exitoso un cambio aún no confirmado.
+
+## P05.C.2 · Persistencia de sesión activa
+
+P05.C.2 actualiza HU22 y RF-03, RF-41, RF-42 y RF-45. Ambos roles restauran la sesión activa cifrada y vigente tras retirar FitTrack de Recientes, recrear el proceso o reiniciar el dispositivo. Al cerrar sesión voluntariamente, la copia recuperable queda inaccesible hasta que el usuario complete la autorización criptográfica y la validación remota. Olvidar cuenta elimina ese acceso local. La expiración original se conserva y una sesión vencida exige inicio de sesión con contraseña. El usuario confirmó el funcionamiento de la última versión en su celular.
