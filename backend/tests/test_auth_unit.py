@@ -245,6 +245,7 @@ def test_openapi_has_only_current_business_routes() -> None:
         "/api/v1/auth/register",
         "/api/v1/auth/login",
         "/api/v1/users/me",
+        "/api/v1/contact",
         "/api/v1/trainers", "/api/v1/trainers/{trainer_id}",
         "/api/v1/trainers/me/reviews", "/api/v1/trainers/{trainer_id}/reviews",
         "/api/v1/trainers/{trainer_id}/reviews/me",
