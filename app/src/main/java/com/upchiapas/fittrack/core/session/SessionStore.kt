@@ -17,11 +17,14 @@ import javax.crypto.spec.GCMParameterSpec
 
 private val Context.sessionDataStore by preferencesDataStore("protected_session")
 interface SessionStore {
-    suspend fun read(): StoredSession?
+    suspend fun read(): StoredAccess?
     suspend fun write(session: StoredSession)
+    suspend fun remember(recordId: String)
     suspend fun clear()
 }
-data class StoredSession(val token: String, val expiresAt: Long)
+sealed interface StoredAccess
+data class StoredSession(val token: String, val expiresAt: Long, val ownerId: String? = null) : StoredAccess
+data class StoredRemembered(val recordId: String) : StoredAccess
 class SessionCipher {
     private val alias = "fittrack_session_v1"
     private fun key(): SecretKey {
@@ -47,15 +50,41 @@ class SessionCipher {
 class ProtectedSessionStore(context: Context, private val cipher: SessionCipher) : SessionStore {
     private val store = context.sessionDataStore
     private val value = stringPreferencesKey("encrypted")
-    override suspend fun read(): StoredSession? = withContext(Dispatchers.IO) {
-        store.data.first()[value]?.let {
-            val parts = cipher.decrypt(it).split("\n", limit = 2)
-            StoredSession(parts[1], parts[0].toLong())
+    private val remembered = stringPreferencesKey("remembered_record")
+
+    override suspend fun read(): StoredAccess? = withContext(Dispatchers.IO) {
+        val preferences = store.data.first()
+        val active = preferences[value]
+        val recordId = preferences[remembered]
+        check(active == null || recordId == null)
+        when {
+            recordId != null -> StoredRemembered(recordId)
+            active != null -> {
+                val parts = cipher.decrypt(active).split('\n')
+                check(parts.size in 2..3 && parts[1].isNotBlank())
+                StoredSession(parts[1], parts[0].toLong(), parts.getOrNull(2))
+            }
+            else -> null
         }
     }
+
     override suspend fun write(session: StoredSession): Unit = withContext(Dispatchers.IO) {
-        val encrypted = cipher.encrypt("${session.expiresAt}\n${session.token}")
-        store.edit { it[value] = encrypted }
+        val credential = listOfNotNull(session.expiresAt.toString(), session.token, session.ownerId).joinToString("\n")
+        val encrypted = cipher.encrypt(credential)
+        store.edit {
+            it.remove(remembered)
+            it[value] = encrypted
+        }
+        Unit
+    }
+
+    override suspend fun remember(recordId: String): Unit = withContext(Dispatchers.IO) {
+        // An interruption after key deletion cannot restore the old active ciphertext.
+        cipher.invalidate()
+        store.edit {
+            it.remove(value)
+            it[remembered] = recordId
+        }
         Unit
     }
     override suspend fun clear(): Unit = withContext(Dispatchers.IO) {

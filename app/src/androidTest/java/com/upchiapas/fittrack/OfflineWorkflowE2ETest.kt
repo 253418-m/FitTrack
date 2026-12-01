@@ -49,7 +49,7 @@ class OfflineWorkflowE2ETest {
   shell("touch /data/local/tmp/p04a-"+name)
   rule.waitUntil(40000){shell("stat -c %s /data/local/tmp/p04a-"+name+"-ack").trim()=="0"}
  }
- private fun refresh(){rule.onNodeWithContentDescription("Actualizar informacion").performScrollTo().performClick()}
+ private fun refresh(){refreshByAccessibility(rule)}
  private fun login(member:JSONObject,password:String){
   waitText("Iniciar sesión")
   rule.onNodeWithText("Correo electrónico").performTextReplacement(member.getString("email"))
@@ -67,17 +67,17 @@ class OfflineWorkflowE2ETest {
   login(athlete,data.getString("password"));waitText("QA Rutina offline")
   assertEquals(1,roomCount(athlete.getString("id")))
   checkpoint("downloaded") // supervisor stops QA TCP server
-  refresh();waitText("Sin conexión · Modo caché")
+  refresh();waitText("Tus rutinas guardadas")
   saveOfflineEvidence("p04a-real-cached",rule.onRoot())
   click("QA Rutina offline")
-  waitText("Copia sin conexión")
+  waitText("Rutina guardada")
   rule.onNodeWithText("Sentadillas").performScrollTo().assertExists()
   rule.onNodeWithText("Completar rutina").assertDoesNotExist()
   saveOfflineEvidence("p04a-real-detail")
   click("Volver a rutinas")
   checkpoint("reconnect") // supervisor restores the same test database server
   refresh();waitText("QA Rutina offline")
-  rule.waitUntil(40000){rule.onAllNodesWithText("Sin conexión · Modo caché").fetchSemanticsNodes().isEmpty()}
+  rule.waitUntil(40000){rule.onAllNodesWithText("Tus rutinas guardadas").fetchSemanticsNodes().isEmpty()}
   checkpoint("revoke") // authorized athlete API ends its own QA relationship
   refresh();waitText("Esta rutina ya no está disponible.")
   rule.onNodeWithText("QA Rutina offline").assertDoesNotExist()

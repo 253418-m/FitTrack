@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     database_url: SecretStr
     test_database_url: SecretStr | None = None
     jwt_secret_key: SecretStr
-    jwt_access_token_expire_minutes: int = Field(default=30, ge=1, le=1440)
+    jwt_access_token_expire_minutes: int = Field(default=1440, ge=1, le=1440)
 
     @field_validator("jwt_secret_key")
     @classmethod

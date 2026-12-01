@@ -1,7 +1,13 @@
 # Requisitos de FitTrack · v6.1
 
+## P05.A.5 · Seguimiento automático
+
+RF-43–RF-45 muestran el total diario acumulado también sin conexión cuando el contexto del día ya está validado. El seguimiento continúa después de 8,000 pasos. El servidor confirma el hábito.
+
+RF-43–RF-45 admiten seguimiento automático opcional por cuenta mediante servicio Android de tipo `health`. El conteo autorizado continúa con la interfaz en segundo plano y se detiene al deshabilitarlo, perder permiso o perder la sesión. La duración JWT predeterminada es 24 horas.
+
 ## P03.A · Avance de RF-08/09 y RF-53–56
-Backend implementado para WATER (8 vasos), SLEEP (7 horas), STRETCHING (10 minutos) y STEPS (8000), meta >=3/4. Tres marcas manuales; pasos derivados del total acumulado reportado, sin booleano manual. Privacidad ATHLETE, fecha America/Merida, UUID/revisión, restablecimiento propio de hoy y progreso servidor. Racha actual/mejor Should implementada en backend, sin cambiar prioridades ni IDs; interfaz y sensor físico pendientes. Contrato operativo E22–E25/E34 en [API](api-contract.md) sustituye ejemplos históricos de cinco hábitos. Sin LOGRADO global.
+Backend implementado para WATER (8 vasos), SLEEP (8 horas desde P05.B.9), STRETCHING (10 minutos) y STEPS (8000), meta >=3/4. Tres marcas manuales; pasos derivados del total acumulado reportado, sin booleano manual. Privacidad ATHLETE, fecha America/Merida, UUID/revisión y progreso confirmado. Hoy cambia de fecha automáticamente y el restablecimiento se conserva por compatibilidad del contrato. Racha actual/mejor Should implementada en backend, sin cambiar prioridades ni IDs; interfaz y sensor físico pendientes. Contrato operativo E22–E25/E34 en [API](api-contract.md) sustituye ejemplos históricos de cinco hábitos. Sin LOGRADO global.
 
 ## R3.3.4 · 28-11-2026
 
@@ -31,7 +37,7 @@ Inventario RF: 73 IDs históricos, 9 sustituidos, **64 vigentes: 60 Must, 4 Shou
 
 RNF vigentes consolidados (IDs nuevos, todos Must): RNF-01 autorización/privacidad/JWT; RNF-02 HTTPS y secretos fuera de Git; RNF-03 atomicidad, restricciones PostgreSQL y concurrencia; RNF-04 MVVM/Clean/Hilt y MainActivity SRP; RNF-05 Retrofit/Serialization/OkHttp/corrutinas; RNF-06 Room privado, lectura offline con JWT vigente y limpieza/revalidación; RNF-07 accesibilidad, español, Material 3 y fidelidad visual; RNF-08 pruebas UseCase/ViewModel con fakes y PostgreSQL real; RNF-09 Version Catalog y contribuciones reales; RNF-10 auditoría UTC, America/Merida y despliegue API/PostgreSQL con README URL real. **10 RNF Must, 0 Should/Could**; esta numeración consolida reglas previas, no afirma implementación.
 
-P03: agua 8 vasos, sueño 7 horas, estirar 10 minutos, pasos 8000 por sensor; sin sensor/permiso pendiente explicado, sin pasos ficticios. Rutina independiente, hábitos privados. Room, FCM, tres hardware (pasos/vibración/biometría), Contactame/Intent y HTTPS obligatorios; biometría aún requiere validación docente. Pagos/chat/múltiples gimnasios fuera de alcance.
+P03: agua 8 vasos, sueño 8 horas, estirar 10 minutos, pasos 8000 por sensor; sin sensor/permiso pendiente explicado, sin pasos ficticios. Rutina independiente, hábitos privados. Room, FCM, tres hardware (pasos/vibración/biometría), Contactame/Intent y HTTPS obligatorios. La aceptación docente de biometría como tercer hardware fue confirmada por el usuario el 01-12-2026. Pagos/chat/múltiples gimnasios fuera de alcance.
 
 ## Archivo histórico de implementación y decisiones previas
 
@@ -145,7 +151,7 @@ La exclusión anterior de Room/SQLite Android y consulta offline quedó sustitui
 | RF-52 | Cache privada aislada por usuario y limpiada al logout; no mostrar ante 401/revocación expresa; acceso offline limitado a sesión previamente autenticada y vigente, sin nuevo login offline; revocación desconocida requiere conexión. P04.A implementado y validado automáticamente (ver cobertura). | Seguridad, P02 |
 | RF-53 | Propuesta P03: API persiste por atleta/fecha el estado de cinco hábitos, progreso observado acotado y auditoría UTC, con unicidad real. | Negocio propuesto |
 | RF-54 | Propuesta P03: API devuelve día, historial suficiente y rachas derivadas; meta al completar al menos 3 de 5. | Negocio propuesto |
-| RF-55 | Propuesta P03: atleta corrige hábitos con versión optimista y puede restablecer el registro diario propio tras confirmación explícita; conflicto concurrente 409 sin sobrescritura silenciosa. DELETE físico aprobado D04: comparar UUID de instancia no reutilizable y versión, incluso al recrear. | Negocio propuesto |
+| RF-55 | Propuesta P03: atleta corrige hábitos con versión optimista. Al cambiar de fecha, Hoy consulta el nuevo registro y conserva el histórico. El conflicto concurrente 409 no sobrescribe silenciosamente. El restablecimiento queda disponible por contrato para clientes anteriores. DELETE físico aprobado D04: comparar UUID de instancia no reutilizable y versión, incluso al recrear. | Negocio propuesto |
 | RF-56 | Formularios, red y persistencia presentan errores tipados y reintento; nunca muestran éxito antes de confirmación remota. | Docente, transversal |
 
 **Inventario propuesto: 56 RF únicos.** RF-08/09 pasan de persistencia exclusivamente DataStore a remota **solo si se aprueba P03**; se mantienen sus cinco hábitos, meta y semántica de racha. RF-04 pasa a limpiar también caché Room. RF-10/11 incorporan lectura offline condicionada. RF-31–35 y RF-40–45 permanecen planificados. No se reutiliza ningún ID con significado incompatible.
@@ -197,7 +203,7 @@ Las preferencias o permisos **indispensables** para recibir FCM y asociar/desaso
 
 ## Requisitos vigentes v6.0
 
-RF-01 conserva identidad/validaciones, pero exige invitation_code individual; el rol proviene del servidor. RF-08/RF-09 pasan a cuatro hábitos y meta personal 3 de 4; entrenar 30 minutos se sustituye por cumplimiento independiente de la rutina asignada. RF-14 requiere fecha de asignación y unicidad por atleta/fecha. RF-19/RF-20 usan catálogo de entrenadores activos del gimnasio, manteniendo búsqueda username/UUID y vínculo formal. RF-43–RF-45 eliminan toda alternativa manual de pasos: sin sensor/permiso, tarea pendiente con explicación. Los RF anteriores incompatibles quedan históricos, no son criterios actuales.
+RF-01 conserva identidad y validaciones y exige un código individual de invitación. Los nuevos códigos usan 12 caracteres sin símbolos ambiguos y se presentan en tres bloques de cuatro. Los anteriores conservan su valor exacto. El servidor asigna el rol y limita temporalmente los intentos de registro. RF-08/RF-09 pasan a cuatro hábitos y meta personal 3 de 4; entrenar 30 minutos se sustituye por cumplimiento independiente de la rutina asignada. RF-14 requiere fecha de asignación y unicidad por atleta/fecha. RF-19/RF-20 usan catálogo de entrenadores activos del gimnasio, manteniendo búsqueda username/UUID y vínculo formal. RF-43–RF-45 eliminan toda alternativa manual de pasos: sin sensor/permiso, tarea pendiente con explicación. Los RF anteriores incompatibles quedan históricos, no son criterios actuales.
 
 | ID | Requisito v6.0 | Prioridad / estado |
 |---|---|---|
@@ -209,3 +215,15 @@ RF-01 conserva identidad/validaciones, pero exige invitation_code individual; el
 | RF-62 | Servidor deriva walk_completed de observación >=8000; rechaza booleano/entrada manual y evita duplicados de dispositivo/día | Must; PLANNED |
 
 Inventario: RF-01–RF-62 (62 IDs), manteniendo trazabilidad histórica. Rutina no suma un quinto hábito ni modifica la meta personal. Room, FCM, tres hardware, Contactame, HTTPS y pruebas conservan obligatoriedad. Opiniones/puntuaciones Should después del núcleo; fuera de alcance pagos, mensualidades, aforo presencial, chat y múltiples gimnasios.
+
+## P05.B
+
+RF-40 contempla vibración por cuenta para el atleta al confirmar una nueva rutina completada (E26 con `X-Routine-Completion-Created: true`), el cruce de 8,000 pasos (E34) o la primera transición de menos de tres a tres o cuatro hábitos del día (E23 o E34). Si E34 alcanza ambas metas, emite un solo pulso. Para el entrenador, se emite un pulso al confirmar la creación y asignación (E15), una edición que cambie el contenido (E16) o la eliminación (E17).
+
+## Convención permanente de mensajes
+
+Los textos de la interfaz deben usar español natural y claro, preferentemente de México. Explican qué ocurrió y, cuando ayude, qué puede hacer la persona. Evitan detalles técnicos (API, servidor, token, caché, códigos internos) que no aporten a la acción. Distinguen con precisión acciones confirmadas, pendientes, datos guardados sin conexión, errores, permisos y hardware no disponible. Los códigos internos y detalles de implementación se conservan para el código y la documentación técnica; nunca se presenta como exitoso un cambio aún no confirmado.
+
+## P05.C.2 · Persistencia de sesión activa
+
+P05.C.2 actualiza HU22 y RF-03, RF-41, RF-42 y RF-45. Ambos roles restauran la sesión activa cifrada y vigente tras retirar FitTrack de Recientes, recrear el proceso o reiniciar el dispositivo. Al cerrar sesión voluntariamente, la copia recuperable queda inaccesible hasta que el usuario complete la autorización criptográfica y la validación remota. Olvidar cuenta elimina ese acceso local. La expiración original se conserva y una sesión vencida exige inicio de sesión con contraseña. El usuario confirmó el funcionamiento de la última versión en su celular.

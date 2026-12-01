@@ -70,7 +70,7 @@ La revisión inicial `bd7cce2c8602` creó exclusivamente `users` en `fittrack_de
 ## API y comprobación
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 ```
 
 Rutas de negocio actuales: `GET /health`, `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/users/me`. Documentación automática: `/docs` y `/openapi.json`. Ver [contrato REST](../docs/api-contract.md).
@@ -108,6 +108,10 @@ Desde backend, CLI privada disponible (no HTTP admin):
 .\.venv\Scripts\python.exe -m app.gym_admin revoke <UUID>
 .\.venv\Scripts\python.exe -m app.gym_admin deactivate <UUID>
 ```
+Las invitaciones nuevas se muestran como `XXXX-XXXX-XXXX`: 12 símbolos de un alfabeto de 32 caracteres sin I, O, 0 ni 1. La generación criptográfica aporta 60 bits. Se guarda únicamente el hash SHA-256 del código canónico. Se aceptan minúsculas, el código sin guiones y espacios exteriores para el formato nuevo. Los códigos anteriores requieren coincidencia exacta y conservan estado y vigencia.
+
+El POST de registro admite 12 intentos en una ventana móvil de 60 segundos por conexión de origen y 240 totales por proceso. Las solicitudes con cabeceras de reenvío también comparten un límite conjunto de 12; cambiar esas cabeceras no crea cupos. Al agotar el límite responde HTTP 429 y `Retry-After`. Ejecutar Uvicorn con `--no-proxy-headers` para usar la dirección de la conexión. Detrás de un proxy, los clientes pueden compartir cupo. Los contadores se reinician al reiniciar el proceso y no comparten estado entre workers o instancias. En un despliegue distribuido, aplicar el límite compartido en el proxy de entrada.
+
 Los UUID son marcadores; no ejecutar literalmente. invite muestra el código real una sola vez al operador después del commit: no capturarlo en logs compartidos. list muestra identificadores/rol/fechas de estado, nunca códigos ni hashes. Proteger acceso al servidor, entorno y salida del terminal. No hay contraseña o token nuevo versionado. Variables privadas opcionales: GYM_ATHLETE_LIMIT=100, GYM_TRAINER_LIMIT=10, INVITATION_EXPIRE_HOURS=48. La herramienta usa DATABASE_URL: no usarla en desarrollo hasta autorizar/aplicar migración. legacy-users identifica cuentas sin invitación consumida para revisión manual; no las modifica.
 
 Consulta de solo lectura confirmó desarrollo en bd7cce2c8602 con dos cuentas previas (1 ATHLETE y 1 TRAINER). No se desactivaron ni migraron. La nueva columna tendrá DEFAULT true para preservar acceso; esas cuentas cuentan contra capacidad. Desactivar no borra datos ni revoca criptográficamente JWT, pero /me y dependencias vuelven a consultar is_active y bloquean sus recursos privados. Futuras relaciones/rutinas deben filtrar inactivos y definir retiro de acceso/retención antes de implementar.

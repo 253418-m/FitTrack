@@ -36,10 +36,16 @@ class AuthViewModel @Inject constructor(private val login: LoginUseCase, private
     fun clear() { pending?.cancel(); mutable.value = AuthUiState() }
 }
 @HiltViewModel
-class RootViewModel @Inject constructor(observe: ObserveSession, private val restore: RestoreSession, private val logout: Logout) : ViewModel() {
+class RootViewModel @Inject constructor(observe: ObserveSession, private val restore: RestoreSession, private val logout: Logout, private val closeAccess: CloseAccess? = null) : ViewModel() {
     val state = observe()
     private var operation: Job? = null
+    private val initialized = MutableStateFlow(false)
+    val ready = initialized.asStateFlow()
     init { retry() }
-    fun retry() { if (operation?.isActive == true) return; operation = viewModelScope.launch { restore() } }
+    fun retry() { if (operation?.isActive == true) return; operation = viewModelScope.launch { try { restore() } finally { initialized.value = true } } }
+    fun closeSession() {
+        if (operation?.isActive == true) return
+        operation = viewModelScope.launch { closeAccess?.invoke() ?: logout() }
+    }
     fun signOut() { operation?.cancel(); operation = viewModelScope.launch { logout() } }
 }

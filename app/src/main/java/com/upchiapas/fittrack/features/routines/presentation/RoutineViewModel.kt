@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.upchiapas.fittrack.features.routines.domain.*
 import com.upchiapas.fittrack.features.coaching.domain.*
 import com.upchiapas.fittrack.features.auth.domain.*
+import com.upchiapas.fittrack.features.haptics.domain.ConfirmHaptic
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,13 +15,15 @@ enum class RoutinePhase { Initial, Loading, Content, Unavailable, Error }
 enum class MutationPhase { Idle, Sending, Confirmed, BusinessError, Uncertain, Observed, ReloadFailed }
 enum class MutationKind { Create, Update, Delete }
 data class PendingRoutineOperation(val kind:MutationKind,val input:CreateRoutineInput?,val original:Routine?)
+data class RoutineDateConflict(val athleteId:String,val date:java.time.LocalDate)
 data class RoutineState(
  val phase:RoutinePhase=RoutinePhase.Initial,val items:List<Routine> = emptyList(),
  val detail:Routine?=null,val relationships:List<CoachingRelationship> = emptyList(),
  val membersConfirmed:Boolean=false,val busy:Boolean=false,val notice:String?=null,val uncertain:Boolean=false,
  val detailId:String?=null,val membersPhase:RoutinePhase=RoutinePhase.Initial,
  val mutation:MutationPhase=MutationPhase.Idle,val pending:PendingRoutineOperation?=null,
- val navigationVersion:Long=0,val savedId:String?=null,val sessionVersion:Long=0
+ val navigationVersion:Long=0,val savedId:String?=null,val sessionVersion:Long=0,
+ val dateConflict:RoutineDateConflict?=null,val refreshing:Boolean=false
 )
 fun routineMessage(code:String)=when(code){
  "ROUTINE_DATE_CONFLICT"->"Este atleta ya tiene una rutina asignada para la fecha seleccionada."
@@ -28,12 +31,12 @@ fun routineMessage(code:String)=when(code){
  "RELATIONSHIP_NOT_ACTIVE"->"El vínculo ya no está activo. Actualiza los atletas."
  "ROUTINE_NOT_EDITABLE","ROUTINE_NOT_DELETABLE"->"Esta rutina ya no permite modificaciones."
  "ROUTINE_NOT_FOUND"->"La rutina ya no está disponible."
- "UNAUTHENTICATED"->"Tu sesión ha expirado."
+ "UNAUTHENTICATED"->"Tu sesión ha terminado. Inicia sesión nuevamente."
  "FORBIDDEN","MEMBERSHIP_REQUIRED"->"No tienes autorización para esta operación."
  "VALIDATION_ERROR"->"Revisa los campos del formulario."
- "OFFLINE"->"No hay conexión. Puedes actualizar para volver a consultar."
- "TIMEOUT"->"El servicio tardó demasiado."
- else->"No se pudo consultar el servicio. Inténtalo de nuevo."
+ "OFFLINE"->"No hay conexión. Inténtalo de nuevo cuando estés en línea."
+ "TIMEOUT"->"No pudimos conectarnos. Inténtalo de nuevo."
+ else->"Algo salió mal. Inténtalo de nuevo."
 }
 fun routineMatches(r:Routine,i:CreateRoutineInput):Boolean =
  r.athlete.id==i.athleteId && r.scheduledDate==i.scheduledDate && r.name==i.name.trim() &&
@@ -44,7 +47,7 @@ fun routineMatches(r:Routine,i:CreateRoutineInput):Boolean =
 @HiltViewModel class RoutineViewModel @Inject constructor(
  private val list:GetRoutines,private val get:GetRoutine,private val create:CreateRoutine,
  private val update:UpdateRoutine,private val delete:DeleteRoutine,private val athletes:GetAthletes,
- observe:ObserveSession
+ observe:ObserveSession, private val confirmHaptic:ConfirmHaptic?=null
 ):ViewModel(){
  private val mutable=MutableStateFlow(RoutineState())
  val state=mutable.asStateFlow()
@@ -52,9 +55,12 @@ fun routineMatches(r:Routine,i:CreateRoutineInput):Boolean =
  private var job:Job?=null
  private var session:SessionState.Authenticated?=null
  private var selected:String?=null
- init{viewModelScope.launch{observe().collect{value->
+ private val sessions=observe()
+ private val hapticReceipts=mutableSetOf<Triple<MutationKind,String,Int>>()
+ init{viewModelScope.launch{sessions.collect{value->
   val next=(value as? SessionState.Authenticated)?.takeIf{it.user.role==Role.TRAINER}
   if(next!=session){session=next;generation++;job?.cancel();selected=null
+   hapticReceipts.clear()
    mutable.value=RoutineState(sessionVersion=generation)
    if(next!=null)refresh()
   }
@@ -62,7 +68,12 @@ fun routineMatches(r:Routine,i:CreateRoutineInput):Boolean =
  fun refresh(id:String?=null){
   if(session==null || state.value.busy || job?.isActive==true && selected==id)return
   selected=id;job?.cancel();val ticket=++generation
-  mutable.update{it.copy(phase=RoutinePhase.Loading,detail=null,detailId=id,membersConfirmed=false,membersPhase=RoutinePhase.Loading)}
+  mutable.update { old ->
+   val sameContent=old.detailId==id && old.phase==RoutinePhase.Content
+   old.copy(phase=if(sameContent)old.phase else RoutinePhase.Loading,
+    detail=old.detail.takeIf{sameContent},detailId=id,membersConfirmed=false,
+    membersPhase=if(sameContent)old.membersPhase else RoutinePhase.Loading,refreshing=true)
+  }
   job=viewModelScope.launch{reload(ticket,id)}
  }
  private suspend fun reload(ticket:Long,id:String?){
@@ -73,14 +84,20 @@ fun routineMatches(r:Routine,i:CreateRoutineInput):Boolean =
    var links=emptyList<CoachingRelationship>();var members=RoutinePhase.Content
    try{links=athletes()}catch(e:CancellationException){throw e}catch(_:Exception){members=RoutinePhase.Error}
    if(ticket!=generation)return
-   mutable.update{it.copy(phase=phase,items=items,detail=d,detailId=id,relationships=links,membersConfirmed=members==RoutinePhase.Content,membersPhase=members)}
+   mutable.update{it.copy(phase=phase,refreshing=false,items=items,detail=d,detailId=id,relationships=links,membersConfirmed=members==RoutinePhase.Content,membersPhase=members)}
    state.value.pending?.takeIf{state.value.uncertain}?.let{reconcile(it,ticket)}
   }catch(e:CancellationException){throw e}catch(e:RoutineFailure){
-   if(ticket==generation)mutable.update{it.copy(phase=RoutinePhase.Error,notice=if(it.mutation==MutationPhase.Confirmed || it.mutation==MutationPhase.ReloadFailed)"Cambio confirmado; no se pudo recargar. Actualiza." else routineMessage(e.code),mutation=if(it.mutation==MutationPhase.Confirmed)MutationPhase.ReloadFailed else it.mutation)}
+   if(ticket==generation)mutable.update{it.copy(phase=RoutinePhase.Error,refreshing=false,items=emptyList(),detail=null,notice=if(it.mutation==MutationPhase.Confirmed || it.mutation==MutationPhase.ReloadFailed)"Cambio confirmado; no se pudo recargar. Actualiza." else routineMessage(e.code),mutation=if(it.mutation==MutationPhase.Confirmed)MutationPhase.ReloadFailed else it.mutation)}
   }
  }
  fun editable(r:Routine)=state.value.membersConfirmed && r.trainer.id==session?.user?.id && r.completedAt==null &&
   r.status in setOf(RoutineStatus.PENDING,RoutineStatus.SCHEDULED) && state.value.relationships.any{it.id==r.relationshipId && it.endedAt==null}
+ fun clearDateConflict(){
+  mutable.update{current->
+   if(current.dateConflict==null)current
+   else current.copy(dateConflict=null,notice=null,mutation=MutationPhase.Idle)
+  }
+ }
  fun save(input:CreateRoutineInput,original:Routine?){
   if(original==null){
    if(!state.value.membersConfirmed || state.value.relationships.none{it.athlete.id==input.athleteId && it.endedAt==null})return
@@ -90,9 +107,10 @@ fun routineMatches(r:Routine,i:CreateRoutineInput):Boolean =
  }
  fun remove(r:Routine){if(editable(r))mutate(PendingRoutineOperation(MutationKind.Delete,null,r))}
  private fun mutate(op:PendingRoutineOperation){
-  if(session==null || state.value.busy || state.value.uncertain)return
+  val owner=session ?: return
+  if(sessions.value !== owner || state.value.busy || state.value.uncertain)return
   job?.cancel();val ticket=++generation
-  mutable.update{it.copy(busy=true,notice=null,pending=op,mutation=MutationPhase.Sending)}
+  mutable.update{it.copy(busy=true,notice=null,dateConflict=null,pending=op,mutation=MutationPhase.Sending)}
   job=viewModelScope.launch{
    try{
     val saved=when(op.kind){
@@ -100,18 +118,40 @@ fun routineMatches(r:Routine,i:CreateRoutineInput):Boolean =
      MutationKind.Update->with(op.input!!){update(op.original!!.id,UpdateRoutineInput(scheduledDate,name,muscleGroup,level,durationMinutes,exercises,op.original.revision))}
      MutationKind.Delete->{delete(op.original!!.id,op.original.revision);null}
     }
-    if(ticket!=generation)return@launch
+    ensureActive()
+    if(ticket!=generation || sessions.value !== owner)return@launch
+    if(confirmHaptic!=null) confirmMutationHaptic(op,saved,owner.user.id)
     selected=saved?.id
     mutable.update{it.copy(busy=false,uncertain=false,pending=null,mutation=MutationPhase.Confirmed,notice="Cambio confirmado.",savedId=saved?.id,detail=saved,detailId=saved?.id,navigationVersion=it.navigationVersion+1)}
     reload(ticket,selected)
    }catch(e:CancellationException){throw e}catch(e:RoutineFailure){
     if(ticket!=generation)return@launch
     val ambiguous=e.code in setOf("OFFLINE","TIMEOUT","INVALID_RESPONSE","SERVICE_UNAVAILABLE","UNEXPECTED")
-    mutable.update{it.copy(busy=false,uncertain=ambiguous,mutation=if(ambiguous)MutationPhase.Uncertain else MutationPhase.BusinessError,pending=if(ambiguous)op else null,notice=if(ambiguous)"Resultado incierto. Actualiza para comprobar el estado; no vuelvas a guardar." else routineMessage(e.code))}
+    mutable.update{it.copy(busy=false,uncertain=ambiguous,mutation=if(ambiguous)MutationPhase.Uncertain else MutationPhase.BusinessError,pending=if(ambiguous)op else null,
+     dateConflict=op.input?.takeIf{e.code=="ROUTINE_DATE_CONFLICT"}?.let{RoutineDateConflict(it.athleteId,it.scheduledDate)},
+     notice=if(ambiguous)"Resultado incierto. Actualiza para comprobar el estado; no vuelvas a guardar." else routineMessage(e.code))}
     if(ambiguous)reconcile(op,ticket)
     else if(e.code=="RELATIONSHIP_NOT_ACTIVE"){mutable.update{it.copy(membersConfirmed=false,membersPhase=RoutinePhase.Error)}}
    }
   }
+ }
+ private fun confirmMutationHaptic(op:PendingRoutineOperation,saved:Routine?,owner:String){
+  val receipt=when(op.kind){
+   MutationKind.Create->{
+    if(saved==null || saved.trainer.id!=owner || !routineMatches(saved,op.input!!))return
+    Triple(op.kind,saved.id,0)
+   }
+   MutationKind.Update->{
+    val original=op.original!!
+    val input=op.input!!
+    // The API increments the revision and replaces exercise IDs even for a no-op.
+    if(saved==null || saved.id!=original.id || saved.trainer.id!=owner ||
+       saved.revision<=original.revision || !routineMatches(saved,input) || routineMatches(original,input))return
+    Triple(op.kind,saved.id,saved.revision)
+   }
+   MutationKind.Delete->Triple(op.kind,op.original!!.id,0)
+  }
+  if(hapticReceipts.add(receipt))confirmHaptic?.invoke(owner)
  }
  private suspend fun reconcile(op:PendingRoutineOperation,ticket:Long){
   try{

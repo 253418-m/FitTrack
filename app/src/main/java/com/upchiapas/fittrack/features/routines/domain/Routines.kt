@@ -17,7 +17,7 @@ interface RoutineRepository {
     suspend fun create(input:CreateRoutineInput):Routine
     suspend fun update(id:String,input:UpdateRoutineInput):Routine
     suspend fun delete(id:String,revision:Int)
-    suspend fun complete(id:String):Routine
+    suspend fun complete(id:String):RoutineCompletionResult
 }
 fun validateRoutine(name:String,group:String,level:String,duration:Int,exercises:List<ExerciseInput>) {
     if(name.trim().length !in 1..100 || group.trim().length !in 1..100 || RoutineDifficulty.entries.none { it.label == level } || duration !in 1..1440 || exercises.size !in 1..100 || exercises.map{it.position}!=exercises.indices.toList() || exercises.any{it.name.trim().length !in 1..100 || it.sets !in 1..100 || it.repetitions !in 1..1000}) throw RoutineFailure("VALIDATION_ERROR")
@@ -27,4 +27,6 @@ class GetRoutine(private val r:RoutineRepository){suspend operator fun invoke(id
 class CreateRoutine(private val r:RoutineRepository){suspend operator fun invoke(i:CreateRoutineInput):Routine {validateRoutine(i.name,i.muscleGroup,i.level,i.durationMinutes,i.exercises);return r.create(i)}}
 class UpdateRoutine(private val r:RoutineRepository){suspend operator fun invoke(id:String,i:UpdateRoutineInput):Routine {validateRoutine(i.name,i.muscleGroup,i.level,i.durationMinutes,i.exercises);require(i.expectedRevision>0);return r.update(id,i)}}
 class DeleteRoutine(private val r:RoutineRepository){suspend operator fun invoke(id:String,revision:Int)=r.delete(id,revision)}
+data class RoutineCompletionResult(val routine:Routine,val created:Boolean)
+
 class CompleteRoutine(private val r:RoutineRepository){suspend operator fun invoke(id:String)=r.complete(id)}

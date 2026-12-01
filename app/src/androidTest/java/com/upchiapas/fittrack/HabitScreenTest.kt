@@ -51,9 +51,9 @@ class HabitScreenTest {
  @Test fun goalAt75IsDifferentFrom100(){
   val count=mutableStateOf(3)
   rule.setContent{Host{HabitScreen(ready(count.value,true))}}
-  rule.onNodeWithText("3 de 4 hábitos confirmados · 75%").assertExists()
+  rule.onNodeWithText("3 de 4 hábitos completados · 75%").assertExists()
   rule.runOnIdle{count.value=4}
-  rule.onNodeWithText("4 de 4 hábitos confirmados · 100%").assertExists()
+  rule.onNodeWithText("4 de 4 hábitos completados · 100%").assertExists()
  }
  @Test fun saveRequiresConfirmationAndCancelDoesNotWrite(){
   var calls=0
@@ -63,20 +63,11 @@ class HabitScreenTest {
   rule.onNodeWithText("Guardar hábitos").performScrollTo().performClick();rule.onNodeWithText("Confirmar guardado").performClick()
   assertEquals(1,calls)
  }
- @Test fun resetDialogCancelAndConfirm(){
-  var calls=0
-  rule.setContent{Host{HabitScreen(ready(3,true),reset={calls++})}}
-  rule.onNodeWithText("Restablecer progreso de hoy").performScrollTo().performClick()
-  rule.onNodeWithText("No se elimina la rutina",substring=true).assertExists()
-  saveHabitWindowEvidence("p03b-fixture-reset-dialog")
-  rule.onNodeWithText("Cancelar").performClick();assertEquals(0,calls)
-  rule.onNodeWithText("Restablecer progreso de hoy").performScrollTo().performClick();rule.onNodeWithText("Restablecer").performClick()
-  assertEquals(1,calls)
- }
- @Test fun absenceCannotReset(){
-  rule.setContent{Host{HabitScreen(ready())}}
-  rule.onNodeWithText("Aún no hay registro",substring=true).assertExists()
-  rule.onNodeWithText("Restablecer progreso de hoy").performScrollTo().assertIsNotEnabled()
+ @Test fun sleepGoalAndNoManualReset(){
+  rule.setContent{Host{HabitScreen(ready(3,true))}}
+  rule.onNodeWithContentDescription("Dormir 8 horas").performScrollTo().assertExists()
+  rule.onNodeWithText("Restablecer progreso de hoy").assertDoesNotExist()
+  rule.onNodeWithText("¿Restablecer registro diario?").assertDoesNotExist()
  }
  @Test fun errorKeepsDraftAndRetry(){
   var calls=0
@@ -93,14 +84,14 @@ class HabitScreenTest {
   rule.onAllNodesWithText("Progreso desactualizado").onFirst().performScrollTo().assertExists()
   saveHabitWindowEvidence("p03b-fixture-conflict")
   rule.onNodeWithText("Comprobar resultado").performScrollTo().performClick();assertEquals(1,checked)
-  rule.onNodeWithText("Preparar mi borrador sobre el estado remoto").performScrollTo().performClick();assertTrue(reviewed)
+  rule.onNodeWithText("Preparar mi borrador con este estado").performScrollTo().performClick();assertTrue(reviewed)
   rule.onNodeWithContentDescription("Beber 8 vasos de agua").assertIsNotEnabled()
  }
  @Test fun loadingAndReadErrorAreNotAbsence(){
   val s=mutableStateOf(HabitUiState(loading=true))
   var retries=0
   rule.setContent{Host{HabitScreen(s.value,refresh={retries++})}}
-  rule.onNodeWithText("Consultando hábitos…").assertExists()
+  rule.onNodeWithText("Actualizando tus hábitos…").assertExists()
   rule.onNodeWithText("Aún no hay registro",substring=true).assertDoesNotExist()
   rule.runOnIdle{s.value=HabitUiState(readError="Error de lectura")}
   rule.onNodeWithText("Reintentar hábitos").performScrollTo().performClick();assertEquals(1,retries)
@@ -117,6 +108,6 @@ class HabitScreenTest {
  }
  @Test fun routineErrorDoesNotHideConfirmedHabits(){
   rule.setContent{FitTrackTheme{AthleteRoutineScreen(routineState().copy(today=AthleteResource(AthleteRoutinePhase.Error,error="Rutina sin conexión")),true,"Ana",habitContent={HabitScreen(ready(3,true))})}}
-  rule.onNodeWithText("3 de 4 hábitos confirmados · 75%").performScrollTo().assertExists()
+  rule.onNodeWithText("3 de 4 hábitos completados · 75%").performScrollTo().assertExists()
  }
 }

@@ -44,7 +44,7 @@ import java.util.UUID
 interface HabitApi {
  @GET("api/v1/habits/daily/{date}") suspend fun daily(@Path("date") date:String):HabitDayDto
  @GET("api/v1/habits/history") suspend fun summary():HabitSummaryDto
- @PUT("api/v1/habits/daily/{date}") suspend fun save(@Path("date") date:String,@Body body:HabitWrite):HabitDayDto
- @PUT("api/v1/habits/daily/{date}/steps") suspend fun steps(@Path("date") date:String,@Body body:HabitStepsWrite):HabitDayDto
- @DELETE("api/v1/habits/daily/{date}") suspend fun reset(@Path("date") date:String,@Query("expected_id") id:String,@Query("expected_revision") revision:Int)
+ @PUT("api/v1/habits/daily/{date}") suspend fun save(@Path("date") date:String,@Body body:HabitWrite,@Tag lease:com.upchiapas.fittrack.core.network.AuthorizedSession?=null):HabitDayDto
+ @PUT("api/v1/habits/daily/{date}/steps") suspend fun steps(@Path("date") date:String,@Body body:HabitStepsWrite,@Tag lease:com.upchiapas.fittrack.core.network.AuthorizedSession?=null):HabitDayDto
+ @DELETE("api/v1/habits/daily/{date}") suspend fun reset(@Path("date") date:String,@Query("expected_id") id:String,@Query("expected_revision") revision:Int,@Tag lease:com.upchiapas.fittrack.core.network.AuthorizedSession?=null)
 }

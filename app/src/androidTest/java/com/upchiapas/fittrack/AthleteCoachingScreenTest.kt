@@ -33,7 +33,7 @@ class AthleteCoachingScreenTest {
  @Test fun unknownStateCannotChoose(){
   compose.setContent{FitTrackTheme{AthleteCoachingScreen(ready().copy(current=CoachingResource(LoadPhase.Error,error="No hay conexión")),"Perfil del entrenador")}}
   compose.onNodeWithText("Elegir entrenador").assertDoesNotExist()
-  compose.onNodeWithContentDescription("Actualizar informacion").assertIsEnabled()
+  compose.onNodeWithText("Reintentar").assertIsEnabled()
  }
  @Test fun chooseRequiresConfirmation(){
   var calls=0

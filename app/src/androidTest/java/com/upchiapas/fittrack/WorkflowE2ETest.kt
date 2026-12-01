@@ -42,8 +42,21 @@ class WorkflowE2ETest {
   val automation=InstrumentationRegistry.getInstrumentation().uiAutomation
   val input=automation.executeShellCommand("cat /data/local/tmp/fittrack-p02d.json")
   val data=input.use{android.os.ParcelFileDescriptor.AutoCloseInputStream(it).use{stream->JSONObject(String(stream.readBytes()))}}
-  login(data,"athlete");click("Entrenador");click("Buscar entrenador")
-  field("Nombre o usuario",data.getJSONObject("trainer").getString("username"));waitText("Ver perfil →");click("Ver perfil →");click("Elegir entrenador");click("Confirmar")
+  login(data,"athlete");click("Entrenador")
+  fun assertCoachingTab() {
+   rule.onNode(hasText("Entrenador") and hasClickAction()).assertIsSelected()
+   rule.onNode(hasText("Hoy") and hasClickAction()).assertIsDisplayed()
+   rule.onNode(hasText("Rutinas") and hasClickAction()).assertIsDisplayed()
+  }
+  assertCoachingTab()
+  click("Entrenador");waitText("Mi entrenador")
+  click("Rutinas");waitText("Mis rutinas")
+  click("Hoy");click("Entrenador");click("Buscar entrenador")
+  assertCoachingTab()
+  field("Nombre o usuario",data.getJSONObject("trainer").getString("username"));waitText("Ver perfil →");click("Ver perfil →")
+  assertCoachingTab();waitText("Opiniones de atletas")
+  click("Volver");waitText("Catálogo de entrenadores");assertCoachingTab()
+  click("Ver perfil →");click("Elegir entrenador");click("Confirmar")
   waitText("Vínculo activo")
   // Home of coaching -> authenticated athlete home.
   click("Volver");logout()

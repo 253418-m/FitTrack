@@ -1,5 +1,12 @@
 # Trazabilidad de la rúbrica · FitTrack v6.1
 
+## P05.A.5 · Seguimiento automático
+P05.A.5 amplía C08 con seguimiento opcional en segundo plano, permisos de actividad y notificaciones, y acumulación independiente de la red. La precisión física y el comportamiento con pantalla bloqueada quedan pendientes de evidencia.
+
+## P05.A · C08 parcial
+TYPE_STEP_COUNTER, ACTIVITY_RECOGNITION, callbackFlow y ciclo de vida integrados en Android con seguimiento exclusivamente en primer plano, persistencia aislada y sincronización E34 coordinada con E23/E25. Evidencia automatizada: 190 unitarias, 56 instrumentadas focalizadas y un E2E separado con sensor sintético, HTTP/PostgreSQL reales, umbrales 7999/8000 y reset/logout. Véase cobertura para límites y conteos. Sensor real no disponible en el emulador: validación física pendiente, sin acreditar mediciones reales, háptica, biometría ni C08 completo. Aceptación manual pospuesta y V01 conservados; sin LOGRADO global.
+
+
 ## P04.A · C06
 C06 cuenta con evidencia de Room persistente real, esquema versionado, DAO transaccional, reapertura, aislamiento y consulta local de rutinas. Validación automatizada: 142 unitarias, 50 instrumentadas focalizadas y un E2E autenticado separado; detalle en cobertura. No acredita LOGRADO global. Solo lectura con sesión previamente validada y vigente; hardware/FCM/HTTPS/V01 y aceptación manual siguen pendientes.
 
@@ -235,3 +242,17 @@ El usuario confirma que realizó las 12 pruebas manuales solicitadas y que todas
 ## Plan v6.1 · refinamiento de dificultad
 
 El usuario aprobó sustituir el nivel libre de rutina por Principiante, Intermedio o Avanzado. No se implementa en este bloque. R3.0 formalizará el requerimiento; R3.1 validará backend y persistencia tras revisar compatibilidad con registros históricos y sus datos existentes, sin conversiones arbitrarias; R3.3 añadirá selector Material 3 y conservará la opción actual al editar. También permanecen planificados asignación directa por cupos, opiniones y calificaciones Must, cambio transaccional de entrenador, alineación visual y simplificación segura de invitaciones. La aprobación del alcance no implica implementación; los contratos actuales no cambian aquí.
+
+## P05.B.9
+
+Se actualiza la navegación del atleta y la presentación de cargas. Hoy cambia automáticamente de fecha en Mérida y conserva historial y rachas. La meta de sueño visible pasa a 8 horas con el mismo registro manual y meta de tres de cuatro. El restablecimiento manual deja de mostrarse. La validación física de P05.B.8 fue reportada por el usuario.
+
+## P05.B
+
+Para C08, la validación automatizada cubre los eventos de atleta y entrenador. E26 usa una confirmación de creación posterior al commit. La percepción física del pulso y la biometría siguen pendientes.
+
+C08 cuenta con pasos y una segunda integracion de hardware para vibracion. La comprobacion fisica de vibracion y la biometria quedan pendientes.
+
+## P05.C.2 · Persistencia de sesión activa
+
+P05.C.2 mantiene la trazabilidad de C03 con los estados ACTIVE, REMEMBERED y SIGNED_OUT, y de C08 con biometría fuerte por operación, sensor continuo de pasos y vibración. La restauración de ACTIVE usa el almacenamiento cifrado convencional. Para recuperar REMEMBERED se exige la operación biométrica y la validación de la sesión vigente. El usuario confirmó que la última versión funciona correctamente en su celular. Las pruebas instrumentadas y E2E siguen pendientes de ejecución. El usuario confirmó el 01-12-2026 que el docente aceptó la biometría como tercer tipo de hardware. El cierre de C08 sigue pendiente de las comprobaciones técnicas y evidencias restantes.

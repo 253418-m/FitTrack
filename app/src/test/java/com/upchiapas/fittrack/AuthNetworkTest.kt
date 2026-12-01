@@ -43,13 +43,41 @@ class AuthNetworkTest {
         MockWebServer().use { server ->
             server.start()
             val api = Retrofit.Builder().baseUrl(server.url("/")).addConverterFactory(Json.asConverterFactory("application/json".toMediaType())).build().create(AuthApi::class.java)
-            for ((status, code, expected) in listOf(Triple(400,"INVALID_INVITATION",AuthError.InvalidInvitation),Triple(409,"GYM_CAPACITY_REACHED",AuthError.CapacityReached),Triple(401,"INVALID_CREDENTIALS",AuthError.InvalidCredentials),Triple(409,"USERNAME_CONFLICT",AuthError.UsernameConflict),Triple(409,"EMAIL_CONFLICT",AuthError.EmailConflict),Triple(422,"VALIDATION_ERROR",AuthError.Validation),Triple(403,"FORBIDDEN",AuthError.Forbidden))) {
+            for ((status, code, expected) in listOf(Triple(400,"INVALID_INVITATION",AuthError.InvalidInvitation),Triple(409,"GYM_CAPACITY_REACHED",AuthError.CapacityReached),Triple(401,"INVALID_CREDENTIALS",AuthError.InvalidCredentials),Triple(409,"USERNAME_CONFLICT",AuthError.UsernameConflict),Triple(409,"EMAIL_CONFLICT",AuthError.EmailConflict),Triple(429,"RATE_LIMITED",AuthError.RateLimited),Triple(422,"VALIDATION_ERROR",AuthError.Validation),Triple(403,"FORBIDDEN",AuthError.Forbidden))) {
                 server.enqueue(MockResponse().setResponseCode(status).setBody("""{"error":{"code":"$code","message":"private detail","details":[]}}"""))
                 try { safeApi(Json, login = true) { api.login(LoginDto("a@example.com","password")) }; fail() }
                 catch(e: AuthFailure) { assertEquals(expected,e.reason); assertFalse(e.message.orEmpty().contains("private detail")) }
             }
         }
     }
+    @Test fun rememberedCredentialOnlyAuthenticatesItsValidationRequest() {
+        MockWebServer().use { server ->
+            server.start()
+            val permit = SessionValidation("validation-fixture", 100)
+            val snapshot = SessionSnapshot().apply { validation = permit }
+            val client = OkHttpClient.Builder()
+                .addInterceptor(AuthInterceptor(server.url("/"), snapshot, now = { 0 })).build()
+            fun request(path: String, token: SessionValidation? = null) = Request.Builder()
+                .url(server.url(path)).tag(SessionValidation::class.java, token).build()
+
+            server.enqueue(MockResponse())
+            client.newCall(request("/api/v1/users/me")).execute().close()
+            assertNull(server.takeRequest().getHeader("Authorization"))
+            assertTrue(runCatching {
+                client.newCall(request("/api/v1/routines", permit)).execute().close()
+            }.exceptionOrNull() is java.io.IOException)
+            server.enqueue(MockResponse())
+            client.newCall(request("/api/v1/users/me", permit)).execute().close()
+            assertEquals("Bearer validation-fixture", server.takeRequest().getHeader("Authorization"))
+            snapshot.validation = null
+            assertTrue(runCatching {
+                client.newCall(request("/api/v1/users/me", permit)).execute().close()
+            }.exceptionOrNull() is java.io.IOException)
+            assertEquals(2, server.requestCount)
+            assertNull(snapshot.current)
+        }
+    }
+
     @Test fun neverSendsTokenToOtherOriginOrExpiredSession() {
         MockWebServer().use { server -> MockWebServer().use { other ->
             server.start(); other.start()

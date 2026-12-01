@@ -30,9 +30,18 @@ class OfflineRoutineScreenTest {
  }
  @Test fun cachedListCanOpenReadOnlyCopy(){
   show(state(RoutineAccess.OfflineCached))
-  rule.onNodeWithText("Sin conexión · Modo caché").assertExists()
+  rule.onNodeWithText("Tus rutinas guardadas").assertExists()
   rule.onNodeWithText("1 rutinas guardadas",substring=true).assertExists()
   saveOfflineEvidence("p04a-fixture-cached",rule.onRoot())
+ }
+ @Test fun manualRefreshIsRequestedOnlyByGestureOrAccessibility(){
+  var requests=0
+  show(state(RoutineAccess.Online),retry={requests++})
+  rule.runOnIdle{assertEquals(0,requests)}
+  rule.onRoot().performTouchInput{swipeDown(startY=height*0.35f,endY=height*0.8f,durationMillis=450)}
+  rule.runOnIdle{assertEquals(1,requests)}
+  refreshByAccessibility(rule)
+  rule.runOnIdle{assertEquals(2,requests)}
  }
  @Test fun noCacheNeverClaimsNoRemoteAssignments(){
   var calls=0
@@ -43,7 +52,7 @@ class OfflineRoutineScreenTest {
  }
  @Test fun refreshingShowsRealReadProgressAndBlocksCompletion(){
   show(state(RoutineAccess.Online).copy(refreshing=true))
-  rule.onNodeWithText("Consultando y actualizando rutinas…").assertExists()
+  rule.onNodeWithText("Consultando y actualizando rutinas…").assertDoesNotExist()
   rule.onNodeWithText("Completar rutina").assertDoesNotExist()
   saveOfflineEvidence("p04a-fixture-refreshing",rule.onRoot())
  }
@@ -56,7 +65,7 @@ class OfflineRoutineScreenTest {
  }
  @Test fun offlineDetailHasOrderedExercisesAndNoCompletion(){
   show(state(RoutineAccess.OfflineCached),true)
-  rule.onNodeWithText("Copia sin conexión").assertExists()
+  rule.onNodeWithText("Rutina guardada").assertExists()
   rule.onNodeWithText("Sentadillas").performScrollTo().assertExists()
   rule.onNodeWithText("3 series × 12 repeticiones").assertExists()
   rule.onNodeWithText("Completar rutina").assertDoesNotExist()
@@ -64,10 +73,16 @@ class OfflineRoutineScreenTest {
  }
  @Test fun confirmedEmptySnapshotDistinctFromNoCache(){
   show(state(RoutineAccess.OfflineCachedEmpty).copy(list=AthleteResource(AthleteRoutinePhase.Empty,emptyList())))
-  rule.onNodeWithText("La última consulta autorizada no contenía rutinas.").assertExists()
+  rule.onNodeWithText("La última actualización no encontró rutinas.").assertExists()
   rule.onNodeWithText("No hay rutinas guardadas en este dispositivo.").assertDoesNotExist()
  }
 }
+internal fun refreshByAccessibility(rule: androidx.compose.ui.test.junit4.ComposeTestRule) {
+ val key=androidx.compose.ui.semantics.SemanticsActions.CustomActions
+ val actions=rule.onNode(SemanticsMatcher.keyIsDefined(key),useUnmergedTree=true).fetchSemanticsNode().config[key]
+ rule.runOnIdle { check(actions.single{it.label=="Actualizar información"}.action()) }
+}
+
 internal fun saveOfflineEvidence(name:String,node:SemanticsNodeInteraction?=null){
  val instrumentation=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
  instrumentation.waitForIdleSync()

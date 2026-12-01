@@ -1,9 +1,11 @@
 import hashlib
+import re
 import secrets
 from datetime import timedelta
 from uuid import UUID
 
 from sqlalchemy import func, select, text
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.errors import ApiError
@@ -11,8 +13,24 @@ from app.invitations.model import GymInvitation
 from app.users.model import User, UserRole
 
 
+INVITATION_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+MAX_GENERATION_ATTEMPTS = 5
+_SHORT_CODE = re.compile(
+    rf"(?:[{INVITATION_ALPHABET}]{{12}}|[{INVITATION_ALPHABET}]{{4}}(?:-[{INVITATION_ALPHABET}]{{4}}){{2}})",
+    re.IGNORECASE | re.ASCII,
+)
+
+
+def canonical_short_code(code: str) -> str | None:
+    trimmed = code.strip()
+    if len(code) <= 128 and _SHORT_CODE.fullmatch(trimmed):
+        return trimmed.replace("-", "").upper()
+    return None
+
+
 def code_hash(code: str) -> str:
-    return hashlib.sha256(code.encode("utf-8")).hexdigest()
+    canonical = canonical_short_code(code) or code
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def lock_role(db: Session, role: str) -> None:
@@ -36,13 +54,17 @@ def create_invitation(db: Session, role: str, settings: Settings) -> tuple[GymIn
     lock_role(db, role)
     if capacity(db, role, settings)["available"] == 0:
         raise ApiError(409, "GYM_CAPACITY_REACHED", "No hay cupo disponible.")
-    code = secrets.token_urlsafe(32)
     now = db.scalar(select(func.clock_timestamp()))
-    invitation = GymInvitation(code_hash=code_hash(code), role=role, created_at=now,
-                               expires_at=now + timedelta(hours=settings.invitation_expire_hours))
-    db.add(invitation)
-    db.flush()
-    return invitation, code
+    for _ in range(MAX_GENERATION_ATTEMPTS):
+        code = "".join(secrets.choice(INVITATION_ALPHABET) for _ in range(12))
+        statement = insert(GymInvitation).values(
+            code_hash=code_hash(code), role=role, created_at=now,
+            expires_at=now + timedelta(hours=settings.invitation_expire_hours),
+        ).on_conflict_do_nothing(index_elements=[GymInvitation.code_hash]).returning(GymInvitation)
+        invitation = db.scalar(statement)
+        if invitation is not None:
+            return invitation, "-".join(code[i:i + 4] for i in range(0, 12, 4))
+    raise ApiError(503, "SERVICE_UNAVAILABLE", "No se pudo generar la invitación. Intenta de nuevo.")
 
 
 def invitation_for_registration(db: Session, code: str, settings: Settings) -> GymInvitation:

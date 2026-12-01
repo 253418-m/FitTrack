@@ -1,5 +1,11 @@
 # Historias de usuario · FitTrack v6.1
 
+## P05.A.5 · Seguimiento automático
+
+Como atleta quiero ver mis pasos de hoy al volver a abrir el seguimiento y seguir contando después de alcanzar 8,000, para consultar el total real del día.
+
+Como atleta quiero activar el seguimiento automático para contar pasos con FitTrack en segundo plano o con pantalla bloqueada y confirmar mi progreso cuando el servidor esté disponible.
+
 ## P03.A · HU18/HU19/HU20/HU25
 HU18 y HU19: backend diario/progreso/historial con privacidad y conflictos implementado. HU20: recepción de pasos acumulados preparada, sensor real pendiente. HU25 Should: racha actual/mejor desde PostgreSQL y semana activa implementadas en backend; interfaz pendiente. Solo ATHLETE propio, incluso sin entrenador; no edición retroactiva/futura. Tres booleanos manuales y STEPS derivado de >=8000, meta 3/4. Se mantienen IDs y prioridades. Aceptación manual pospuesta; Android corresponde a P03.B.
 
@@ -222,10 +228,12 @@ Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados inc
 
 ## HU18 · Registrar y corregir hábitos
 
+Desde P05.B.9, Hoy cambia automáticamente de fecha en America/Merida. El atleta puede marcar y guardar agua, sueño de 8 horas y estiramiento. Los pasos siguen siendo automáticos. La interfaz no ofrece restablecimiento manual. Consultar un nuevo día no borra registros ni cambia las rachas anteriores.
+
 - **Actor / proceso / prioridad / RF:** Atleta; P03; MUST; RF-08,RF-53,RF-55,RF-56.
 - **Historia:** Como atleta, quiero registrar y corregir los hábitos de mi día para que mi progreso confirmado refleje lo que hice.
 - **Precondiciones:** sesión ATHLETE; P03 aprobado por D01.
-- **Criterio de aceptación:** Dada sesión ATHLETE y fecha local válida, cuando marco o corrijo un hábito, entonces la API confirma el registro propio y la UI muestra la versión guardada. Cuando elijo Restablecer progreso, la UI solicita confirmación y solo tras DELETE propio confirmado elimina el registro del día y recalcula progreso/racha. Si cancelo, nada cambia. Un conflicto de versión devuelve 409 y exige recargar; fallo de red no se presenta como guardado. D04 aprueba eliminación física con control de identidad de instancia y versión.
+- **Criterio de aceptación:** Dada sesión ATHLETE y fecha local válida, cuando marco o corrijo un hábito, entonces la API confirma el registro propio y la UI muestra la versión guardada. Cuando comienza otra fecha, Hoy carga su registro. Si confirma que está vacío, muestra los cuatro hábitos pendientes. Si falla la consulta, ofrece reintentar sin mostrar el progreso anterior como actual. Un conflicto de versión devuelve 409 y exige recargar; fallo de red no se presenta como guardado. El DELETE de D04 queda disponible por compatibilidad con control de identidad de instancia y versión.
 - **Flujo satisfactorio:** Marcar o corregir → confirmación; Restablecer → confirmar → DELETE → día sin registro. **Alternativos:** cancelar restablecimiento, 401/409/422/503.
 - **Pantallas / API:** Hoy y diálogo de restablecimiento; PUT y DELETE /habits/daily/{date}.
 - **Pruebas previstas / etapa / estado:** API, concurrencia, DELETE/confirmación/cancelación y ViewModel; 11.A/11.B; PLANNED.
@@ -255,10 +263,14 @@ Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados inc
 - **Actor / proceso / prioridad / RF:** Atleta; P03; MUST; RF-40,RF-45.
 - **Historia:** Como atleta, quiero una confirmación háptica al guardar mi meta diaria para reconocer que el avance quedó registrado.
 - **Precondiciones:** meta recién confirmada por API.
-- **Criterio de aceptación:** Dado que la API confirmó por primera vez la meta de tres hábitos, cuando llega esa confirmación al ViewModel, entonces vibra una sola vez. Reintento, recomposición o respuesta fallida no duplican vibración; sin motor la operación de hábitos sigue funcionando.
+- **Criterio de aceptación:** Cuando E23 o E34 confirma por primera vez el paso de menos de tres a tres o cuatro hábitos del día, el atleta recibe un pulso si habilitó la vibración. Reintento, recomposición o respuesta fallida no duplican vibración; sin motor la operación de hábitos sigue funcionando.
 - **Flujo satisfactorio:** Meta → vibración. **Alternativos:** Motor ausente/cancelación.
 - **Pantallas / API:** Hoy; Respuesta de hábitos.
 - **Pruebas previstas / etapa / estado:** UseCase fake, dispositivo físico; 14; PLANNED.
+
+Al completar una rutina, el atleta recibe el pulso si E26 confirma que la solicitud creó el cumplimiento y la preferencia está activa. Un cumplimiento previo, una reconciliación o una cabecera ausente o inválida conservan el estado funcional sin emitir un pulso.
+
+**Extensión de HU21 para el entrenador.** Como entrenador, quiero un pulso al recibir confirmación de una asignación nueva, una edición con cambios o una eliminación. Con la preferencia activa, E15, E16 y E17 emiten como máximo un pulso por confirmación; un guardado sin cambios, un conflicto o un resultado incierto no emiten ninguno.
 
 ## HU22 · Desbloqueo biométrico
 
@@ -408,3 +420,11 @@ La prioridad previa de HU01–HU32 se conserva. HU01/HU02/HU05 aceptan solo rol 
 - **Vistas/API/pruebas/estado:** Historial requiere referencia visual; contrato futuro; propiedad/filtros/fechas/UI; PLANNED.
 
 Inventario actual: 36 HU únicas, 30 Must, 5 Should y 1 Could. Opiniones/puntuaciones figuran como backlog Should posterior al núcleo, sin implementar ni fabricar historias para completar conteos.
+
+## P05.B
+
+La nueva confirmación de rutina en E26 y el cruce confirmado de 8,000 pasos en E34 también emiten un pulso. Si E34 confirma ambas metas, se emite un solo pulso. Las cuentas de atleta y entrenador pueden editar la preferencia sin conexión.
+
+## P05.C.2 · Persistencia de sesión activa
+
+HU22 actualizado. Como atleta o entrenador, puedo cerrar FitTrack y conservar mi sesión activa vigente. Si selecciono Cerrar sesión con biometría habilitada, regreso al login y puedo recuperar la sesión vigente con biometría. Si cancelo o hay un fallo criptográfico, permanezco en el login. Una sesión vencida requiere correo y contraseña. Puedo confirmar Olvidar cuenta en este dispositivo para quitar el acceso recordado.

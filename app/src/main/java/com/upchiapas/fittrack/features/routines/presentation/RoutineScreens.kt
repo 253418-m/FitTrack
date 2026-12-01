@@ -5,6 +5,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.KeyboardType
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -43,28 +52,28 @@ fun RoutineStatus.label()=when(this){RoutineStatus.SCHEDULED->"Programada";Routi
  }
  LaunchedEffect(state.sessionVersion){form=false;original=null}
 
- fun back(){form=false;original=null;selected=null;vm.refresh()}
+ fun back(){form=false;original=null;selected=null}
  BackHandler(enabled=selected!=null && !form){back()}
  if(form){
-  RoutineForm(state,original,formAthlete,{form=false;vm.refresh(selected)},{vm.save(it,original)},athletes,identity,
-   refresh={vm.refresh(selected)},review=vm::acknowledgeObserved,reload={reloadForm=true})
+  RoutineForm(state,original,formAthlete,{vm.clearDateConflict();form=false;vm.refresh(selected)},{vm.save(it,original)},athletes,identity,
+   refresh={vm.refresh(selected)},review=vm::acknowledgeObserved,reload={reloadForm=true},clearDateConflict=vm::clearDateConflict)
   if(reloadForm)FitTrackDialog("Descartar borrador y recargar","Se perderán los cambios sin guardar.","Recargar","Cancelar",
-   {reloadForm=false;form=false;original=null;vm.refresh(selected)},{reloadForm=false})
+   {reloadForm=false;vm.clearDateConflict();form=false;original=null;vm.refresh(selected)},{reloadForm=false})
   return
  }
- com.upchiapas.fittrack.features.coaching.presentation.RefreshContent(state.phase==RoutinePhase.Loading,{if(selected==null)vm.refresh()}){
+ key(selected) {
+ com.upchiapas.fittrack.features.coaching.presentation.RefreshContent(state.refreshing || state.phase==RoutinePhase.Loading,{vm.refresh(selected)},enabled=!state.busy && !state.uncertain){
  Column(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
   Text(if(selected==null)"Rutinas" else "Detalle de rutina",style=MaterialTheme.typography.headlineMedium)
   if(state.uncertain)FitTrackButton("Comprobar resultado",{vm.refresh(selected)},enabled=!state.busy)
-  else com.upchiapas.fittrack.features.coaching.presentation.RefreshAction({vm.refresh(selected)},enabled=!state.busy)
   state.notice?.let{Text(it)}
-  if(state.mutation==MutationPhase.Observed)FitTrackButton("He revisado el estado remoto",vm::acknowledgeObserved)
+  if(state.mutation==MutationPhase.Observed)FitTrackButton("Ya revisé el estado",vm::acknowledgeObserved)
   when(state.phase){
    RoutinePhase.Initial,RoutinePhase.Loading->{CircularProgressIndicator();Text("Cargando rutinas...")}
    RoutinePhase.Unavailable->Text("La rutina ya no está disponible.")
-   RoutinePhase.Error->Text("No se pudo cargar la información. Pulsa Actualizar.")
+   RoutinePhase.Error->{Text("No pudimos cargar la información.");FitTrackButton("Reintentar",{vm.refresh(selected)})}
    RoutinePhase.Content->if(selected==null){
-    FitTrackButton("Nueva rutina",{original=null;formAthlete=initialAthlete;form=true})
+    FitTrackButton("Nueva rutina",{vm.clearDateConflict();original=null;formAthlete=initialAthlete;form=true})
     RoutineDateFilter(date,{date=it})
     Row{TextButton({athlete=null;date=""}){Text("Quitar filtros")}}
     LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -84,13 +93,14 @@ fun RoutineStatus.label()=when(this){RoutineStatus.SCHEDULED->"Programada";Routi
        Surface(color=MaterialTheme.colorScheme.primary,shape=MaterialTheme.shapes.large){Text("${e.position+1}",Modifier.padding(12.dp))}
        Column{Text(e.name,style=MaterialTheme.typography.titleMedium);Text("${e.sets} series × ${e.repetitions} repeticiones")}
       }}}
-      if(vm.editable(r)){FitTrackButton("Editar",{original=r;form=true},enabled=!state.busy && !state.uncertain);FitTrackButton("Eliminar",{deleting=true},enabled=!state.busy && !state.uncertain)}
+      if(vm.editable(r)){FitTrackButton("Editar",{vm.clearDateConflict();original=r;form=true},enabled=!state.busy && !state.uncertain);FitTrackButton("Eliminar",{deleting=true},enabled=!state.busy && !state.uncertain)}
       if(!state.membersConfirmed)Text("Actualiza para confirmar el vínculo antes de modificar.")
       FitTrackButton("Volver",{back()})
      }
     }?:Text("Cargando información de la rutina...")
    }
   }
+ }
  }
  }
  if(deleting)FitTrackDialog("Eliminar rutina","La rutina dejará de estar disponible para el atleta.","Eliminar","Cancelar",{deleting=false;state.detail?.let{vm.remove(it)}},{deleting=false},destructive=true)
@@ -109,9 +119,15 @@ internal fun pickerDate(millis:Long):LocalDate=Instant.ofEpochMilli(millis).atZo
    dismissButton={TextButton({open=false}){Text("Cancelar")}}){DatePicker(picker)}
  }
 }
-data class ExerciseDraft(val name:String="",val sets:String="",val repetitions:String="")
+data class ExerciseDraft(val name:String="",val sets:String="",val repetitions:String="",val key:String=java.util.UUID.randomUUID().toString())
+
+private class RoutineFormField {
+ val focus=FocusRequester()
+ val bringIntoView=BringIntoViewRequester()
+ val modifier:Modifier get()=Modifier.bringIntoViewRequester(bringIntoView).focusRequester(focus)
+}
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun RoutineForm(state:RoutineState,original:Routine?,initialAthlete:String?,back:()->Unit,save:(CreateRoutineInput)->Unit,athletes:()->Unit,identity:()->Unit,refresh:()->Unit={},review:()->Unit={},reload:()->Unit={}){
+@Composable fun RoutineForm(state:RoutineState,original:Routine?,initialAthlete:String?,back:()->Unit,save:(CreateRoutineInput)->Unit,athletes:()->Unit,identity:()->Unit,refresh:()->Unit={},review:()->Unit={},reload:()->Unit={},clearDateConflict:()->Unit={}){
  var athlete by remember(original?.id){mutableStateOf(original?.athlete?.id?:initialAthlete.orEmpty())}
  var name by remember(original?.id){mutableStateOf(original?.name.orEmpty())}
  var group by remember(original?.id){mutableStateOf(original?.muscleGroup.orEmpty())}
@@ -119,19 +135,26 @@ data class ExerciseDraft(val name:String="",val sets:String="",val repetitions:S
  val today=LocalDate.now(ZoneId.of("America/Merida"))
  var date by remember(original?.id){mutableStateOf(original?.scheduledDate?:today)}
  var duration by remember(original?.id){mutableStateOf(original?.durationMinutes?.toString().orEmpty())}
- var exercises by remember(original?.id){mutableStateOf(original?.exercises?.map{ExerciseDraft(it.name,it.sets.toString(),it.repetitions.toString())}?:listOf(ExerciseDraft()))}
+ var exercises by remember(original?.id){mutableStateOf(original?.exercises?.map{ExerciseDraft(it.name,it.sets.toString(),it.repetitions.toString(),it.id)}?:listOf(ExerciseDraft()))}
  var touched by remember{mutableStateOf(false)}
  var changed by remember{mutableStateOf(false)}
  var leave by remember{mutableStateOf(false)}
  var picker by remember{mutableStateOf(false)}
  BackHandler{if(!state.busy){if(changed)leave=true else back()}}
  fun mark(){changed=true}
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+ val focus=LocalFocusManager.current
+ val keyboard=LocalSoftwareKeyboardController.current
+ val scope=rememberCoroutineScope()
+ val fields=remember{mutableMapOf<String,RoutineFormField>()}
+ fun field(id:String)=fields.getOrPut(id){RoutineFormField()}
+ val validAthlete=state.relationships.any{it.athlete.id==athlete && (original==null || it.id==original.relationshipId)}
+ val conflict=state.dateConflict==RoutineDateConflict(athlete,date)
+ Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
   Text(if(original==null)"Nueva rutina" else "Editar rutina",style=MaterialTheme.typography.headlineMedium)
-  state.notice?.let{Text(it)}
+  if(state.dateConflict==null)state.notice?.let{Text(it)}
   if(state.uncertain){FitTrackButton("Actualizar estado",refresh,enabled=!state.busy)}
-  if(state.mutation==MutationPhase.Observed)FitTrackButton("He revisado el estado remoto",review)
-  if(original!=null && state.mutation==MutationPhase.BusinessError)FitTrackButton("Descartar borrador y recargar",reload)
+  if(state.mutation==MutationPhase.Observed)FitTrackButton("Ya revisé el estado",review)
+  if(original!=null && state.mutation==MutationPhase.BusinessError && state.dateConflict==null)FitTrackButton("Descartar borrador y recargar",reload)
   if(state.membersPhase==RoutinePhase.Loading) {CircularProgressIndicator();Text("Consultando atletas...")}
   else if(!state.membersConfirmed){Text("No se pudieron confirmar los atletas vinculados. Regresa y actualiza.")}
   else if(state.relationships.isEmpty()){Text("Necesitas un vínculo activo antes de asignar una rutina. Los atletas eligen entrenador directamente desde el catálogo.");FitTrackButton("Mis atletas",athletes);FitTrackButton("Mi identificación",identity)}
@@ -139,24 +162,26 @@ data class ExerciseDraft(val name:String="",val sets:String="",val repetitions:S
   else {
    var expanded by remember{mutableStateOf(false)}
    Box{
-    OutlinedButton({expanded=true},modifier=Modifier.fillMaxWidth().heightIn(min=56.dp),enabled=!state.busy){
+    OutlinedButton({expanded=true},modifier=field("athlete").modifier.fillMaxWidth().heightIn(min=56.dp),enabled=!state.busy){
      Text(state.relationships.firstOrNull{it.athlete.id==athlete}?.athlete?.name?:"Seleccionar atleta")
     }
     DropdownMenu(expanded,{expanded=false}){state.relationships.forEach{link->
-     DropdownMenuItem(text={Text(link.athlete.name+" · @"+link.athlete.username)},onClick={athlete=link.athlete.id;expanded=false;mark()})
+     DropdownMenuItem(text={Text(link.athlete.name+" · @"+link.athlete.username)},onClick={if(athlete!=link.athlete.id){athlete=link.athlete.id;clearDateConflict();mark()};expanded=false})
     }}
    }
    Text("Solo atletas con vínculo activo.",style=MaterialTheme.typography.bodySmall)
   }
-  FitTrackButton("Fecha de entrenamiento: "+date,{picker=true})
+  FitTrackButton("Fecha de entrenamiento: "+date,{picker=true},modifier=field("date").modifier,enabled=!state.busy)
+  if(touched && !validAthlete)Text("Selecciona un atleta vinculado.",color=MaterialTheme.colorScheme.error)
+  if(touched && date<today)Text("Selecciona la fecha de hoy o una posterior.",color=MaterialTheme.colorScheme.error)
   fun error(value:String,max:Int)=touched && value.trim().length !in 1..max
-  OutlinedTextField(name,{name=it;mark()},label={Text("Nombre de rutina")},isError=error(name,100),supportingText={if(error(name,100))Text("Escribe entre 1 y 100 caracteres.")})
-  OutlinedTextField(group,{group=it;mark()},label={Text("Grupo muscular")},isError=error(group,100),supportingText={if(error(group,100))Text("Escribe entre 1 y 100 caracteres.")})
+  OutlinedTextField(name,{name=it;mark()},label={Text("Nombre de rutina")},modifier=field("name").modifier,isError=error(name,100),supportingText={if(error(name,100))Text("Escribe entre 1 y 100 caracteres.")})
+  OutlinedTextField(group,{group=it;mark()},label={Text("Grupo muscular")},modifier=field("group").modifier,isError=error(group,100),supportingText={if(error(group,100))Text("Escribe entre 1 y 100 caracteres.")})
   var levelExpanded by remember { mutableStateOf(false) }
   ExposedDropdownMenuBox(expanded=levelExpanded,onExpandedChange={if(!state.busy)levelExpanded=it}) {
    OutlinedTextField(value=level,onValueChange={},readOnly=true,label={Text("Nivel de dificultad")},
     trailingIcon={ExposedDropdownMenuDefaults.TrailingIcon(levelExpanded)},
-    modifier=Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = !state.busy).fillMaxWidth(),
+    modifier=field("level").modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = !state.busy).fillMaxWidth(),
     isError=touched && RoutineDifficulty.entries.none{it.label==level},
     supportingText={if(touched && level.isBlank())Text("Selecciona un nivel.")})
    ExposedDropdownMenu(expanded=levelExpanded,onDismissRequest={levelExpanded=false}) {
@@ -165,32 +190,58 @@ data class ExerciseDraft(val name:String="",val sets:String="",val repetitions:S
     }
    }
   }
-  OutlinedTextField(duration,{duration=it;mark()},label={Text("Duración en minutos")},isError=touched && duration.toIntOrNull() !in 1..1440,supportingText={if(touched)Text("De 1 a 1440 minutos.")})
-  exercises.forEachIndexed{index,e->
+  OutlinedTextField(duration,{duration=it;mark()},label={Text("Duración en minutos")},modifier=field("duration").modifier,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),isError=touched && duration.toIntOrNull() !in 1..1440,supportingText={if(touched && duration.toIntOrNull() !in 1..1440)Text("De 1 a 1440 minutos.")})
+  exercises.forEachIndexed{index,e-> key(e.key){
    Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
    Text("Ejercicio ${index+1}",style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.primary)
    fun edit(next:ExerciseDraft){exercises=exercises.toMutableList().apply{set(index,next)};mark()}
-   OutlinedTextField(e.name,{edit(e.copy(name=it))},label={Text("Nombre del ejercicio")},isError=error(e.name,100))
-   OutlinedTextField(e.sets,{edit(e.copy(sets=it))},label={Text("Series")},isError=touched && e.sets.toIntOrNull() !in 1..100,supportingText={if(touched)Text("De 1 a 100 series.")})
-   OutlinedTextField(e.repetitions,{edit(e.copy(repetitions=it))},label={Text("Repeticiones")},isError=touched && e.repetitions.toIntOrNull() !in 1..1000,supportingText={if(touched)Text("De 1 a 1000 repeticiones.")})
+   OutlinedTextField(e.name,{edit(e.copy(name=it))},label={Text("Nombre del ejercicio")},modifier=field(e.key+"-name").modifier,isError=error(e.name,100),supportingText={if(error(e.name,100))Text("Escribe entre 1 y 100 caracteres.")})
+   OutlinedTextField(e.sets,{edit(e.copy(sets=it))},label={Text("Series")},modifier=field(e.key+"-sets").modifier,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),isError=touched && e.sets.toIntOrNull() !in 1..100,supportingText={if(touched && e.sets.toIntOrNull() !in 1..100)Text("De 1 a 100 series.")})
+   OutlinedTextField(e.repetitions,{edit(e.copy(repetitions=it))},label={Text("Repeticiones")},modifier=field(e.key+"-reps").modifier,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),isError=touched && e.repetitions.toIntOrNull() !in 1..1000,supportingText={if(touched && e.repetitions.toIntOrNull() !in 1..1000)Text("De 1 a 1000 repeticiones.")})
    Row{
     TextButton({exercises=exercises.toMutableList().apply{add(index-1,removeAt(index))};mark()},enabled=index>0){Text("Subir")}
     TextButton({exercises=exercises.toMutableList().apply{add(index+1,removeAt(index))};mark()},enabled=index<exercises.lastIndex){Text("Bajar")}
     TextButton({exercises=exercises.filterIndexed{i,_->i!=index};mark()},enabled=exercises.size>1){Text("Quitar")}
    }
   } }
-  }
+  }}
   FitTrackButton("Agregar ejercicio",{exercises=exercises+ExerciseDraft();mark()},enabled=exercises.size<100)
-  FitTrackButton("Guardar",{
+  if(conflict)state.notice?.let{Text(it,color=MaterialTheme.colorScheme.error)}
+  FitTrackButton(if(state.busy)"Guardando…" else "Guardar",{
    touched=true
-   val input=CreateRoutineInput(athlete,date,name,group,level,duration.toIntOrNull()?:0,exercises.mapIndexed{i,e->ExerciseInput(e.name,e.sets.toIntOrNull()?:0,e.repetitions.toIntOrNull()?:0,i)})
-   if(date>=today && runCatching{validateRoutine(name,group,level,input.durationMinutes,input.exercises)}.isSuccess)save(input)
-  },enabled=!state.busy && !state.uncertain && state.membersConfirmed && state.relationships.any{it.athlete.id==athlete && (original==null || it.id==original.relationshipId)})
+   val invalid=when{
+    !validAthlete->"athlete"
+    date<today->"date"
+    name.trim().length !in 1..100->"name"
+    group.trim().length !in 1..100->"group"
+    RoutineDifficulty.entries.none{it.label==level}->"level"
+    duration.toIntOrNull() !in 1..1440->"duration"
+    else->exercises.firstNotNullOfOrNull{e->
+     when{
+      e.name.trim().length !in 1..100->e.key+"-name"
+      e.sets.toIntOrNull() !in 1..100->e.key+"-sets"
+      e.repetitions.toIntOrNull() !in 1..1000->e.key+"-reps"
+      else->null
+     }
+    }
+   }
+   if(invalid!=null){
+    val target=field(invalid)
+    scope.launch{target.focus.requestFocus();target.bringIntoView.bringIntoView()}
+   }else{
+    focus.clearFocus()
+    keyboard?.hide()
+    val input=CreateRoutineInput(athlete,date,name,group,level,duration.toInt(),
+     exercises.mapIndexed{i,e->ExerciseInput(e.name,e.sets.toInt(),e.repetitions.toInt(),i)})
+    save(input)
+   }
+  },enabled=!state.busy && !state.uncertain && state.membersConfirmed &&
+   (validAthlete || original==null && state.relationships.isNotEmpty()))
   FitTrackButton("Volver",{if(changed)leave=true else back()},enabled=!state.busy)
  }
  if(leave && !state.busy)FitTrackDialog("Descartar cambios","Se perderán los cambios sin guardar.","Descartar","Seguir editando",{leave=false;back()},{leave=false})
  if(picker){
   val dp=rememberDatePickerState(initialSelectedDateMillis=date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-  DatePickerDialog(onDismissRequest={picker=false},confirmButton={TextButton({dp.selectedDateMillis?.let{val selected=Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate();if(selected>=today){date=selected;mark();picker=false}}}){Text("Seleccionar")}},dismissButton={TextButton({picker=false}){Text("Cancelar")}}){DatePicker(dp)}
+  DatePickerDialog(onDismissRequest={picker=false},confirmButton={TextButton({dp.selectedDateMillis?.let{val selected=pickerDate(it);if(selected>=today){if(date!=selected){date=selected;clearDateConflict();mark()};picker=false}}}){Text("Seleccionar")}},dismissButton={TextButton({picker=false}){Text("Cancelar")}}){DatePicker(dp)}
  }
 }

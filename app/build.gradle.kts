@@ -66,6 +66,7 @@ dependencies {
     implementation(libs.datastore)
     implementation(libs.navigation)
     implementation(libs.lifecycle.compose)
+    implementation(libs.androidx.biometric)
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.hilt.compose)
     testImplementation(libs.coroutines.test)

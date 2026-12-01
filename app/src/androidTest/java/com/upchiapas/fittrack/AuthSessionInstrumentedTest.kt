@@ -10,6 +10,32 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class AuthSessionInstrumentedTest {
+    @Test fun rememberedMarkerReplacesActiveCiphertextAcrossStoreInstances() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val cipher = SessionCipher()
+        val store = ProtectedSessionStore(context, cipher)
+        store.clear()
+        try {
+            val active = StoredSession("test-only-token", 123456, "test-account")
+            store.write(active)
+            assertEquals(active, ProtectedSessionStore(context, SessionCipher()).read())
+            val beforeClose = cipher.encrypt("previous-active-ciphertext")
+
+            store.remember("test-biometric-record")
+            val reopened = ProtectedSessionStore(context, SessionCipher())
+            assertEquals(StoredRemembered("test-biometric-record"), reopened.read())
+            try {
+                cipher.decrypt(beforeClose)
+                fail("The old active ciphertext must be unusable")
+            } catch (_: java.security.GeneralSecurityException) { }
+
+            reopened.write(active)
+            assertEquals(active, ProtectedSessionStore(context, SessionCipher()).read())
+            reopened.clear()
+            assertNull(ProtectedSessionStore(context, SessionCipher()).read())
+        } finally { store.clear() }
+    }
+
     @Test fun encryptedSessionRoundtripAndKeyDeletion() = runBlocking {
         val cipher = SessionCipher()
         val store = ProtectedSessionStore(InstrumentationRegistry.getInstrumentation().targetContext, cipher)

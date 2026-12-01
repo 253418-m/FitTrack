@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.auth.dependencies import require_roles
 from app.auth.schemas import LoginRequest, RegisterRequest
+from app.auth.registration_limit import RegistrationLimiter, get_registration_limiter
 from app.auth.service import register
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
@@ -83,6 +84,39 @@ def test_registration_rejects_invalid_or_private_fields(changes: dict[str, str])
     payload.update(changes)
     with pytest.raises(ValidationError):
         RegisterRequest.model_validate(payload)
+
+
+def test_register_rate_limit_ignores_claimed_forwarded_addresses_and_recovers():
+    now = [0.0]
+    limiter = RegistrationLimiter(lambda: now[0], per_peer=2, total=5, window_seconds=60)
+    app.dependency_overrides[get_registration_limiter] = lambda: limiter
+    app.dependency_overrides[get_db] = lambda: None
+    try:
+        with TestClient(app) as client:
+            for n in (1, 2):
+                response = client.post("/api/v1/auth/register", json={}, headers={"X-Forwarded-For": f"192.0.2.{n}"})
+                assert response.status_code == 422
+            blocked = client.post("/api/v1/auth/register", json={}, headers={"Forwarded": "for=192.0.2.3"})
+            assert blocked.status_code == 429
+            assert blocked.headers["retry-after"] == "60"
+            assert blocked.json()["error"]["code"] == "RATE_LIMITED"
+            assert client.post("/api/v1/auth/register", json={}).status_code == 429
+            assert client.post("/api/v1/auth/login", json={}).status_code == 422
+            now[0] = 60.0
+            assert client.post("/api/v1/auth/register", json={}, headers={"X-Forwarded-For": "192.0.2.4"}).status_code == 422
+    finally:
+        app.dependency_overrides.pop(get_registration_limiter, None)
+        app.dependency_overrides.pop(get_db, None)
+
+
+def test_registration_limiter_bounds_distributed_attempts():
+    limiter = RegistrationLimiter(lambda: 0.0, per_peer=2, total=3)
+    for peer in ("192.0.2.1", "192.0.2.2", "192.0.2.3"):
+        limiter.check(peer)
+    with pytest.raises(ApiError) as blocked:
+        limiter.check("192.0.2.4")
+    assert blocked.value.status_code == 429
+    assert len(limiter.attempts) == len(limiter.counts) == 3
 
 
 def _settings() -> Settings:

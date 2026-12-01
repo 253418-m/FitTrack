@@ -1,5 +1,22 @@
 # Inventario de mockups aprobados v5.0 y FitTrack v6.1
 
+## Referencia visual vigente
+
+`FitTrack-references/mockups-final/png` y `FitTrack-references/mockups-final/svg` son la fuente visual vigente. Las rutas de entregas anteriores se conservan como historial. La vibración se sitúa en Configuración para atleta y entrenador (19, 19.B, 19.C y 19.C.1). Las vistas de Preferencias de notificaciones (20 y 20.A) gestionan avisos. El refinamiento global queda para V01.
+
+## P05.A.5 · Seguimiento automático
+
+El mockup 24 guía la tarjeta principal de Seguimiento de pasos. El anillo y los pasos restantes se detienen visualmente en la meta, mientras el número central muestra el total real. El estado de sincronización aparece cuando requiere atención.
+
+P05.A.5.2 cubre 0, 90 sin conexión, 5,420 y 8,120 pasos con capturas sintéticas de Compose en `FitTrack-references/evidence/p05a-automatic/`. El conteo y la latencia del sensor físico quedan pendientes de comprobación.
+
+Las referencias 24, 03 y 19 guían el anillo, el resumen de Hoy y los controles de seguimiento. El interruptor sustituye los botones permanentes. El contador separa observados, pendientes y confirmados. V01 conserva el refinamiento visual.
+
+## P05.A · Seguimiento de pasos
+PNG finales 24 Seguimiento de pasos y 03 Hoy inspeccionados y comparados con capturas renderizadas. Se conservan encabezado/Atrás, tarjeta oscura, anillo de progreso limitado al 100%, total observado sin truncar, restantes, control iniciar/detener y navegación inferior. La marca manual antigua se sustituye por confirmados, pendientes y estado E34; Hoy conserva cuatro hábitos/meta3/4 y rachas reales. Permiso denegado/sensor ausente tienen explicación y seguimiento bloqueado; sin datos ficticios en producción.
+Evidencia externa: evidence/p05a/validated-final, diez PNG. Seis fixtures identificadas active/stopped/partial/goal/permission/no-sensor; cuatro capturas e2e-fake-sensor-7999/goal/today/after-reset corresponden a UI autenticada con FastAPI/PostgreSQL reales y lecturas sintéticas de prueba. No acreditan sensor físico. Anillo, jerarquía, cifras, contraste oscuro, scroll y controles legibles comprobados; sin identificadores privados ni credenciales en capturas. Se adaptan tarjetas informativas y se conserva navegación de tres destinos; proporciones, iconografía, color de estado activo y barras claras de sistema quedan para V01. Sin fidelidad integral ni aceptación manual acreditadas.
+
+
 ## P04.A · Variantes offline
 Se reutilizan PNG finales 05.A–D y 06.A de mockups-v5.1/png: copia local con fecha, ausencia de caché, actualización real, revocación sin detalles y consulta de ejercicios de solo lectura. Se adaptan navegación vigente y datos v6.1, sin calculadora, fotos/RPE/cargas ficticios ni soporte inexistente. Capturas autenticadas p04a-real-cached/detail/revoked/no-cache y fixtures p04a-fixture-* externas en evidence/p04a/validated-final (nueve PNG: cuatro reales y cinco fixtures), comparadas con PNG/SVG 05.A–D y 06.A. Tarjetas oscuras, jerarquía, fecha de sincronización, datos públicos, dos ejercicios ordenados, aviso de solo lectura, limpieza y navegación inferior comprobados. Actualización transitoria se acredita con fixture, sin demora artificial. Sin imagen de ejercicio ficticia. Proporciones, iconografía, barras claras de sistema y pluralización fina reservadas a V01; refinamiento integral V01 conservado.
 

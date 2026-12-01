@@ -1,4 +1,10 @@
-# Integración de hardware planificada
+# Integración de hardware
+
+## P05.E · Aceptación docente de biometría
+
+El usuario confirmó el 01-12-2026 que el docente aceptó la biometría como tercer tipo de hardware. FitTrack integra vibración háptica (HW01), biometría mediante AndroidX Biometric y Android Keystore (HW02) y pasos mediante `TYPE_STEP_COUNTER` (HW03). Siguen pendientes las pruebas instrumentadas y E2E de la última versión biométrica y las comprobaciones restantes para el cierre de C08.
+
+## Plan original
 
 **Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
 
@@ -30,7 +36,7 @@ La especificación exige **tres tipos distintos de hardware**, sin imponer una c
 | BiometricPrompt / Keystore | Proteger sesión y rutinas privadas P02; activación voluntaria | BiometricManager, disponibilidad, rechazo y credencial alternativa; no almacenar muestra ni contraseña | `suspendCancellableCoroutine`, cancelar prompt, no prolongar JWT; fake y equipo físico |
 | TYPE_STEP_COUNTER | Progreso P03 durante observación real | `ACTIVITY_RECOGNITION` cuando aplique; rechazo, rechazo permanente, Ajustes y entrada manual | `callbackFlow/awaitClose`, liberar listener; baseline por usuario/fecha/reinicio; fake y equipo físico |
 
-Los pasos observados no son una lectura continua garantizada 24 horas. No guardar lecturas crudas indefinidamente. La biometría podría evaluarse como función transversal; confirmar su aceptación docente. Escaneo QR por cámara para identificar entrenador es alternativa documentada, no integración adicional autorizada.
+Los pasos observados no son una lectura continua garantizada 24 horas. No guardar lecturas crudas indefinidamente. En v5.1 quedaba abierta la aceptación docente de la biometría. Escaneo QR por cámara para identificar entrenador es alternativa documentada, no integración adicional autorizada.
 
 ## HW03 vigente v6.0 · sin implementación en R1–R2
 

@@ -1,7 +1,7 @@
 # Procesos de negocio · FitTrack v6.1
 
 ## P03.A · Flujo backend operativo
-Consultar día propio → ausencia confirmada o registro → crear con esperados null o corregir tres hábitos manuales con UUID/revisión → commit → estado confirmado. Pasos se sincronizan por E34 como total acumulado monotónico; meta tres de cuatro, rutina independiente. Solo hoy es mutable. Conflicto: recargar E22 antes de decidir, sin reenvío automático. Restablecer exige confirmación Android y DELETE condicionado; elimina solo hoy y recalcula rachas desde persistencia. Sin entrenador puede registrarse; TRAINER no accede. Reglas de racha y contratos en [API](api-contract.md); UI/sensor pendientes P03.B/hardware.
+Consultar día propio → ausencia confirmada o registro → crear con esperados null o corregir tres hábitos manuales con UUID/revisión → commit → estado confirmado. Pasos se sincronizan por E34 como total acumulado monotónico; meta tres de cuatro, rutina independiente. Solo hoy es mutable. Conflicto: recargar E22 antes de decidir, sin reenvío automático. Android cambia de fecha automáticamente en America/Merida y conserva el historial. El DELETE condicionado queda disponible por compatibilidad. Sin entrenador puede registrarse; TRAINER no accede. Reglas de racha y contratos en [API](api-contract.md); UI/sensor pendientes P03.B/hardware.
 
 ## Estado operativo R3.2 · 28-11-2026
 
@@ -172,7 +172,7 @@ flowchart TD
 ```
 
 ### P03 · Cumplimiento y seguimiento
-Atleta consulta Hoy con rutina diaria y cuatro hábitos: agua (8 vasos), caminar (8000 pasos), sueño (7 h) y estirar (10 min). Marca/corrige solo agua/sueño/estiramiento. Seguimiento activo observa pasos y sincroniza día actual idempotentemente con sesión válida; servidor deriva walk_completed. Rutina tiene cumplimiento independiente y no suma un hábito. Meta personal >=3 de4; rachas se derivan de hábitos confirmados y se recalculan ante corrección/DELETE confirmado conforme D04. Hábitos privados, entrenador solo consulta historial de sus rutinas. Sin sensor/permiso, caminar queda pendiente sin alternativa manual. Sin red solo observación local, nunca cambio confirmado. Recursos futuros daily_habits/routine_completions/routines; contratos detallados pendientes. HU18–HU21/HU25/HU26/HU35/HU36, RF-60–RF-62. Pruebas: propiedad, fechas, conflictos, duplicados de observación, reinicio/dispositivo y meta separada. Estado PLANNED; hardware no implementado en R1–R2.
+Atleta consulta Hoy con rutina diaria y cuatro hábitos: agua (8 vasos), caminar (8000 pasos), sueño (8 h) y estirar (10 min). Marca/corrige solo agua/sueño/estiramiento. Seguimiento activo observa pasos y sincroniza día actual idempotentemente con sesión válida; servidor deriva walk_completed. Rutina tiene cumplimiento independiente y no suma un hábito. Meta personal >=3 de4; rachas se derivan de hábitos confirmados y se recalculan ante corrección/DELETE confirmado conforme D04. Hábitos privados, entrenador solo consulta historial de sus rutinas. Sin sensor/permiso, caminar queda pendiente sin alternativa manual. Sin red solo observación local, nunca cambio confirmado. Recursos futuros daily_habits/routine_completions/routines; contratos detallados pendientes. HU18–HU21/HU25/HU26/HU35/HU36, RF-60–RF-62. Pruebas: propiedad, fechas, conflictos, duplicados de observación, reinicio/dispositivo y meta separada. Estado PLANNED; hardware no implementado en R1–R2.
 ```mermaid
 flowchart TD
  A[Consultar Hoy] --> B[Obtener rutina y hábitos confirmados]

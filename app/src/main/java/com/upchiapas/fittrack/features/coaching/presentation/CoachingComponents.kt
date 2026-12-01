@@ -16,13 +16,36 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.flow.first
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable internal fun RefreshContent(refreshing:Boolean,refresh:()->Unit,content:@Composable ()->Unit){
- androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing=refreshing,onRefresh={if(!refreshing)refresh()},modifier=Modifier.fillMaxSize()){content()}
-}
-@Composable internal fun RefreshAction(refresh:()->Unit,enabled:Boolean=true){
- IconButton(refresh,enabled=enabled){Text("↻",style=MaterialTheme.typography.headlineMedium,modifier=Modifier.semantics{contentDescription="Actualizar informacion"})}
+@Composable internal fun RefreshContent(loading:Boolean,refresh:()->Unit,enabled:Boolean=true,content:@Composable ()->Unit){
+ var requested by remember { mutableStateOf(false) }
+ val currentLoading by rememberUpdatedState(loading)
+ val request: () -> Unit = {
+  if(enabled && !requested && !loading) {
+   requested = true
+   refresh()
+  }
+ }
+ LaunchedEffect(requested) {
+  if(requested) {
+   withFrameNanos { }
+   if(currentLoading) snapshotFlow { currentLoading }.first { !it }
+   requested = false
+  }
+ }
+ val modifier = Modifier.fillMaxSize().semantics {
+  if(enabled) customActions = listOf(CustomAccessibilityAction("Actualizar información") {
+   request()
+   true
+  })
+ }
+ if(enabled) {
+  androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+   isRefreshing=requested && loading,onRefresh=request,modifier=modifier
+  ){content()}
+ } else Box(modifier){content()}
 }
 @Composable internal fun CoachingRefreshOnResume(action:()->Unit) {
  val owner=LocalLifecycleOwner.current
@@ -114,6 +137,6 @@ internal fun coachingDate(value:Instant)=DateTimeFormatter.ofPattern("d MMM yyyy
    Text(if(capacity.available==1)"1 disponible" else "${capacity.available} disponibles",modifier=Modifier.weight(1f),textAlign=androidx.compose.ui.text.style.TextAlign.End)
   }
   LinearProgressIndicator(progress={if(capacity.total==0)0f else (capacity.occupied.toFloat()/capacity.total).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth())
-  Text("${capacity.total} cupos autorizados por FitTrack Gym",style=MaterialTheme.typography.bodySmall)
+  Text("Capacidad total de FitTrack Gym: ${capacity.total} personas",style=MaterialTheme.typography.bodySmall)
  }
 }

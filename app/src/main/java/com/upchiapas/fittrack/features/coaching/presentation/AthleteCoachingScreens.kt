@@ -30,12 +30,12 @@ import com.upchiapas.fittrack.features.coaching.domain.*
   composable<CoachingHome>{
    CoachingRefreshOnResume{vm.refresh()}
    AthleteCoachingScreen(state,"Mi entrenador",back,vm::refresh,
-    catalog={nav.navigate(TrainerCatalog)},profile={nav.navigate(PublicTrainer(it))},finish=vm::finish,acknowledge=vm::acknowledgeObserved,checkResult=vm::refresh)
+    catalog={nav.navigate(TrainerCatalog){launchSingleTop=true}},profile={nav.navigate(PublicTrainer(it)){launchSingleTop=true}},finish=vm::finish,acknowledge=vm::acknowledgeObserved,checkResult=vm::refresh)
   }
   composable<TrainerCatalog>{
    CoachingRefreshOnResume{vm.query(state.query)}
    AthleteCoachingScreen(state,"Catálogo de entrenadores",{nav.popBackStack()},{vm.query(state.query)},
-    profile={nav.navigate(PublicTrainer(it))},query=vm::query,filter=vm::filter,acknowledge=vm::acknowledgeObserved,checkResult=vm::refresh)
+    profile={nav.navigate(PublicTrainer(it)){launchSingleTop=true}},query=vm::query,filter=vm::filter,acknowledge=vm::acknowledgeObserved,checkResult=vm::refresh)
   }
   composable<PublicTrainer>{entry->
    val id=entry.toRoute<PublicTrainer>().id
@@ -54,18 +54,23 @@ import com.upchiapas.fittrack.features.coaching.domain.*
  saveReview:()->Unit={},acknowledge:()->Unit={},checkResult:()->Unit=refresh
 ){
  var confirmation by remember(title,expectedProfileId){mutableStateOf<String?>(null)}
- RefreshContent(title=="Catálogo de entrenadores" && state.catalog.phase==LoadPhase.Loading,{if(title=="Catálogo de entrenadores" && !state.busy)refresh()}){
+ val loading = when(title) {
+  "Catálogo de entrenadores" -> state.catalog.refreshing || state.catalog.phase==LoadPhase.Loading
+  "Perfil del entrenador" -> state.profile.refreshing || state.profile.phase==LoadPhase.Loading ||
+   state.reviews.refreshing || state.reviews.phase==LoadPhase.Loading
+  else -> state.current.refreshing || state.current.phase==LoadPhase.Loading
+ }
+ RefreshContent(loading,refresh,enabled=!state.writesBlocked){
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
    TextButton(back,modifier=Modifier.heightIn(min=48.dp)){Text("Volver")}
-   RefreshAction(refresh,enabled=!state.busy)
   }
   Text(title,style=MaterialTheme.typography.headlineMedium)
   if(state.busy){CircularProgressIndicator();Text("Confirmando operación...")}
   state.message?.let{Text(it,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})}
   if(state.pending!=null){
    FitTrackButton(if(state.checking)"Comprobando resultado..." else "Comprobar resultado",checkResult,enabled=!state.busy && !state.checking)
-   if(state.mutation==CoachingMutationPhase.Observed)FitTrackButton("He revisado el estado remoto",acknowledge,enabled=!state.checking)
+   if(state.mutation==CoachingMutationPhase.Observed)FitTrackButton("Ya revisé el estado",acknowledge,enabled=!state.checking)
   }
   when(title){
    "Catálogo de entrenadores"->{
@@ -94,7 +99,7 @@ import com.upchiapas.fittrack.features.coaching.domain.*
     LoadNotice(if(correct)state.profile.phase else LoadPhase.Loading,state.profile.error,"Cargando información del entrenador...",refresh)
     val p=state.profile.value?.takeIf{correct && state.profile.phase==LoadPhase.Content}
     if(p!=null){
-     CoachingCard{MemberHeading(p.name,p.username,"Entrenador autorizado de FitTrack Gym");Text(ratingSummary(p),style=MaterialTheme.typography.titleMedium)}
+     CoachingCard{MemberHeading(p.name,p.username,"Entrenador de FitTrack Gym");Text(ratingSummary(p),style=MaterialTheme.typography.titleMedium)}
      CapacityPanel(p.capacity)
      LoadNotice(state.current.phase,state.current.error,"Confirmando tu vínculo...",refresh)
      val current=state.current.value
@@ -145,7 +150,7 @@ import com.upchiapas.fittrack.features.coaching.domain.*
      val link=state.current.value
      if(link==null)CoachingCard{
       Text("Encuentra tu acompañamiento",style=MaterialTheme.typography.titleLarge)
-      Text("Elige un entrenador autorizado con cupos disponibles para comenzar. El vínculo se confirma directamente.")
+      Text("Elige un entrenador con lugares disponibles para comenzar. Confirmaremos tu elección.")
       FitTrackButton("Buscar entrenador",catalog,modifier=Modifier.fillMaxWidth())
      }else{
       CoachingCard{
@@ -169,7 +174,7 @@ import com.upchiapas.fittrack.features.coaching.domain.*
    when(action){
     "change"->"Cambiarás de $old a $target. Perderás acceso a las rutinas del vínculo anterior y se cancelarán sus asignaciones pendientes de hoy y futuras."
     "end"->"Perderás acceso a las rutinas de este vínculo y se cancelarán las asignaciones pendientes de hoy y futuras. Tu historial y opiniones se conservarán."
-    else->"¿Quieres elegir a $target como tu entrenador? El servidor confirmará el cupo disponible."
+    else->"¿Quieres elegir a $target como tu entrenador? Confirmaremos si tiene un lugar disponible."
    },"Confirmar","Volver",{confirmation=null;if(action=="end")finish() else choose()},{confirmation=null},destructive=action=="end")
  }
 }

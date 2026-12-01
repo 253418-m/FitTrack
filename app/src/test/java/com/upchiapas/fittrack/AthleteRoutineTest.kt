@@ -10,6 +10,7 @@ import com.upchiapas.fittrack.features.routines.domain.*
 import com.upchiapas.fittrack.features.routines.presentation.*
 import java.time.*
 
+import com.upchiapas.fittrack.features.haptics.domain.*
 @OptIn(ExperimentalCoroutinesApi::class)
 class AthleteRoutineTest{
  private val a=PublicMember("a","Ana","ana")
@@ -24,7 +25,10 @@ class AthleteRoutineTest{
   private suspend fun late(g:CompletableDeferred<Unit>?){if(g!=null)withContext(NonCancellable){g.await()}}
   override suspend fun list(date:LocalDate?,athleteId:String?):List<Routine>{assertNull(athleteId);dates.add(date);val snapshot=r;late(lateList);if(readFail)throw RoutineFailure("OFFLINE");return listOf(snapshot).filter{date==null||date==it.scheduledDate}}
   override suspend fun get(id:String):Routine{val snapshot=r;late(lateGet);gate?.await();if(unavailable)throw RoutineFailure("FORBIDDEN");if(readFail)throw RoutineFailure("OFFLINE");return if(lateGet!=null)snapshot else r}
-  override suspend fun complete(id:String):Routine{calls++;val snapshot=r;late(lateWrite);gate?.await();failure?.let{throw RoutineFailure(it)};val result=snapshot.copy(status=RoutineStatus.COMPLETED,completedAt=Instant.now());if(lateWrite==null)r=result;return result}
+  var vibrations = 0
+  var completedAtOverride:Instant?=null
+  var created=true
+  override suspend fun complete(id:String):RoutineCompletionResult{calls++;val snapshot=r;late(lateWrite);gate?.await();failure?.let{throw RoutineFailure(it)};val result=snapshot.copy(status=RoutineStatus.COMPLETED,completedAt=completedAtOverride?:Instant.now(),revision=snapshot.revision+1);if(lateWrite==null)r=result;return RoutineCompletionResult(result,created)}
   override suspend fun create(input:CreateRoutineInput):Routine=error("athlete cannot create")
   override suspend fun update(id:String,input:UpdateRoutineInput):Routine=error("athlete cannot edit")
   override suspend fun delete(id:String,revision:Int):Unit=error("athlete cannot delete")
@@ -37,7 +41,12 @@ class AthleteRoutineTest{
  }
  private fun check(block:suspend TestScope.(Repo,Coach,Session,AthleteRoutineViewModel)->Unit)=runTest{
   Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-  try{val r=Repo();val c=Coach();val s=Session();val v=AthleteRoutineViewModel(GetCurrentCoaching(c),GetRoutines(r),GetRoutine(r),CompleteRoutine(r),ObserveSession(s))
+  try{val r=Repo();val c=Coach();val s=Session();val v=AthleteRoutineViewModel(GetCurrentCoaching(c),GetRoutines(r),GetRoutine(r),CompleteRoutine(r),ObserveSession(s),
+   confirmHaptic=ConfirmHaptic(object:Haptics {
+    override val preference=kotlinx.coroutines.flow.MutableStateFlow(VibrationPreference())
+    override suspend fun setEnabled(owner:String,enabled:Boolean)=Unit
+    override fun confirm(owner:String){r.vibrations++}
+   }))
    runCurrent();v.open("r");runCurrent();block(r,c,s,v);s.logout();runCurrent()
   }finally{Dispatchers.resetMain()}
  }
@@ -45,8 +54,25 @@ class AthleteRoutineTest{
  @Test fun noLinkIsConfirmedAbsence()=check{_,c,_,v->c.active=null;v.refresh();runCurrent();assertEquals(AthleteRoutinePhase.Empty,v.state.value.relationship.phase);assertNull(v.state.value.detail.value)}
  @Test fun readErrorIsNotEmpty()=check{r,_,_,v->r.readFail=true;v.refresh();runCurrent();assertEquals(AthleteRoutinePhase.Error,v.state.value.list.phase)}
  @Test fun filterSurvivesRefresh()=check{_,_,_,v->val date=gymDate().minusDays(2);v.filter(date);runCurrent();v.refresh();runCurrent();assertEquals(date,v.state.value.date);assertEquals(AthleteRoutinePhase.Empty,v.state.value.list.phase)}
- @Test fun completeUpdatesEveryResource()=check{r,_,_,v->v.submit();runCurrent();assertEquals(1,r.calls);assertEquals(RoutineStatus.COMPLETED,v.state.value.today.value!!.first().status);assertEquals(CompletionPhase.Confirmed,v.state.value.completion)}
- @Test fun ambiguousBlocksUntilObservationAndReview()=check{r,_,_,v->r.failure="TIMEOUT";v.submit();runCurrent();v.submit();assertEquals(1,r.calls);r.readFail=true;v.checkResult();runCurrent();assertNotNull(v.state.value.pendingId);r.readFail=false;v.checkResult();runCurrent();assertEquals(CompletionPhase.Observed,v.state.value.completion);v.submit();assertEquals(1,r.calls);v.acknowledge();runCurrent();assertNull(v.state.value.pendingId)}
+ @Test fun completeUpdatesEveryResource()=check{r,_,_,v->v.submit();runCurrent();assertEquals(1,r.calls);assertEquals(RoutineStatus.COMPLETED,v.state.value.today.value!!.first().status);assertEquals(CompletionPhase.Confirmed,v.state.value.completion);assertEquals("¡Rutina completada correctamente!",v.state.value.notice);v.submit();runCurrent();assertEquals(1,r.vibrations)}
+ @Test fun newCompletionPulsesEvenWhenServerClockIsBehind()=check{r,_,_,v->
+  r.completedAtOverride=Instant.now().minusSeconds(60)
+  v.submit();runCurrent()
+  assertEquals(RoutineStatus.COMPLETED,v.state.value.today.value!!.first().status)
+  assertEquals(1,r.vibrations)
+ }
+ @Test fun existingCompletionConfirmsWithoutPulse()=check{r,_,_,v->
+  r.created=false;v.submit();runCurrent()
+  assertEquals(CompletionPhase.Confirmed,v.state.value.completion)
+  assertEquals(0,r.vibrations)
+ }
+ @Test fun completionReturningAfterLogoutDoesNotPulse()=check{r,_,s,v->
+  r.lateWrite=CompletableDeferred();v.submit();runCurrent()
+  s.logout();runCurrent();r.lateWrite!!.complete(Unit);runCurrent()
+  assertEquals(0,r.vibrations)
+  assertNull(v.state.value.detail.value)
+ }
+ @Test fun ambiguousBlocksUntilObservationAndReview()=check{r,_,_,v->r.failure="TIMEOUT";v.submit();runCurrent();v.submit();assertEquals(1,r.calls);assertEquals(0,r.vibrations);r.readFail=true;v.checkResult();runCurrent();assertNotNull(v.state.value.pendingId);r.readFail=false;v.checkResult();runCurrent();assertEquals(CompletionPhase.Observed,v.state.value.completion);v.submit();assertEquals(1,r.calls);v.acknowledge();runCurrent();assertNull(v.state.value.pendingId)}
  @Test fun completedRemoteObservationDoesNotResend()=check{r,_,_,v->r.failure="TIMEOUT";v.submit();runCurrent();r.r=r.r.copy(status=RoutineStatus.COMPLETED,completedAt=Instant.now());v.checkResult();runCurrent();assertEquals(RoutineStatus.COMPLETED,v.state.value.detail.value!!.status);assertEquals(1,r.calls)}
  @Test fun doubleSubmitAndLogout()=check{r,_,s,v->r.gate=CompletableDeferred();v.submit();v.submit();runCurrent();assertEquals(1,r.calls);s.logout();runCurrent();r.gate!!.complete(Unit);runCurrent();assertNull(v.state.value.pendingId);assertNull(v.state.value.detail.value)}
  @Test fun changeLinkRevokesOldRows()=check{_,c,_,v->c.active=link.copy(id="new");v.refresh();runCurrent();assertTrue(v.state.value.list.value!!.isEmpty());assertNull(v.state.value.detail.value)}

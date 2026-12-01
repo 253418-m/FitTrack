@@ -1,5 +1,9 @@
 # FitTrack Gym · v6.1
 
+## P05.A · Seguimiento de pasos
+TYPE_STEP_COUNTER integrado desde Hoy con permiso ACTIVITY_RECOGNITION (API ≥29). El seguimiento automático se activa por cuenta y continúa con un servicio en primer plano al usar otras apps o bloquear la pantalla. El sensor vuelve a establecer su referencia después de cada interrupción. Los nuevos JWT duran 24 horas por defecto. Pasos observados y confirmados se muestran separados: únicamente E34 confirma el hábito al alcanzar 8000. Persistencia privada por cuenta/fecha/generación de reset, sin suma entre dispositivos. E23/E25/E34 comparten coordinación de mutaciones y reconciliación antes de repetir resultados inciertos. Evidencia definitiva en [cobertura](docs/course-coverage.md). Validación física pendiente, aceptación manual pospuesta y V01 pendiente.
+
+
 P04.A incorpora Room 2.8.5 para copias privadas de rutinas del atleta. Consulta offline de solo lectura durante sesión previamente autenticada y vigente; no permite login nuevo ni cumplimiento offline. La revocación desconocida se detecta al recuperar conexión. Room no implica cifrado automático; base excluida de backups y limpiada al cerrar sesión. Esquema exportado en app/schemas; cambios futuros requieren migración explícita, sin fallback destructivo. Evidencia definitiva en docs/course-coverage.md; V01 y aceptación manual pospuestos.
 
 
@@ -96,7 +100,7 @@ La rúbrica de Unidad 4 exige tres procesos de negocio completos, Contactame, Ro
 
 ## FitTrack Gym v6.0 · R1–R2
 
-Gimnasio ficticio único, dos roles móviles (ATHLETE/TRAINER), administración mediante CLI privada. Cupos iniciales configurables: 100 atletas y 10 entrenadores activos; cada invitación vigente reserva una plaza por 48 horas configurables. El servidor asigna el rol; no existe ADMIN móvil ni registro libre.
+Gimnasio ficticio único, dos roles móviles (ATHLETE/TRAINER), administración mediante CLI privada. Cupos iniciales configurables: 100 atletas y 10 entrenadores activos; cada invitación vigente reserva una plaza por 48 horas configurables. El servidor asigna el rol; no existe ADMIN móvil ni registro libre. La CLI emite códigos de 12 caracteres en formato `XXXX-XXXX-XXXX`. Las invitaciones vigentes anteriores conservan su valor exacto. Consulta los [comandos de emisión y límites de registro](backend/README.md).
 
 P01 selección de entrenador activo del catálogo y vinculación formal (máximo uno por atleta); P02 rutinas diarias (máximo una por atleta/fecha); P03 cumplimiento de rutina independiente y cuatro hábitos personales (agua, pasos, sueño, estiramiento), meta 3 de 4. Hoy agrupará rutina y hábitos. Pasos exclusivamente observados por hardware; sin marcado ni entrada manual. Opiniones/puntuaciones son Should posteriores al núcleo.
 
@@ -117,3 +121,9 @@ La API debug utiliza `http://10.0.2.2:8000/`. Una instalación nueva puede reque
 ```
 
 Sustituye `emulator-5554` por el identificador real de `adb devices`. Release conserva HTTPS obligatorio.
+
+## P05.C.2 · Persistencia de sesión activa
+
+Atletas y entrenadores pueden activar **Acceso biométrico** en Configuración. Cerrar FitTrack o retirarla de Recientes conserva la sesión activa vigente. Al volver a abrirla, FitTrack valida la sesión y abre el destino del usuario. **Cerrar sesión** regresa al login y ofrece **Acceder con biometría** si queda una sesión recordada vigente. **Olvidar cuenta en este dispositivo** elimina el acceso guardado. La biometría conserva la fecha de expiración original.
+
+P05.C, P05.C.1 y P05.C.2 están implementadas. El usuario confirmó que la última versión funciona correctamente en su celular. Las pruebas instrumentadas y E2E siguen pendientes de ejecución.

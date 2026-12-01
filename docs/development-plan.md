@@ -1,5 +1,13 @@
 # Plan incremental FitTrack · v6.1
 
+## P05.A.5 · Seguimiento automático
+P05.A.5 integra seguimiento automático, servicio en segundo plano, sincronización agrupada y JWT de 24 horas. La comparación de precisión con marcha real en mano y bolsillo sigue pendiente. V01 conserva el refinamiento visual.
+
+## P05.A · Pasos en primer plano
+Implementación de TYPE_STEP_COUNTER, permisos, acumulación, persistencia por cuenta/fecha/generación y sincronización E34 desde Hoy. Coordinación compartida E23/E25/E34, sesión fijada por solicitud y recibos de incertidumbre por operación; regresión de medianoche reproduce y corrige pérdida de la fecha original al reconciliar. Se conservan hábitos manuales y rutinas. Validación final detallada en cobertura, sin sumar reejecuciones ni repetir backend completo.
+P05.B queda como siguiente etapa sin iniciar. Validación física de sensor pendiente; aceptación manual pospuesta, V01 pendiente. No se acredita cumplimiento global, háptica ni biometría.
+
+
 ## P04.A · Room para HU17/RF-49–RF-52
 Persistencia y consulta offline de rutinas propias implementadas y validadas automáticamente: 142 unitarias, 50 instrumentadas focalizadas y un E2E autenticado separado, con persistencia real; resultados finales en cobertura. Se mantienen hábitos/rutinas independientes, sesión vigente, autoridad remota y mutaciones online. C06 se acredita solo con persistencia real y E2E comprobados en cobertura. Hardware, FCM, HTTPS de despliegue y V01 siguen pendientes; aceptación manual pospuesta.
 
@@ -91,7 +99,7 @@ Base acreditada: auth PR4, P01 v6.0 PR5 merge 50bf766; P02.A 98cd0d0 y P02.B 53b
 | P03.A | Backend de cuatro hábitos privados y racha diaria Should desde persistencia real | 253699-bot |
 | P03.B | Hoy, hábitos y racha diaria Should; rutina independiente | 253418-m |
 | Room | Caché rutinas privada, offline JWT vigente, limpieza y revalidación | 253418-m |
-| Hardware | Pasos automáticos, vibración, biometría; validación docente de limitación biométrica | 253418-m |
+| Hardware | Pasos automáticos, vibración y biometría. El usuario confirmó la aceptación docente de la biometría el 01-12-2026 | 253418-m |
 | Contactame | API persistente e Intent real, manejo sin app | 253699-bot y 253418-m |
 | FCM | Instalación segura y al menos un evento real de negocio tras commit | Ambos |
 | AWS/HTTPS | API/PostgreSQL, URL pública real en README, prueba TLS | 253699-bot |
@@ -330,3 +338,23 @@ El usuario confirma que realizó las 12 pruebas manuales solicitadas y que todas
 ## Plan v6.1 · refinamiento de dificultad
 
 El usuario aprobó sustituir el nivel libre de rutina por Principiante, Intermedio o Avanzado. No se implementa en este bloque. R3.0 formalizará el requerimiento; R3.1 validará backend y persistencia tras revisar compatibilidad con registros históricos y sus datos existentes, sin conversiones arbitrarias; R3.3 añadirá selector Material 3 y conservará la opción actual al editar. También permanecen planificados asignación directa por cupos, opiniones y calificaciones Must, cambio transaccional de entrenador, alineación visual y simplificación segura de invitaciones. La aprobación del alcance no implica implementación; los contratos actuales no cambian aquí.
+
+## P05.B
+
+P05.B.5 sustituye la comparación de relojes de E26 por una cabecera emitida tras el commit. Queda pendiente verificar que el usuario perciba el pulso en el Samsung.
+
+P05.B integra vibración y configuración por cuenta. El usuario confirmó que las pruebas físicas de vibración y de los nuevos códigos de invitación funcionaron; esta es evidencia manual reportada por el usuario, no una comprobación física ejecutada por Codex. La biometría sigue pendiente.
+
+## P05.B.9
+
+El usuario confirmó en su dispositivo las comprobaciones manuales de P05.B.8. P05.B.9 mantiene visibles Hoy, Rutinas y Entrenador dentro de la navegación del atleta, separa actualización y carga inicial, y cambia automáticamente el contexto de hábitos al comenzar el día en Mérida. Sueño cambia a 8 horas y la meta diaria permanece en tres de cuatro.
+
+## Convención permanente de UX Writing
+
+Las etapas siguientes deben redactar mensajes visibles en español natural y claro, preferentemente de México. Comunicar el resultado real y el siguiente paso útil, evitar terminología técnica innecesaria y mantener distinción entre éxito confirmado, pendiente, error, modo sin conexión, permiso y hardware. No reemplazar términos en masa ni ocultar errores. Conservar códigos y terminología técnica dentro del código, registros y documentación para desarrolladores.
+
+## P05.C.2 · Persistencia de sesión activa
+
+P05.C.2 responde al comportamiento observado en el dispositivo al retirar FitTrack de Recientes. Ambos roles restauran la sesión ACTIVE vigente sin otro diálogo biométrico. Cerrar sesión vuelve al login y permite recuperar una sesión REMEMBERED si sigue vigente. La recreación de la tarea puede reiniciar la navegación y, si Android finalizó el servicio de pasos, el seguimiento se reanuda cuando lo permiten las reglas y permisos existentes. P05.C, P05.C.1 y P05.C.2 están implementadas. El usuario confirmó el funcionamiento de la última versión en el celular.
+
+La última validación técnica registró 72 pruebas unitarias aprobadas, 0 fallos y 0 omitidas. `lintDebug` reportó 0 errores y 26 advertencias. `assembleDebug` y `assembleDebugAndroidTest` finalizaron correctamente. Las pruebas instrumentadas y E2E siguen pendientes de ejecución.

@@ -19,6 +19,8 @@ from app.main import app
 from app.users.model import User, UserRole
 from app.invitations.model import GymInvitation
 from app.invitations.service import create_invitation, code_hash, revoke_invitation, deactivate_user, capacity
+from app.invitations import service as invitations
+from app.auth.registration_limit import RegistrationLimiter, get_registration_limiter
 
 PASSWORD = "contraseña-ficticia-larga"
 
@@ -82,6 +84,8 @@ def api(database):
         with factory() as session:
             yield session
 
+    limiter = RegistrationLimiter()
+    app.dependency_overrides[get_registration_limiter] = lambda: limiter
     app.dependency_overrides[get_db] = test_db
     app.dependency_overrides[get_settings] = lambda: settings
     try:
@@ -133,9 +137,69 @@ def register(client: TestClient, ids: list[UUID], data: dict) -> dict:
     body = response.json()
     ids.append(UUID(body["user"]["id"]))
     assert body["token_type"] == "bearer"
-    assert body["expires_in"] == 1800
+    assert body["expires_in"] == 86400
     assert "password_hash" not in response.text
     return body
+
+
+@pytest.mark.parametrize("role", ["ATHLETE", "TRAINER"])
+@pytest.mark.parametrize("form", ["grouped", "plain", "lower_grouped", "lower_plain", "padded"])
+def test_short_invitation_formats(api, role, form, caplog):
+    client, ids, engine = api
+    data = payload("short_invite", "short-invite@example.com", role)
+    code = data["invitation_code"]
+    groups = code.split("-")
+    canonical = "".join(groups)
+    assert [len(group) for group in groups] == [4, 4, 4]
+    assert set(canonical) <= set("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+    with Session(engine) as db:
+        stored = db.get(GymInvitation, issued[-1]).code_hash
+        assert stored == __import__("hashlib").sha256(canonical.encode()).hexdigest()
+        assert len(stored) == 64 and code not in stored and canonical not in stored
+    data["invitation_code"] = {
+        "grouped": code, "plain": canonical, "lower_grouped": code.lower(),
+        "lower_plain": canonical.lower(), "padded": f"  {code.lower()}  ",
+    }[form]
+    assert register(client, ids, data)["user"]["role"] == role
+    assert code not in caplog.text and canonical not in caplog.text
+
+
+def test_old_invitation_uses_exact_hash(api):
+    client, ids, engine = api
+    data = payload("old_invite", "old-invite@example.com")
+    legacy = "Qa-Legacy_Code-" + "aZ" * 14
+    with Session(engine) as db:
+        item = db.get(GymInvitation, issued[-1])
+        item.code_hash = __import__("hashlib").sha256(legacy.encode()).hexdigest()
+        db.commit()
+    for wrong in (legacy.upper(), legacy.replace("-", ""), f" {legacy} "):
+        response = client.post("/api/v1/auth/register", json=data | {"invitation_code": wrong})
+        assert response.status_code == 400
+        assert response.json()["error"]["code"] == "INVALID_INVITATION"
+    assert register(client, ids, data | {"invitation_code": legacy})["user"]["role"] == "ATHLETE"
+
+
+def test_invitation_hash_collision_retries_without_broken_transaction(api, monkeypatch):
+    _, _, engine = api
+    with Session(engine) as db:
+        with monkeypatch.context() as patch:
+            patch.setattr(invitations.secrets, "choice", lambda alphabet: alphabet[0])
+            first, _ = create_invitation(db, "ATHLETE", _test_settings)
+            issued.append(first.id)
+            db.commit()
+        with monkeypatch.context() as patch:
+            choices = iter("A" * 12 + "B" * 12)
+            patch.setattr(invitations.secrets, "choice", lambda _: next(choices))
+            second, _ = create_invitation(db, "TRAINER", _test_settings)
+            issued.append(second.id)
+            db.commit()
+            assert first.id != second.id and first.code_hash != second.code_hash
+        with monkeypatch.context() as patch:
+            patch.setattr(invitations.secrets, "choice", lambda alphabet: alphabet[0])
+            with pytest.raises(ApiError, match="No se pudo generar"):
+                create_invitation(db, "TRAINER", _test_settings)
+            assert db.scalar(text("SELECT 1")) == 1
+            db.rollback()
 
 
 def test_register_both_roles_and_duplicate_personal_name(api):
@@ -185,6 +249,7 @@ def test_login_and_me_use_persisted_identity(api):
         json={"email": ("T" + suffix + "@EXAMPLE.COM").upper(), "password": PASSWORD},
     )
     assert login.status_code == 200
+    assert login.json()["expires_in"] == 86400
     assert login.json()["user"]["id"] == user["user"]["id"]
     assert "password_hash" not in login.text
     me = client.get("/api/v1/users/me", headers={"Authorization": "Bearer " + login.json()["access_token"]})

@@ -1,5 +1,6 @@
 package com.upchiapas.fittrack.features.routines.presentation
 
+import com.upchiapas.fittrack.features.haptics.domain.ConfirmHaptic
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.upchiapas.fittrack.features.auth.domain.*
@@ -34,7 +35,8 @@ class AthleteRoutineViewModel @Inject constructor(
  private val current:GetCurrentCoaching,private val routines:GetRoutines,private val routine:GetRoutine,
  private val complete:CompleteRoutine,observe:ObserveSession,
  private val sync:SyncAthleteRoutines?=null,
- private val connectivity:RoutineConnectivity?=null
+ private val connectivity:RoutineConnectivity?=null,
+ private val confirmHaptic:ConfirmHaptic?=null
 ):ViewModel(){
  private val mutable=MutableStateFlow(AthleteRoutineState())
  val state=mutable.asStateFlow()
@@ -64,9 +66,11 @@ class AthleteRoutineViewModel @Inject constructor(
   list=it.list.copy(value=it.list.value?.filterNot{r->r.id==id}),
   detail=if(it.selectedId==id)AthleteResource(AthleteRoutinePhase.Unavailable)else it.detail)}}
 
- init{viewModelScope.launch{observe().collect{value->
+ private val sessions=observe()
+ private val hapticCompletions=mutableSetOf<String>()
+ init{viewModelScope.launch{sessions.collect{value->
   val next=(value as? SessionState.Authenticated)?.takeIf{it.user.role==Role.ATHLETE}
-  if(next!=session){epoch++;session=next;listOf(refreshJob,detailJob,mutationJob,checkJob).forEach{it?.cancel()}
+  if(next!=session){epoch++;session=next;hapticCompletions.clear();listOf(refreshJob,detailJob,mutationJob,checkJob).forEach{it?.cancel()}
    pendingRoutine=null;mutable.value=AthleteRoutineState();if(next!=null)refresh()
   }
  }}}
@@ -82,7 +86,7 @@ class AthleteRoutineViewModel @Inject constructor(
   if(refreshJob?.isActive==true)return
   val owner=session?.user?.id?:return
   val ticket=epoch;val version=++refreshVersion
-  mutable.update{it.copy(refreshing=true,detail=AthleteResource())}
+  mutable.update{it.copy(refreshing=true)}
   detailVersion++;detailJob?.cancel()
   refreshJob=viewModelScope.launch{
    try{
@@ -135,13 +139,13 @@ class AthleteRoutineViewModel @Inject constructor(
  private suspend fun loadList(ticket:Long,version:Long,today:Boolean,date:LocalDate?,link:String){
   val result=try{val rows=routines(date).filter{it.relationshipId==link && it.athlete.id==session?.user?.id};AthleteResource(if(rows.isEmpty())AthleteRoutinePhase.Empty else AthleteRoutinePhase.Content,rows)}
   catch(e:CancellationException){throw e}catch(e:Exception){AthleteResource<List<Routine>>(AthleteRoutinePhase.Error,error=message(e))}
-  if(valid(ticket)&&version==refreshVersion)mutable.update{ val next=if(today)it.copy(today=result)else it.copy(list=result); if(result.phase==AthleteRoutinePhase.Error && next.completion==CompletionPhase.Confirmed)next.copy(completion=CompletionPhase.ReloadFailed,notice="Cumplimiento confirmado. No se pudo actualizar la consulta; reintenta la lectura.")else next }
+  if(valid(ticket)&&version==refreshVersion)mutable.update{ val next=if(today)it.copy(today=result)else it.copy(list=result); if(result.phase==AthleteRoutinePhase.Error && next.completion==CompletionPhase.Confirmed)next.copy(completion=CompletionPhase.ReloadFailed,notice="Rutina completada. No pudimos actualizar la información. Inténtalo de nuevo.")else next }
  }
  fun open(id:String){
   if(session==null)return
   if(detailJob?.isActive==true && state.value.selectedId==id)return
   detailJob?.cancel();val ticket=epoch;val version=++detailVersion
-  mutable.update{it.copy(selectedId=id,detail=AthleteResource(AthleteRoutinePhase.Loading))}
+  mutable.update{it.copy(selectedId=id,detail=if(it.selectedId==id && it.detail.phase==AthleteRoutinePhase.Content)it.detail else AthleteResource(AthleteRoutinePhase.Loading))}
   detailJob=viewModelScope.launch{
    try{val r=if(sync!=null)sync.detail(session!!.user.id,id,state.value.access!=RoutineAccess.Online)
     ?:throw RoutineFailure("ROUTINE_NOT_FOUND") else routine(id);if(valid(ticket)&&version==detailVersion)mutable.update{
@@ -153,20 +157,29 @@ class AthleteRoutineViewModel @Inject constructor(
  }
  fun submit(){
   val s=state.value;val r=s.detail.value?:return
-  if(session==null || s.access!=RoutineAccess.Online || s.refreshing || s.pendingId!=null || !canCompleteRoutine(r,s.relationship.value,gymDate()))return
+  val owner=session?:return
+  if(sessions.value!==owner || s.access!=RoutineAccess.Online || s.refreshing || s.pendingId!=null || !canCompleteRoutine(r,s.relationship.value,gymDate()))return
   val ticket=epoch
   pendingRoutine=r
   mutable.update{it.copy(pendingId=r.id,completion=CompletionPhase.Sending,notice=null)}
   mutationJob=viewModelScope.launch{
    try{
-    val result=complete(r.id)
+    val receipt=complete(r.id)
+    ensureActive()
+    if(!valid(ticket) || sessions.value!==owner || pendingRoutine!==r)return@launch
+    val result=receipt.routine
     require(owns(result,r) && result.status==RoutineStatus.COMPLETED && result.completedAt!=null)
     if(valid(ticket) && pendingRoutine===r){
      invalidateReads()
-     try{sync?.confirmed(session!!.user.id,result)}catch(e:CancellationException){throw e}catch(_:Exception){sync?.invalidate(session!!.user.id)}
+     try{sync?.confirmed(owner.user.id,result)}catch(e:CancellationException){throw e}catch(_:Exception){sync?.invalidate(owner.user.id)}
+     ensureActive()
+     if(!valid(ticket) || sessions.value!==owner || pendingRoutine!==r)return@launch
      if(state.value.relationship.value?.id==r.relationshipId)applyResult(result)else hide(r.id)
      pendingRoutine=null
-     mutable.update{it.copy(pendingId=null,completion=CompletionPhase.Confirmed,notice="Cumplimiento confirmado por el servidor.")}
+     mutable.update{it.copy(pendingId=null,completion=CompletionPhase.Confirmed,notice="¡Rutina completada correctamente!")}
+     if(receipt.created && state.value.relationship.value?.id==r.relationshipId && hapticCompletions.add(r.id)){
+      confirmHaptic?.invoke(r.athlete.id)
+     }
      refresh(force=true)
     }
    }catch(e:CancellationException){throw e}catch(e:Exception){if(valid(ticket)){
@@ -207,9 +220,9 @@ class AthleteRoutineViewModel @Inject constructor(
      mutable.update{it.copy(today=AthleteResource(),list=AthleteResource(),detail=AthleteResource(AthleteRoutinePhase.Unavailable))}
     }
     mutable.update{it.copy(completion=CompletionPhase.Observed,checking=false,notice=when{
-     !accessible->"Acceso no disponible confirmado. No se conoce el resultado del envío. Revisa para cerrar la operación."
-     observed!!.status==RoutineStatus.COMPLETED->"Cumplimiento remoto observado; no demuestra qué operación lo produjo."
-     else->"Estado remoto observado: "+observed.status.label()+". Revisa antes de otro intento."
+     !accessible->"Ya no puedes consultar esta rutina. No pudimos confirmar el resultado del envío. Revisa el estado antes de continuar."
+     observed!!.status==RoutineStatus.COMPLETED->"La rutina aparece como completada, pero no pudimos confirmar si este envío la completó."
+     else->"La rutina aparece como "+observed.status.label()+". Revisa su estado antes de volver a intentarlo."
     })}
    }catch(e:CancellationException){throw e}catch(_:Exception){if(valid(ticket)&&pendingRoutine===source)mutable.update{it.copy(checking=false,notice="No se pudo comprobar. La operación sigue bloqueada.")}}
   }
@@ -222,8 +235,8 @@ class AthleteRoutineViewModel @Inject constructor(
  private fun message(e:Exception)=when((e as? RoutineFailure)?.code){
   "ROUTINE_NOT_COMPLETABLE"->"Esta rutina no puede completarse."
   "ROUTINE_NOT_FOUND","RELATIONSHIP_NOT_ACTIVE","FORBIDDEN"->"El recurso ya no está disponible. Actualiza el vínculo."
-  "UNAUTHENTICATED"->"La sesión ya no es válida."
+  "UNAUTHENTICATED"->"Tu sesión ha terminado. Inicia sesión nuevamente."
   "VERSION_CONFLICT"->"La rutina cambió. Consulta su estado actual."
-  else->"No se pudo cargar la información. Reintenta."
+  else->"No pudimos cargar la información. Inténtalo de nuevo."
  }
 }
