@@ -144,8 +144,8 @@ Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados inc
 | Actuador háptico | 14 | Vibración real, compatibilidad y cancelación |
 | Respuesta única biométrica | 15 | Éxito, errores, cancelación y sesión protegida |
 | Flujo continuo de pasos | 16 | callbackFlow, sesión activa, permisos y alternativa manual |
-| Backend push | 17 | FCM server, destinatarios, outbox y reintentos |
-| FCM Android | 18 | Permisos, canales, recepción y navegación protegida |
+| Backend push | P08.A | [Registro JWT y eventos tras commit](push-notifications.md). Proveedor simulado en pruebas. Entrega real y C07 pendientes. |
+| FCM Android | P08.C | Permisos, canales, recepción y navegación protegida. Recordatorio con WorkManager. Validación física en P08.D. |
 | WorkManager | 19 | Trabajo único por usuario y cancelación |
 | Seguridad e integración | 20 | Autorización, concurrencia y pruebas locales |
 | AWS | 21 | EC2 única, PostgreSQL, HTTPS, presupuesto y respaldo |

@@ -68,7 +68,7 @@ def test_migration_roundtrip_on_fresh_isolated_database(database):
     if not fresh_database:
         pytest.skip("La base de pruebas ya contenía tablas; no se ejecuta downgrade destructivo")
     with engine.connect() as connection:
-        assert connection.scalar(text("select version_num from alembic_version")) == "g606contact01"
+        assert connection.scalar(text("select version_num from alembic_version")) == "h608push01"
 
 
 @pytest.fixture
@@ -306,7 +306,7 @@ def test_database_rejects_invalid_role(api):
 def test_migration_is_at_head(api):
     _, _, engine = api
     with engine.connect() as connection:
-        assert connection.scalar(text("select version_num from alembic_version")) == "g606contact01"
+        assert connection.scalar(text("select version_num from alembic_version")) == "h608push01"
 
 
 def test_role_dependency_rejects_other_role(api):

@@ -19,6 +19,7 @@ class AuthRepositoryImpl(
     private val clearPrivateCache: suspend () -> Unit = {},
     private val biometrics: BiometricRepository? = null,
     private val clearRememberedCache: suspend () -> Unit = {},
+    private val beforeExplicitExit: suspend (TokenSnapshot) -> Unit = {},
     private val now: () -> Long = System::currentTimeMillis
 ) : AuthRepository, SessionRepository {
     private val mutex = Mutex()
@@ -51,7 +52,14 @@ class AuthRepositoryImpl(
         }
     }
 
-    override suspend fun logout() { mutex.withLock { clear() } }
+    override suspend fun logout() { mutex.withLock { unlinkBeforeExit(); clear() } }
+
+    private suspend fun unlinkBeforeExit() {
+        val active = snapshot.current ?: return
+        if (active.expiresAt > now()) withContext(NonCancellable) {
+            runCatching { beforeExplicitExit(active) }
+        }
+    }
 
     private fun schedule(at: Long, id: Long) {
         expiry?.cancel()
@@ -63,6 +71,7 @@ class AuthRepositoryImpl(
 
     override suspend fun closeAccess() = mutex.withLock {
         val active = mutable.value as? SessionState.Authenticated ?: return@withLock
+        unlinkBeforeExit()
         rememberOrClear(active)
     }
 

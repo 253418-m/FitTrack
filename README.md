@@ -1,5 +1,7 @@
 # FitTrack Gym · v6.1
 
+Para compilar Android, los integrantes autorizados deben descargar desde Firebase Console el archivo de configuración del cliente correspondiente a `com.upchiapas.fittrack` y colocarlo en `app/google-services.json`. El archivo permanece local y está excluido de Git. La cuenta de servicio administrativa permanece fuera del repositorio. Véase [notificaciones](docs/push-notifications.md).
+
 ## P05.A · Seguimiento de pasos
 TYPE_STEP_COUNTER integrado desde Hoy con permiso ACTIVITY_RECOGNITION (API ≥29). El seguimiento automático se activa por cuenta y continúa con un servicio en primer plano al usar otras apps o bloquear la pantalla. El sensor vuelve a establecer su referencia después de cada interrupción. Los nuevos JWT duran 24 horas por defecto. Pasos observados y confirmados se muestran separados: únicamente E34 confirma el hábito al alcanzar 8000. Persistencia privada por cuenta/fecha/generación de reset, sin suma entre dispositivos. E23/E25/E34 comparten coordinación de mutaciones y reconciliación antes de repetir resultados inciertos. Evidencia definitiva en [cobertura](docs/course-coverage.md). Validación física pendiente, aceptación manual pospuesta y V01 pendiente.
 

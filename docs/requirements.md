@@ -31,7 +31,7 @@ RF-21–RF-25, RF-28 y RF-32–RF-34: **SUPERSEDED** por RF-63–RF-70/RF-73; no
 | RF-70 | Entrenador consulta solo sus opiniones recibidas, no puede modificarlas. | Must / HU44 / P01 |
 | RF-71 | Nivel exacto Principiante/Intermedio/Avanzado; selector y validación API/SQL con compatibilidad histórica revisada. | Must / HU45 / P02 |
 | RF-72 | Fin/cambio cancela rutinas de hoy/futuro no completadas atómicamente y libera fecha sin borrar historial. | Must / HU46 / P01/P02 |
-| RF-73 | FCM objetivo COACHING_ASSIGNED/COACHING_CHANGED/ROUTINE_ASSIGNED tras commit, al menos una entrega real de negocio. | Must / HU23 / transversal |
+| RF-73 | FCM COACHING_ASSIGNED/COACHING_CHANGED/ROUTINE_ASSIGNED tras commit. Backend y contrato E20/E21 en [P08.A](push-notifications.md), cliente Android y recordatorio local en P08.C. Entrega real pendiente. | Must / HU23 / transversal |
 
 Inventario RF: 73 IDs históricos, 9 sustituidos, **64 vigentes: 60 Must, 4 Should (RF-06/07/36/37), 0 Could**. Las partes opcionales de RF-09 (rachas), RF-16 (Deshacer), RF-30 (compartir) se trazan a HU Should/Could sin rebajar su núcleo Must.
 

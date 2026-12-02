@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.auth.dependencies import require_roles, get_current_user
 from app.db.session import get_db
+from app.push.service import dispatch
 from app.users.model import User, UserRole
 from app.core.errors import ApiError
 from app.coaching import service as s
@@ -97,12 +98,14 @@ def capacity(user=Depends(coach),db: Session=Depends(get_db)):
 def assign(data: RequestInput,user=Depends(athlete),db: Session=Depends(get_db)):
     result=s.assign(db,user.id,data.trainer_id)
     db.commit()
+    dispatch(db, "COACHING_ASSIGNED", result.trainer.id, result.id)
     return result
 
 @router.post("/coaching/relationships/change",response_model=RelationshipResponse)
 def change(data: ChangeInput,user=Depends(athlete),db: Session=Depends(get_db)):
     result=s.assign(db,user.id,data.trainer_id,data.expected_relationship_id)
     db.commit()
+    dispatch(db, "COACHING_CHANGED", result.trainer.id, result.id)
     return result
 
 @router.get("/coaching/me", response_model=CurrentCoaching)

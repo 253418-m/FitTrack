@@ -1,5 +1,9 @@
 # Plan incremental FitTrack · v6.1
 
+## P08.A · Backend de notificaciones push
+
+Registro y desvinculación JWT, migración `h608push01` y tres eventos tras commit. Véase el [contrato de notificaciones](push-notifications.md). P08.B confirmó ADC del proyecto `fittrack-gym-62dcb`. P08.C incorpora el cliente Android y el recordatorio voluntario. P08.D debe comprobar la entrega real para C07.
+
 ## P05.A.5 · Seguimiento automático
 P05.A.5 integra seguimiento automático, servicio en segundo plano, sincronización agrupada y JWT de 24 horas. La comparación de precisión con marcha real en mano y bolsillo sigue pendiente. V01 conserva el refinamiento visual.
 

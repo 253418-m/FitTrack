@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query, Response, Request
 from app.core.errors import ApiError
 from sqlalchemy.orm import Session
 from app.db.session import get_db
+from app.push.service import dispatch
 from app.coaching.router import athlete, coach, participant
 from app.routines import service as s
 from app.routines.schemas import CreateRoutine, UpdateRoutine, RoutineResponse
@@ -22,7 +23,7 @@ def detail(id:UUID, user=Depends(participant), db:Session=Depends(get_db)):
 def create(data:CreateRoutine, user=Depends(coach), db:Session=Depends(get_db)):
     result=s.create(db,user.id,data)
     db.commit()
-    # Future ROUTINE_ASSIGNED dispatch belongs after this commit; no FCM/outbox yet.
+    dispatch(db, "ROUTINE_ASSIGNED", result.athlete.id, result.id)
     return result
 
 @router.put("/{id}", response_model=RoutineResponse)

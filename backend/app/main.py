@@ -12,6 +12,8 @@ app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(coaching_router)
 app.include_router(contact_router)
+from app.push.router import router as devices_router
+app.include_router(devices_router)
 from app.routines.router import router as routines_router
 app.include_router(routines_router)
 from app.habits.router import router as habits_router
