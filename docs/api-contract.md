@@ -166,8 +166,8 @@ No existe endpoint público para enviar notificaciones arbitrarias. Los dos endp
 | E17 | DELETE /routines/{id} | TRAINER propietario | 204; 401/403/404/409; revoca lectura | HU16; 08; PLANNED |
 | E18 | POST /routines/{id}/restore | TRAINER propietario, solo si Deshacer aprobado | 200; 401/403/404/409 | HU27; 13; PROPOSED |
 | E19 | POST /api/v1/contact | ATHLETE/TRAINER; Bearer JWT; solo subject y message | 201 id/created_at; 401/403/422/429/500/503 | HU06/RF-47; backend P06.A |
-| E20 | PUT /devices/{installation_id} | Ambos; instalación propia, token FCM | 200; 401/403/422; asocia/actualiza | HU23; 17; PLANNED |
-| E21 | DELETE /devices/{installation_id} | Ambos; instalación propia | 204; 401/403/404; desasocia | HU04/HU23; 17; PLANNED |
+| E20 | PUT /devices/{installation_id} | Ambos; instalación propia, token FCM | 200; 401/403/409/422; asocia/actualiza | HU23; backend P08.A |
+| E21 | DELETE /devices/{installation_id} | Ambos; instalación propia | 204; 401/403/404; desasocia | HU04/HU23; backend P08.A |
 | E22 | GET /habits/daily/{date} | ATHLETE propio; fecha ISO local | 200 día/progreso; 401/403/422 | HU19/HU26; 11.A; PLANNED |
 | E23 | PUT /habits/daily/{date} | ATHLETE propio; creación o reemplazo completo, versión esperada | 201 creación / 200 reemplazo; 401/403/409/422/503 | HU18/HU20; 11.A; PLANNED |
 | E24 | GET /habits/history?from=&to= | ATHLETE propio; rango acotado | 200 días y rachas; 401/403/422 | HU19/HU25; 11.A; PLANNED |
