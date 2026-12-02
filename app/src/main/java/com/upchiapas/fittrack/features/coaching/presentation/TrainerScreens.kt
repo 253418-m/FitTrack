@@ -25,10 +25,16 @@ import com.upchiapas.fittrack.core.designsystem.components.*
 @Serializable data class AthleteRoutines(val athleteId:String)
 @Serializable data object RoutineIdentity
 
-@Composable fun TrainerArea(user:User,settings:()->Unit,vm:TrainerViewModel=hiltViewModel()){
+@Composable fun TrainerArea(user:User,settings:()->Unit,vm:TrainerViewModel=hiltViewModel(), noticeRequest:Int=0, onNoticeHandled:()->Unit={}){
  val state by vm.state.collectAsStateWithLifecycle()
  val nav=rememberNavController()
  val entry by nav.currentBackStackEntryAsState()
+ LaunchedEffect(noticeRequest) {
+  if(noticeRequest != 0) {
+   nav.navigate(TrainerAthletes) { popUpTo<TrainerRoutines>(); launchSingleTop = true }
+   onNoticeHandled()
+  }
+ }
  Column(Modifier.fillMaxSize()){
   Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),horizontalArrangement=Arrangement.SpaceBetween){
    TextButton({nav.navigate(RoutineIdentity)},modifier=Modifier.heightIn(min=48.dp)){Text("Mi identificación")}

@@ -33,6 +33,7 @@ import androidx.compose.foundation.verticalScroll
 @Serializable data object TrainerHome
 @Serializable data object TrainerIdentityDestination
 @Serializable data object SettingsDestination
+@Serializable data object ReminderDestination
 @Serializable data object ContactDestination
 
 @Composable
@@ -100,6 +101,7 @@ private fun PublicNavigation(
 }
 @Composable
 private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Unit, biometrics: BiometricViewModel) {
+    com.upchiapas.fittrack.features.notifications.presentation.NotificationPermissionPrompt()
     val biometricState by biometrics.state.collectAsStateWithLifecycle()
     var confirmForget by remember { mutableStateOf(false) }
     // Parent owner retains pending coaching operations when its destination is popped.
@@ -125,6 +127,31 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Un
     }
     var confirm by remember { mutableStateOf(false) }
     var athleteTab by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
+    var trainerNotice by remember { mutableIntStateOf(0) }
+    if (activity != null) DisposableEffect(activity, nav, user) {
+        fun handle(intent: android.content.Intent) {
+            if (intent.action != com.upchiapas.fittrack.features.notifications.data.NoticePublisher.TAP) return
+            val deps = dagger.hilt.android.EntryPointAccessors.fromApplication(
+                activity.applicationContext, com.upchiapas.fittrack.features.notifications.data.ReminderEntryPoint::class.java
+            )
+            val notice = deps.publisher().consume(intent, user)
+            intent.action = null
+            when (notice?.destination) {
+                "TODAY", "ROUTINES" -> {
+                    athleteTab = if (notice.destination == "TODAY") 0 else 1
+                    nav.popBackStack<AthleteHome>(inclusive = false)
+                }
+                "ATHLETES" -> {
+                    trainerNotice++
+                    nav.popBackStack<TrainerHome>(inclusive = false)
+                }
+            }
+        }
+        val listener = androidx.core.util.Consumer<android.content.Intent> { handle(it) }
+        activity.addOnNewIntentListener(listener)
+        activity.intent?.let(::handle)
+        onDispose { activity.removeOnNewIntentListener(listener) }
+    }
     val entry by nav.currentBackStackEntryAsState()
     val destination = entry?.destination
     val inCoaching = destination?.hasRoute<AthleteCoachingDestination>() == true
@@ -168,11 +195,14 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Un
             AthleteCoachingArea({ nav.popBackStack() }, vm = hiltViewModel(viewModelStoreOwner = coachingOwner))
         }
         if (user.role == Role.TRAINER) composable<TrainerHome> {
-            TrainerArea(user, { nav.navigate(SettingsDestination) })
+            TrainerArea(user, { nav.navigate(SettingsDestination) }, noticeRequest = trainerNotice, onNoticeHandled = { trainerNotice = 0 })
         }
         if (user.role == Role.TRAINER) composable<TrainerIdentityDestination> { TrainerIdentity(user) { nav.popBackStack() } }
         composable<ContactDestination> {
             ContactScreen(user, hiltViewModel()) { nav.popBackStack() }
+        }
+        if (user.role == Role.ATHLETE) composable<ReminderDestination> {
+            com.upchiapas.fittrack.features.notifications.presentation.ReminderRoute(hiltViewModel()) { nav.popBackStack() }
         }
         composable<SettingsDestination> {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -181,6 +211,7 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Un
                 Text("@${user.username}")
                 com.upchiapas.fittrack.features.haptics.presentation.VibrationSettings(user.id, athlete = user.role == Role.ATHLETE)
                 BiometricSettings(biometrics)
+                if (user.role == Role.ATHLETE) FitTrackButton("Recordatorio diario", { nav.navigate(ReminderDestination) { launchSingleTop = true } })
                 FitTrackButton("Contáctame", { nav.navigate(ContactDestination) { launchSingleTop = true } })
                 Text("Rol de la cuenta: ${if (user.role == Role.ATHLETE) "Atleta" else "Entrenador"}")
                 if (user.role == Role.TRAINER) FitTrackButton("Mi identificación", { nav.navigate(TrainerIdentityDestination) })
