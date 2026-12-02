@@ -1,5 +1,11 @@
 # Plan incremental FitTrack · v6.1
 
+## V01.F · Revisión de cierre
+
+El usuario realizó V01.F.1 en su teléfono y reportó correcciones focalizadas de contacto, pasos y opiniones. En V01.F.2 las decisiones y reglas vigentes prevalecen sobre los mockups. Se excluye 03.G, se adapta el conteo visible de 03 y 24 y se separa la opinión confirmada de su aviso temporal.
+
+El usuario confirmó satisfactoriamente la revisión física focalizada V01.F.2.B y aprobó el cierre del refinamiento visual. Permanecen pendientes V03 de validación integral, D01 de despliegue AWS y HTTPS, F01 de auditoría final y las condiciones de redistribución de las referencias OMS.
+
 La calculadora integrada y sus referencias locales se describen en [HU24](user-stories.md#hu24--calculadora-corporal) y [growth](../app/src/main/resources/growth/README.md).
 
 

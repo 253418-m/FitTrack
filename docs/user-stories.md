@@ -40,7 +40,7 @@ Cada nueva historia tiene estado PLANNED, actor autenticado/autorizado salvo CLI
 | HU40 Must | Atleta cambia: con vínculo esperado válido crea nuevo y termina anterior atómicamente; destino lleno, versión obsoleta o fallo conserva anterior; no POST ciego. | RF-66 / P01 / E28,E09 / 14,15 adaptados / C01,C03 |
 | HU41 Must | Operador finaliza: motivo obligatorio y auditoría privada con actor operador real; conserva historial y libera cupo, sin ADMIN ficticio. | RF-67 / P01 / CLI / no móvil / C01,C03 |
 | HU42 Must | Atleta consulta opiniones paginadas: promedio/cantidad coinciden con registros; vacío confirmado se diferencia de error, sin email/hábitos. | RF-68 / P01 / E29 / 13+composición pendiente / C01,C03 |
-| HU43 Must | Atleta publica/edita propia: vínculo activo y rutina completada permiten 1–5 y comentario <=500; sin elegibilidad falla; otro autor nunca edita; una fila por pareja. | RF-69 / P01 / E30,E31 / valoración pendiente / C01,C03 |
+| HU43 Must | Atleta publica/edita propia: vínculo activo y rutina completada permiten 1–5 y comentario <=500; sin elegibilidad falla; otro autor nunca edita; una fila por pareja. Escribir opinión → Guardar → ver opinión guardada → Editar opinión con los valores persistidos. La confirmación es temporal y el borrador se conserva ante error o resultado incierto. | RF-69 / P01 / E30,E31 / valoración pendiente / C01,C03 |
 | HU44 Must | Entrenador lee opiniones recibidas: solo propias con autor público y paginación; sin acciones editar; vacío confirmado sin valoración ficticia. | RF-70 / P01 / E32 / 16 sustituido / C01,C03 |
 | HU45 Must | Entrenador elige dificultad: solo tres opciones exactas; edición conserva actual válido; histórico incompatible se informa sin conversión arbitraria. | RF-71 / P02 / E15,E16 / 10 adaptado / C01,C03 |
 | HU46 Must | Participante cambia/termina: pendientes hoy/futuro quedan CANCELLED con fecha/motivo y liberan fecha; completas/pasadas y ejercicios permanecen; rollback conserva todo. | RF-72 / P01/P02 / E12,E28,E13,E14 / 09,15,17 adaptados / C01,C03 |
@@ -114,7 +114,7 @@ Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados inc
 ## HU06 · Formulario Contáctame
 
 - **Actor / proceso / prioridad / RF:** Usuario; Transversal; MUST; RF-47,RF-56.
-- **Historia:** Como usuario autenticado, quiero enviar una consulta desde Contáctame para dejar constancia de mi mensaje al equipo de FitTrack.
+- **Historia:** Como usuario autenticado, quiero enviar consultas, comentarios o sugerencias desde Contáctame para dejar constancia de mi mensaje al equipo de FitTrack.
 - **Precondiciones:** sesión vigente; política propuesta.
 - **Criterio de aceptación:** Dada mi identidad autenticada y asunto/mensaje válidos, cuando envío el formulario, entonces la API guarda el mensaje asociado a mi cuenta y devuelve 201 tras confirmar PostgreSQL. La pantalla muestra carga y éxito; 401, 422, 429 o fallo de red muestran error y permiten reintento sin fingir envío.
 - **Flujo satisfactorio:** Enviar → confirmación API. **Alternativos:** 422/429/503.
@@ -239,16 +239,16 @@ Desde P05.B.9, Hoy cambia automáticamente de fecha en America/Merida. El atleta
 - **Historia:** Como atleta, quiero registrar y corregir los hábitos de mi día para que mi progreso confirmado refleje lo que hice.
 - **Precondiciones:** sesión ATHLETE; P03 aprobado por D01.
 - **Criterio de aceptación:** Dada sesión ATHLETE y fecha local válida, cuando marco o corrijo un hábito, entonces la API confirma el registro propio y la UI muestra la versión guardada. Cuando comienza otra fecha, Hoy carga su registro. Si confirma que está vacío, muestra los cuatro hábitos pendientes. Si falla la consulta, ofrece reintentar sin mostrar el progreso anterior como actual. Un conflicto de versión devuelve 409 y exige recargar; fallo de red no se presenta como guardado. El DELETE de D04 queda disponible por compatibilidad con control de identidad de instancia y versión.
-- **Flujo satisfactorio:** Marcar o corregir → confirmación; Restablecer → confirmar → DELETE → día sin registro. **Alternativos:** cancelar restablecimiento, 401/409/422/503.
-- **Pantallas / API:** Hoy y diálogo de restablecimiento; PUT y DELETE /habits/daily/{date}.
-- **Pruebas previstas / etapa / estado:** API, concurrencia, DELETE/confirmación/cancelación y ViewModel; 11.A/11.B; PLANNED.
+- **Flujo satisfactorio:** Marcar o corregir → confirmar guardado → actualizar el progreso. Al cambiar el día civil en America/Merida se consulta el nuevo registro y se conservan historial y rachas. **Alternativos:** cancelar guardado, 401/409/422/503 y reintentar consulta.
+- **Pantallas / API:** Hoy; GET y PUT /habits/daily/{date}. DELETE permanece por compatibilidad contractual.
+- **Pruebas previstas / etapa / estado:** API, concurrencia, confirmación/cancelación de guardado y cambio de fecha en ViewModel; DELETE se verifica a nivel de contrato.
 
 ## HU19 · Ver progreso e historial
 
 - **Actor / proceso / prioridad / RF:** Atleta; P03; MUST; RF-09,RF-54.
 - **Historia:** Como atleta, quiero consultar mi progreso diario e historial para saber si alcancé la meta de tres hábitos.
 - **Precondiciones:** registros del atleta.
-- **Criterio de aceptación:** Dado un día sin registro, cuando consulto, entonces recibo un estado vacío válido; con registro veo los cinco estados confirmados y meta alcanzada si al menos tres son verdaderos. Un entrenador no accede; las rachas ampliadas se cubren en HU25 Should.
+- **Criterio de aceptación:** Dado un día sin registro, cuando consulto, entonces recibo un estado vacío válido; con registro veo los cuatro estados confirmados y meta alcanzada si al menos tres son verdaderos. Un entrenador no accede; las rachas ampliadas se cubren en HU25 Should.
 - **Flujo satisfactorio:** Abrir Hoy → historial. **Alternativos:** Vacío/cambio fecha/red.
 - **Pantallas / API:** Hoy; GET /habits/daily/{date}, GET /habits/history.
 - **Pruebas previstas / etapa / estado:** Fechas, API, ViewModel; 11.A/11.B; PLANNED.
@@ -256,11 +256,11 @@ Desde P05.B.9, Hoy cambia automáticamente de fecha en America/Merida. El atleta
 ## HU20 · Observar pasos
 
 - **Actor / proceso / prioridad / RF:** Atleta; P03; MUST; RF-43,RF-44,RF-45.
-- **Historia:** Como atleta, quiero observar mis pasos mientras uso el seguimiento para conocer mi avance físico sin confundirlo con un conteo continuo.
+- **Historia:** Como atleta, quiero consultar un total diario de pasos y mi progreso hacia la meta.
 - **Precondiciones:** sesión de seguimiento.
-- **Criterio de aceptación:** Dado sensor disponible y permiso aplicable concedido, cuando inicio seguimiento, entonces se muestra progreso observado desde baseline del usuario/fecha y se libera listener al salir. Reinicio o cambio de cuenta no duplica pasos; sensor o permiso ausente ofrece entrada manual y Ajustes cuando procede.
+- **Criterio de aceptación:** Con sensor disponible y permiso concedido, puedo activar el seguimiento voluntario. Hoy y Seguimiento muestran un total diario con meta de 8,000 pasos. La sincronización es automática cuando vuelve la conexión. El servidor valida el cumplimiento del hábito. Ante problemas de sensor o permisos se explica el estado y se ofrece acceso a Ajustes cuando procede.
 - **Flujo satisfactorio:** Iniciar → detener. **Alternativos:** Sensor ausente/permiso denegado.
-- **Pantallas / API:** Seguimiento pasos; PUT /habits/daily/{date}.
+- **Pantallas / API:** Hoy y Seguimiento de pasos; sincronización automática mediante el flujo de pasos de la API.
 - **Pruebas previstas / etapa / estado:** Fake sensor, dispositivo físico; 16; PLANNED.
 
 ## HU21 · Confirmación háptica
