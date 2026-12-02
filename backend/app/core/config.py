@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     gym_trainer_limit: int = Field(default=10, ge=1)
     invitation_expire_hours: int = Field(default=48, ge=1, le=8760)
     app_env: str = "development"
+    fcm_enabled: bool = False
     database_url: SecretStr
     test_database_url: SecretStr | None = None
     jwt_secret_key: SecretStr
