@@ -63,13 +63,15 @@ class CoachingScreenInstrumentedTest {
  @Test fun errorKeepsRetryAvailable(){
   var calls=0
   compose.setContent{FitTrackTheme{TrainerScreen(TrainerState(athletes=CoachingResource(LoadPhase.Error,error="No hay conexión")),"Mis atletas",{calls++})}}
-  compose.onNodeWithText("Actualizar").performClick();compose.runOnIdle{assertEquals(1,calls)}
+  compose.onNodeWithText("Reintentar").performClick();compose.runOnIdle{assertEquals(1,calls)}
   compose.onNodeWithText("Aún no tienes atletas vinculados.").assertDoesNotExist()
  }
  @Test fun opinionsAreReadOnly(){
   val review=TrainerReview("r",a,t.id,4,"Buen seguimiento",Instant.EPOCH,Instant.EPOCH)
   compose.setContent{FitTrackTheme{TrainerScreen(TrainerState(reviews=ReviewFeed(LoadPhase.Content,listOf(review),1,1)),"Mis opiniones")}}
   compose.onNodeWithText("1 opinión").assertExists()
+  compose.onNodeWithText("Valoración promedio:",substring=true).assertExists()
+  compose.onNodeWithContentDescription("Volver").assertDoesNotExist()
   compose.onNodeWithText("Aceptar").assertDoesNotExist();compose.onNodeWithText("Editar").assertDoesNotExist()
  }
  @Test fun trainerCannotEndRelationship(){

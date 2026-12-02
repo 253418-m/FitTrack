@@ -34,7 +34,7 @@ class HabitScreenTest {
   rule.setContent{Host{HabitScreen(ready())}}
   rule.onNodeWithText("12 días").assertExists();rule.onNodeWithText("21 días").assertExists()
   rule.onAllNodes(hasContentDescription("2026-11-",substring=true)).assertCountEquals(7)
-  rule.onNodeWithText("0 de 4 hábitos confirmados · 0%").assertExists()
+  rule.onNodeWithText("0 de 4 hábitos completados · 0%").assertExists()
  }
  @Test fun onlyThreeHabitsEditableAndStepsReadOnly(){
   rule.setContent{Host{HabitScreen(ready())}}
@@ -45,7 +45,7 @@ class HabitScreenTest {
  }
  @Test fun draftIsNotConfirmed(){
   rule.setContent{Host{HabitScreen(ready().copy(draft=HabitDraft(true,true,true)))}}
-  rule.onNodeWithText("0 de 4 hábitos confirmados · 0%").assertExists()
+  rule.onNodeWithText("0 de 4 hábitos completados · 0%").assertExists()
   rule.onNodeWithText("Borrador sin guardar.",substring=true).performScrollTo().assertExists()
  }
  @Test fun goalAt75IsDifferentFrom100(){
@@ -68,6 +68,17 @@ class HabitScreenTest {
   rule.onNodeWithContentDescription("Dormir 8 horas").performScrollTo().assertExists()
   rule.onNodeWithText("Restablecer progreso de hoy").assertDoesNotExist()
   rule.onNodeWithText("¿Restablecer registro diario?").assertDoesNotExist()
+ }
+ @Test fun manualResetIsAbsentWithAndWithoutADailyRecord(){
+  val exists=mutableStateOf(false)
+  rule.setContent{Host{HabitScreen(if(exists.value)ready(3,true) else ready())}}
+  for(hasRecord in listOf(false,true)){
+   rule.runOnIdle{exists.value=hasRecord}
+   rule.onNodeWithText("Restablecer",substring=true).assertDoesNotExist()
+   rule.onNodeWithText("Guardar hábitos").assertExists()
+   val progress=if(hasRecord)"3 de 4 hábitos completados · 75%" else "0 de 4 hábitos completados · 0%"
+   rule.onNodeWithText(progress).assertExists()
+  }
  }
  @Test fun errorKeepsDraftAndRetry(){
   var calls=0

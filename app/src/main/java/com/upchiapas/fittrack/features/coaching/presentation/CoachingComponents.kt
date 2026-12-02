@@ -12,6 +12,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.upchiapas.fittrack.features.coaching.domain.*
 import com.upchiapas.fittrack.core.designsystem.components.FitTrackButton
+import com.upchiapas.fittrack.core.designsystem.components.FitTrackButtonVariant
+import com.upchiapas.fittrack.core.designsystem.components.FitTrackChip
+import com.upchiapas.fittrack.core.designsystem.components.FitTrackChipVariant
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -110,33 +113,50 @@ internal fun coachingDate(value:Instant)=DateTimeFormatter.ofPattern("d MMM yyyy
   LoadPhase.Content->Unit
  }
 }
-@Composable internal fun ReviewCards(feed:ReviewFeed,more:()->Unit,retry:()->Unit){
+@Composable internal fun ReviewCards(feed:ReviewFeed,more:()->Unit,retry:()->Unit,athleteStyle:Boolean=false){
  LoadNotice(feed.phase,feed.error,"Cargando opiniones...",retry)
  if(feed.phase==LoadPhase.Content){
   Text(if(feed.total==1)"1 opinión" else "${feed.total} opiniones",style=MaterialTheme.typography.titleMedium)
-  if(feed.items.isEmpty())CoachingCard{Text("Aún no hay opiniones");Text("Las valoraciones aparecerán cuando los atletas compartan su experiencia.")}
+  if(feed.items.isEmpty()){
+   val empty: @Composable ColumnScope.()->Unit = {
+    Text("Aún no hay opiniones")
+    Text("Las valoraciones aparecerán cuando los atletas compartan su experiencia.")
+   }
+   if(athleteStyle)AthleteCoachingCard(empty) else CoachingCard(empty)
+  }
   feed.items.forEach{r->
-   CoachingCard{
-    MemberHeading(r.author.name,r.author.username)
-    Text("★".repeat(r.rating)+"☆".repeat(5-r.rating),color=MaterialTheme.colorScheme.primary,
-     modifier=Modifier.semantics{contentDescription="${r.rating} de 5 estrellas"})
+   val content: @Composable ColumnScope.()->Unit = {
+    if(athleteStyle){
+     AthleteMemberHeading(r.author.name,r.author.username)
+     FitTrackChip("${r.rating} de 5 estrellas",variant=FitTrackChipVariant.Warning)
+    }else{
+     MemberHeading(r.author.name,r.author.username)
+     Text("★".repeat(r.rating)+"☆".repeat(5-r.rating),color=MaterialTheme.colorScheme.primary,
+      modifier=Modifier.semantics{contentDescription="${r.rating} de 5 estrellas"})
+    }
     r.comment?.let{Text(it)}
     Text("Actualizada el "+coachingDate(r.updatedAt),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
    }
+   if(athleteStyle)AthleteCoachingCard(content) else CoachingCard(content)
   }
   if(feed.moreLoading)CircularProgressIndicator()
   feed.error?.let{Text(it);FitTrackButton("Reintentar página",more)}
-  if(!feed.moreLoading && feed.error==null && feed.nextOffset<feed.total)FitTrackButton("Cargar más opiniones",more)
+  if(!feed.moreLoading && feed.error==null && feed.nextOffset<feed.total){
+   if(athleteStyle)FitTrackButton("Cargar más opiniones",more,Modifier.fillMaxWidth(),variant=FitTrackButtonVariant.Secondary)
+   else FitTrackButton("Cargar más opiniones",more)
+  }
  }
 }
 @Composable internal fun CapacityPanel(capacity:TrainerCapacity){
  CoachingCard{
   Text("Capacidad del entrenador",style=MaterialTheme.typography.titleMedium)
+  Text("${capacity.occupied} / ${capacity.total} atletas",style=MaterialTheme.typography.headlineMedium)
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
    Text(if(capacity.occupied==1)"1 ocupado" else "${capacity.occupied} ocupados",modifier=Modifier.weight(1f))
    Text(if(capacity.available==1)"1 disponible" else "${capacity.available} disponibles",modifier=Modifier.weight(1f),textAlign=androidx.compose.ui.text.style.TextAlign.End)
   }
   LinearProgressIndicator(progress={if(capacity.total==0)0f else (capacity.occupied.toFloat()/capacity.total).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth())
-  Text("Capacidad total de FitTrack Gym: ${capacity.total} personas",style=MaterialTheme.typography.bodySmall)
+  Text(if(capacity.total==1)"1 cupo autorizado por FitTrack Gym" else "${capacity.total} cupos autorizados por FitTrack Gym",
+   style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
  }
 }

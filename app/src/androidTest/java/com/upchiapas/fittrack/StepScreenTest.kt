@@ -65,18 +65,23 @@ class StepScreenTest {
         rule.onNodeWithText("Sin conexión").assertExists()
         rule.runOnIdle { assertEquals(initialRefreshes, repository.refreshes) }
     }
-    @Test fun activeShowsObservedConfirmedAndStopAction() {
+    @Test fun activeShowsOnlyDailyCountAndStopAction() {
         var calls=0
         show(state().copy(active=true,phase=StepPhase.Tracking),stop={calls++})
         rule.onNodeWithText("Seguimiento activo").assertExists()
-        rule.onNodeWithText("Pasos observados", substring = true).assertDoesNotExist()
-        rule.onNodeWithText("Confirmados por el servidor", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Pasos de hoy").assertExists()
+        rule.onNodeWithText("5,420").assertExists()
+        rule.onNodeWithText("Meta: 8,000 pasos").assertExists()
+        rule.onNodeWithText("Confirmados por el servidor").assertDoesNotExist()
+        rule.onNodeWithText("Pendientes de sincronizar").assertDoesNotExist()
+        rule.onNodeWithText("5,000").assertDoesNotExist()
+        rule.onNodeWithText("420").assertDoesNotExist()
         rule.onNodeWithText("Confirmación remota").assertDoesNotExist()
         rule.onNodeWithContentDescription("Seguimiento automático").performScrollTo().performClick()
         assertEquals(1,calls)
         rule.onNodeWithText("Iniciar seguimiento").assertDoesNotExist()
         rule.onNodeWithText("Seguimiento de pasos").performScrollTo()
-        saveStepEvidence("p05a-fixture-active",rule.onRoot())
+        saveCoachingEvidence(rule.onRoot(), "v01d-steps-active")
     }
     @Test fun stoppedAllowsExplicitStart() {
         var calls=0;show(state(),start={calls++})
@@ -91,7 +96,7 @@ class StepScreenTest {
         rule.onNodeWithTag("steps-progress").assert(SemanticsMatcher.expectValue(
             SemanticsProperties.ProgressBarRangeInfo,ProgressBarRangeInfo(5420/8000f,0f..1f)))
         rule.onNodeWithText("2,580 pasos restantes").assertExists()
-        rule.onNodeWithText("Pasos guardados en el dispositivo").assertExists()
+        rule.onNodeWithText("Pasos guardados en el dispositivo").assertDoesNotExist()
         saveStepEvidence("p05a-5-2-synthetic-5420",rule.onRoot())
         rule.onNodeWithText("Seguimiento de pasos").performScrollTo()
         rule.waitForIdle()
@@ -99,7 +104,7 @@ class StepScreenTest {
     }
     @Test fun emptyDayKeepsTheTrackVisible() {
         show(state().copy(observed=0,confirmed=0))
-        rule.onNodeWithText("0").assertExists()
+        rule.onNode(hasText("0") and hasAnyAncestor(hasTestTag("observed-steps"))).assertExists()
         rule.onNodeWithText("8,000 pasos restantes").assertExists()
         rule.onNodeWithTag("steps-progress").assert(SemanticsMatcher.expectValue(
             SemanticsProperties.ProgressBarRangeInfo,ProgressBarRangeInfo(0f,0f..1f)))
@@ -108,7 +113,7 @@ class StepScreenTest {
 
     @Test fun confirmedNinetyShowsTheDailyTotalOffline() {
         show(state().copy(observed=90,confirmed=90,connected=false))
-        rule.onNodeWithText("90").assertExists()
+        rule.onNode(hasText("90") and hasAnyAncestor(hasTestTag("observed-steps"))).assertExists()
         rule.onNodeWithText("7,910 pasos restantes").assertExists()
         rule.onNodeWithText("Sin conexión").assertExists()
         saveStepEvidence("p05a-5-2-synthetic-90-offline",rule.onRoot())
@@ -135,8 +140,8 @@ class StepScreenTest {
     @Test fun observationAloneDoesNotConfirmGoal() {
         show(state().copy(observed=8000,confirmed=7999))
         rule.onNodeWithText("Meta de pasos confirmada").assertDoesNotExist()
-        rule.onNodeWithText("8,000").assertExists()
-        rule.onNodeWithText("Pasos guardados en el dispositivo").assertExists()
+        rule.onNode(hasText("8,000") and hasAnyAncestor(hasTestTag("observed-steps"))).assertExists()
+        rule.onNodeWithText("Pasos guardados en el dispositivo").assertDoesNotExist()
     }
     @Test fun requiredOrDeniedPermissionCannotStartTracking() {
         var calls=0
@@ -168,8 +173,27 @@ class StepScreenTest {
     @Test fun confirmedTotalSurvivesStaleSummary() {
         show(state().copy(observed=8000,confirmed=8000,phase=StepPhase.Confirmed,summaryFresh=false))
         rule.onNodeWithText("Meta de pasos confirmada").assertExists()
-        rule.onNodeWithText("Reintentar consulta").assertExists()
+        rule.onNodeWithText("Actualizar pasos").assertHasClickAction()
     }
+    @Test fun todayShowsLocalDailyTotalWithoutConfirmedHabitRecord() {
+        val tracking = state()
+        val scope = checkNotNull(tracking.scope)
+        var opens = 0
+        rule.setContent { FitTrackTheme { Surface {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                HabitScreen(HabitUiState(accountId = scope.accountId, civilDate = scope.date),
+                    steps = tracking, openSteps = { opens++ })
+            }
+        } } }
+        rule.onAllNodesWithText("5,420 pasos hoy").assertCountEquals(1)
+        rule.onNodeWithText("5,000", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("sincronizar", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("guardados en el dispositivo", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Restablecer", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Ver seguimiento de pasos").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(1, opens) }
+    }
+
     @Test fun todayOpensStepsAndBackReturnsToTodayWithoutManualStepsControl() {
         val day=HabitDay(false,null,LocalDate.of(2026,11,29),HabitDraft(),0,false,null,0,null,null,0,false,0)
         rule.setContent { FitTrackTheme { Surface(Modifier.fillMaxSize()) {
@@ -185,7 +209,11 @@ class StepScreenTest {
                 composable("steps") { StepScreen(state(),back={nav.popBackStack()}) }
             }
         } } }
-        rule.onNodeWithText("Ver seguimiento de pasos").performScrollTo().performClick()
+        rule.onNodeWithText("5,420 pasos hoy · Meta pendiente").assertExists()
+        rule.onNodeWithText("confirmados",substring=true).assertDoesNotExist()
+        rule.onNodeWithText("Pasos guardados en el dispositivo").assertDoesNotExist()
+        rule.onNodeWithText("Restablecer",substring=true).assertDoesNotExist()
+        rule.onNodeWithContentDescription("Ver seguimiento de pasos").performScrollTo().performClick()
         rule.onNodeWithText("Seguimiento de pasos").assertExists()
         rule.onNodeWithContentDescription("Volver a Hoy").performClick()
         rule.onNodeWithText("Hoy").assertExists()
