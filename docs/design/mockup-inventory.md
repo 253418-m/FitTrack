@@ -127,7 +127,7 @@ Referencia principal local (fuera del repositorio): `MockupsFitTrack.pdf` en el 
 | 18 Identidad del entrenador | 27 | Entrenador | Exportación `Html → Body-1.png` (exportación PNG inspeccionada) |
 | 19 Configuración general | 19 | Ambos | `mockups/png/19. Configuración general.png` |
 | 20 Preferencias de notificaciones | 20 | Ambos | `mockups/svg/20. Preferencias de notificaciones.svg`; PNG homónimo |
-| 21 Recordatorio diario | 21 | Atleta | `mockups/png/21. Configuración de recordatorio.png` |
+| 21 Recordatorio diario | 21 | Atleta | `mockups-final/png/21 · Configurar recordatorio diario.png` y `mockups-final/svg/21 · Configurar recordatorio diario.svg` |
 | 22 Configuración biométrica | 22 | Ambos | `mockups/png/22. Configuración biométrica.png` |
 | 23 Desbloqueo biométrico | 23 | Ambos | `mockups/png/23. Desbloqueo biométrico.png` |
 | 24 Seguimiento de pasos | 24 | Atleta | `mockups/png/24. Seguimiento de pasos.png` |

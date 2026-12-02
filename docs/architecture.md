@@ -1,5 +1,7 @@
 # Arquitectura FitTrack · objetivo v6.1
 
+P08.A y P08.C usan FCM después del commit y WorkManager para la programación local del atleta. El [contrato vigente](push-notifications.md) describe el modelo de mejor esfuerzo del MVP y sustituye la propuesta histórica de outbox.
+
 ## P05.A.5 · Seguimiento automático
 
 El acumulador eleva el total local al confirmado sin sumar historiales y conserva la referencia física durante una reconciliación del mismo día. Cada intervalo nuevo fija su referencia con la primera lectura. Seguimiento y Hoy presentan el mismo total dentro de su contexto autorizado.

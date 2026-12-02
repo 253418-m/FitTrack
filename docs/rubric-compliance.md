@@ -1,5 +1,7 @@
 # Trazabilidad de la rúbrica · FitTrack v6.1
 
+C07 sigue pendiente de validación real de extremo a extremo en P08.D. El recordatorio de hábitos de P08.C es local y no acredita la entrega remota.
+
 ## P05.A.5 · Seguimiento automático
 P05.A.5 amplía C08 con seguimiento opcional en segundo plano, permisos de actividad y notificaciones, y acumulación independiente de la red. La precisión física y el comportamiento con pantalla bloqueada quedan pendientes de evidencia.
 

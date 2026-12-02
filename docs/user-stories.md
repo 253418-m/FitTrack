@@ -1,5 +1,7 @@
 # Historias de usuario · FitTrack v6.1
 
+HU23 conserva los tres eventos de RF-73. La [integración P08.C](push-notifications.md) añade el recordatorio diario local y voluntario para el atleta según su progreso confirmado. P08.D conserva la validación física.
+
 ## P05.A.5 · Seguimiento automático
 
 Como atleta quiero ver mis pasos de hoy al volver a abrir el seguimiento y seguir contando después de alcanzar 8,000, para consultar el total real del día.

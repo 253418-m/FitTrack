@@ -30,6 +30,7 @@ backups/
 # Local credentials and signing material
 .aws/
 backend/secrets/
+/app/google-services.json
 firebase-adminsdk*.json
 *service-account*.json
 *.jks
