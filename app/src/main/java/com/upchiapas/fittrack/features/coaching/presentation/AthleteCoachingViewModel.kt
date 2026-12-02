@@ -15,8 +15,9 @@ data class ReviewFeed(val phase: LoadPhase = LoadPhase.Initial, val items: List<
 enum class CatalogFilter { ALL, AVAILABLE, RATING }
 enum class CoachingMutationPhase { Idle, Sending, Confirmed, BusinessError, Uncertain, Observed, ReloadFailed }
 enum class CoachingMutationKind { Select, Change, End, Review }
-data class PendingCoachingOperation(val kind: CoachingMutationKind, val trainerId: String, val relationshipId: String? = null, val review: ReviewInput? = null)
-data class ReviewDraft(val trainerId: String, val rating: Int = 0, val comment: String = "", val dirty: Boolean = false)
+data class PendingCoachingOperation(val kind: CoachingMutationKind, val trainerId: String, val relationshipId: String? = null, val review: ReviewInput? = null, val editingReview: Boolean = false)
+data class ReviewDraft(val trainerId: String, val rating: Int = 0, val comment: String = "")
+data class CoachingConfirmation(val origin: Any, val message: String)
 data class AthleteCoachingState(
  val current: CoachingResource<CoachingRelationship> = CoachingResource(),
  val query: String = "", val filter: CatalogFilter = CatalogFilter.ALL,
@@ -40,6 +41,10 @@ class AthleteCoachingViewModel @Inject constructor(
 ): ViewModel() {
  private val mutable = MutableStateFlow(AthleteCoachingState())
  val state = mutable.asStateFlow()
+ private val confirmed = MutableSharedFlow<CoachingConfirmation>(extraBufferCapacity = 1)
+ val confirmations = confirmed.asSharedFlow()
+ private var mutationOrigin: Any? = null
+ private var observedReviewMatches = false
  private var session: SessionState.Authenticated? = null
  private var epoch = 0L
  private var currentJob: Job? = null
@@ -50,6 +55,7 @@ class AthleteCoachingViewModel @Inject constructor(
  private var mutationJob: Job? = null
  private var searchVersion = 0L
  private var profileVersion = 0L
+ private var mineVersion = 0L
  private var reviewsVersion = 0L
  private var operationVersion = 0L
  private var currentVersion = 0L
@@ -60,6 +66,7 @@ class AthleteCoachingViewModel @Inject constructor(
   if(next != session) {
    epoch++; operationVersion++; currentVersion++; reviewsVersion++; reconcilingOperation=null; consumedRelationshipVersion=0L
    listOf(currentJob,searchJob,profileJob,mineJob,reviewsJob,mutationJob).forEach { it?.cancel() }
+   mutationOrigin=null; observedReviewMatches=false
    session=next; mutable.value=AthleteCoachingState()
    if(next!=null) refresh()
   }
@@ -97,14 +104,13 @@ class AthleteCoachingViewModel @Inject constructor(
   }
  }
  fun profile(id: String) {
-  if(session==null || state.value.busy)return
+  if(session==null)return
   val same=state.value.profileId==id
   if(same && profileJob?.isActive==true)return
   profileJob?.cancel();mineJob?.cancel();reviewsJob?.cancel()
   val version=++profileVersion;val ticket=epoch
   mutable.update{it.copy(profileId=id,profile=if(same && it.profile.phase==LoadPhase.Content)it.profile.copy(refreshing=true) else CoachingResource(LoadPhase.Loading),
-   mine=if(same)it.mine else CoachingResource(),reviews=if(same)it.reviews else ReviewFeed(),
-   draft=it.draft?.takeIf{d->d.trainerId==id})}
+   mine=if(same)it.mine else CoachingResource(),reviews=if(same)it.reviews else ReviewFeed())}
   profileJob=viewModelScope.launch{
    try{val result=trainer(id);if(profileValid(ticket,version,id))mutable.update{it.copy(profile=CoachingResource(LoadPhase.Content,result))}}
    catch(e:CancellationException){throw e}catch(e:Exception){
@@ -114,15 +120,19 @@ class AthleteCoachingViewModel @Inject constructor(
   loadMine(id,ticket,version);loadReviews(reset=true)
   refresh()
  }
- private fun loadMine(id:String,ticket:Long=epoch,version:Long=profileVersion) {
+ private fun cancelMineRead() {
+  mineVersion++
   mineJob?.cancel()
+ }
+ private fun loadMine(id:String,ticket:Long=epoch,version:Long=profileVersion) {
+  cancelMineRead()
+  val readVersion=mineVersion
   mutable.update{it.copy(mine=it.mine.copy(phase=if(it.mine.phase==LoadPhase.Content)LoadPhase.Content else LoadPhase.Loading,error=null))}
   mineJob=viewModelScope.launch{
-   try{val result=mine(id);if(profileValid(ticket,version,id))mutable.update{
-    it.copy(mine=CoachingResource(LoadPhase.Content,result),draft=it.draft?.takeIf{d->d.trainerId==id && d.dirty}
-     ?:ReviewDraft(id,result.review?.rating?:0,result.review?.comment.orEmpty()))
+   try{val result=mine(id);if(profileValid(ticket,version,id) && readVersion==mineVersion)mutable.update{
+    it.copy(mine=CoachingResource(LoadPhase.Content,result))
    }}catch(e:CancellationException){throw e}catch(e:Exception){
-    if(profileValid(ticket,version,id))mutable.update{it.copy(mine=CoachingResource(LoadPhase.Error,error=message(e)))}
+    if(profileValid(ticket,version,id) && readVersion==mineVersion)mutable.update{it.copy(mine=CoachingResource(LoadPhase.Error,error=message(e)))}
    }
   }
  }
@@ -141,48 +151,66 @@ class AthleteCoachingViewModel @Inject constructor(
    }}
   }
  }
+ fun beginReview() {
+  val s=state.value
+  val id=s.profileId?:return
+  val own=s.mine.value?:return
+  if(s.writesBlocked || s.mine.phase!=LoadPhase.Content || !own.eligible || s.draft?.trainerId==id)return
+  mutable.update{it.copy(draft=ReviewDraft(id,own.review?.rating?:0,own.review?.comment.orEmpty()))}
+ }
+ fun cancelReview() {
+  val s=state.value
+  if(!s.writesBlocked && s.draft!=null && s.draft.trainerId==s.profileId)
+   mutable.update{it.copy(draft=null)}
+ }
  fun editReview(rating:Int?=null,comment:String?=null) {
   val draft=state.value.draft?:return
-  if(state.value.writesBlocked)return
-  mutable.update{it.copy(draft=draft.copy(rating=rating?:draft.rating,comment=comment?:draft.comment,dirty=true))}
+  if(state.value.writesBlocked || draft.trainerId!=state.value.profileId)return
+  mutable.update{it.copy(draft=draft.copy(rating=rating?:draft.rating,comment=comment?:draft.comment))}
  }
- fun choose() {
+ fun choose(origin:Any?=null) {
   val s=state.value;val p=s.profile.value?:return
   if(s.current.phase!=LoadPhase.Content || p.id!=s.profileId || p.capacity.available<=0)return
   val old=s.current.value
   if(old?.trainer?.id==p.id)return
-  mutate(PendingCoachingOperation(if(old==null)CoachingMutationKind.Select else CoachingMutationKind.Change,p.id,old?.id))
+  mutate(PendingCoachingOperation(if(old==null)CoachingMutationKind.Select else CoachingMutationKind.Change,p.id,old?.id),origin)
  }
- fun finish() {
+ fun finish(origin:Any?=null) {
   val s=state.value;val link=s.current.value?:return
   if(s.current.phase!=LoadPhase.Content || link.athlete.id!=session?.user?.id)return
-  mutate(PendingCoachingOperation(CoachingMutationKind.End,link.trainer.id,link.id))
+  mutate(PendingCoachingOperation(CoachingMutationKind.End,link.trainer.id,link.id),origin)
  }
- fun saveReview() {
+ fun saveReview(origin:Any?=null) {
   val s=state.value;val draft=s.draft?:return
   if(s.mine.phase!=LoadPhase.Content || s.mine.value?.eligible!=true || draft.trainerId!=s.profileId)return
   val input=try{ReviewInput(draft.rating,draft.comment).normalized()}catch(e:CoachingFailure){mutable.update{it.copy(message=coachingMessage(e.code))};return}
-  mutate(PendingCoachingOperation(CoachingMutationKind.Review,draft.trainerId,review=input))
+  mutate(PendingCoachingOperation(CoachingMutationKind.Review,draft.trainerId,review=input,editingReview=s.mine.value.review!=null),origin)
  }
- private fun mutate(op:PendingCoachingOperation) {
+ private fun mutate(op:PendingCoachingOperation,origin:Any?) {
   if(session==null || state.value.writesBlocked)return
   currentJob?.cancel();mutationJob?.cancel();currentVersion++
+  mutationOrigin=origin;observedReviewMatches=false
   val ticket=epoch;val operation=++operationVersion
   mutable.update{it.copy(reloading=false,mutation=CoachingMutationPhase.Sending,pending=op,message=null)}
   mutationJob=viewModelScope.launch{
    try{
+    var savedReview:TrainerReview?=null
     when(op.kind){
      CoachingMutationKind.Select -> confirmedLink(select(op.trainerId),ticket)
      CoachingMutationKind.Change -> confirmedLink(change(op.trainerId,op.relationshipId!!),ticket)
      CoachingMutationKind.End -> {end(op.relationshipId!!);confirmedLink(null,ticket)}
      CoachingMutationKind.Review -> {
-      val result=put(op.trainerId,op.review!!)
-      if(valid(ticket))mutable.update{it.copy(mine=CoachingResource(LoadPhase.Content,MyReview(result,true)),draft=ReviewDraft(op.trainerId,result.rating,result.comment.orEmpty()))}
+      savedReview=put(op.trainerId,op.review!!)
      }
     }
     if(!valid(ticket))return@launch
-    mutable.update{it.copy(reloading=true,mutation=CoachingMutationPhase.Confirmed,pending=null,message="Cambios guardados.")}
-    reloadAfterMutation(op,ticket,operation)
+    if(savedReview!=null && state.value.profileId==op.trainerId)cancelMineRead()
+    mutable.update{it.copy(
+     mine=if(savedReview!=null && it.profileId==op.trainerId)CoachingResource(LoadPhase.Content,MyReview(savedReview,true)) else it.mine,
+     draft=if(savedReview!=null && it.draft?.trainerId==op.trainerId)null else it.draft,
+     reloading=true,mutation=CoachingMutationPhase.Confirmed,pending=null,message=null)}
+    publishConfirmation(op)
+    reloadAfterMutation(op,ticket,operation,savedReview)
    }catch(e:CancellationException){throw e}catch(e:Exception){
     if(!valid(ticket))return@launch
     if((e as? CoachingFailure)?.potentiallyAmbiguous==true){
@@ -191,8 +219,10 @@ class AthleteCoachingViewModel @Inject constructor(
     }else{
      mutable.update{it.copy(mutation=CoachingMutationPhase.BusinessError,pending=null,message=message(e))}
      refresh()
-     if(op.kind==CoachingMutationKind.Review)loadMine(op.trainerId)
-     else state.value.profileId?.let{profile(it)}
+     mutationOrigin=null
+     if(op.kind==CoachingMutationKind.Review){
+      if(state.value.profileId==op.trainerId)loadMine(op.trainerId)
+     }else state.value.profileId?.let{profile(it)}
     }
    }
   }
@@ -204,7 +234,22 @@ class AthleteCoachingViewModel @Inject constructor(
    profileId=null,profile=CoachingResource(),mine=CoachingResource(),reviews=ReviewFeed(),draft=null)}
  }
  private fun validOperation(ticket:Long,operation:Long)=valid(ticket) && operation==operationVersion
- private suspend fun reloadAfterMutation(op:PendingCoachingOperation,ticket:Long,operation:Long) {
+ private fun publishConfirmation(op:PendingCoachingOperation, recovered:Boolean=false) {
+  val origin=mutationOrigin?:return
+  mutationOrigin=null
+  val message=when(op.kind){
+   CoachingMutationKind.Select -> "Entrenador seleccionado."
+   CoachingMutationKind.Change -> "Entrenador actualizado."
+   CoachingMutationKind.End -> "Vínculo finalizado."
+   CoachingMutationKind.Review -> when {
+    recovered -> "Tu opinión guardada ya está disponible."
+    op.editingReview -> "Opinión actualizada correctamente."
+    else -> "Opinión guardada correctamente."
+   }
+  }
+  confirmed.tryEmit(CoachingConfirmation(origin,message))
+ }
+ private suspend fun reloadAfterMutation(op:PendingCoachingOperation,ticket:Long,operation:Long,savedReview:TrainerReview?) {
   val id=state.value.profileId
   val version=profileVersion
   val catalogVersion=searchVersion
@@ -212,7 +257,9 @@ class AthleteCoachingViewModel @Inject constructor(
   try{
    val link=current()
    val p=id?.let{trainer(it)}
-   val m=if(op.kind==CoachingMutationKind.Review && id==op.trainerId)mine(op.trainerId) else null
+   val m=if(savedReview!=null && id==op.trainerId)mine(op.trainerId).let{fresh->
+    if(fresh.review==null || fresh.review.updatedAt<=savedReview.updatedAt)fresh.copy(review=savedReview) else fresh
+   }else null
    if(!validOperation(ticket,operation))return
    mutable.update{it.copy(
     current=if(readVersion==currentVersion)CoachingResource(LoadPhase.Content,link) else it.current,
@@ -238,8 +285,12 @@ class AthleteCoachingViewModel @Inject constructor(
    val notice=if(op.kind==CoachingMutationKind.Review){
     val observed=mine(op.trainerId)
     if(!validOperation(ticket,operation))return
-    if(profileValid(ticket,version,op.trainerId))mutable.update{it.copy(mine=CoachingResource(LoadPhase.Content,observed))}
-    if(observed.review?.let{it.trainerId==op.trainerId && it.author.id==session?.user?.id && it.rating==op.review?.rating && it.comment==op.review.comment}==true)
+    if(profileValid(ticket,version,op.trainerId)){
+     cancelMineRead()
+     mutable.update{it.copy(mine=CoachingResource(LoadPhase.Content,observed))}
+    }
+    observedReviewMatches=observed.review?.let{it.trainerId==op.trainerId && it.author.id==session?.user?.id && it.rating==op.review?.rating && it.comment==op.review.comment}==true
+    if(observedReviewMatches)
      "La opinión coincide con los datos enviados." else "La opinión no coincide con los datos enviados."
    }else{
     val observed=current()
@@ -261,8 +312,15 @@ class AthleteCoachingViewModel @Inject constructor(
  fun acknowledgeObserved(){
   if(state.value.mutation!=CoachingMutationPhase.Observed || state.value.checking)return
   operationVersion++
-  val changed=state.value.pending?.kind!=CoachingMutationKind.Review
-  mutable.update{it.copy(pending=null,mutation=CoachingMutationPhase.Idle,relationshipVersion=it.relationshipVersion+if(changed)1 else 0,message="Estado revisado.")}
+  val op=state.value.pending?:return
+  val changed=op.kind!=CoachingMutationKind.Review
+  val saved=!changed && observedReviewMatches
+  observedReviewMatches=false
+  mutable.update{it.copy(pending=null,mutation=CoachingMutationPhase.Idle,
+   draft=if(saved && it.draft?.trainerId==op.trainerId)null else it.draft,
+   relationshipVersion=it.relationshipVersion+if(changed)1 else 0,message=null)}
+  if(saved)publishConfirmation(op,recovered=true)
+  mutationOrigin=null
   state.value.profileId?.let{profile(it)}
  }
  fun consumeRelationshipNavigation(version:Long):Boolean {

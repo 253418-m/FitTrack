@@ -52,6 +52,15 @@ class RoutineScreenTest {
   rule.onNodeWithText("Guardar").performScrollTo().assertIsNotEnabled()
   rule.onNodeWithText("Ver solicitudes").assertDoesNotExist()
  }
+ @Test fun historicalTrainerRoutineKeepsExercisesWithoutWriteActions(){
+  val routine=twoExercises().copy(status=RoutineStatus.CANCELLED)
+  rule.setContent{FitTrackTheme{TrainerRoutineDetail(routine,false,true,false,
+   {error("No debe permitir edición")},{error("No debe permitir eliminación")})}}
+  rule.onNodeWithText("Sentadilla").assertExists()
+  rule.onNodeWithText("Rutina cancelada").assertExists()
+  rule.onNodeWithText("Editar rutina").assertDoesNotExist()
+  rule.onNodeWithText("Eliminar").assertDoesNotExist()
+ }
  private fun twoExercises()=Routine("routine","link",a,t,LocalDate.now(ZoneId.of("America/Merida")),
   "Pierna","Pierna","Intermedio",1440,RoutineStatus.PENDING,null,Instant.EPOCH,Instant.EPOCH,1,
   listOf(RoutineExercise("e1","Sentadilla",1,1000,0),RoutineExercise("e2","Zancada",5,9,1)))
@@ -102,7 +111,7 @@ class RoutineScreenTest {
    notice=notice,dateConflict=RoutineDateConflict(a.id,today),mutation=MutationPhase.BusinessError))
   rule.setContent{FitTrackTheme{RoutineForm(state.value,null,a.id,{}, {error("Unexpected write")}, {}, {},
    clearDateConflict={state.value=state.value.copy(notice=null,dateConflict=null,mutation=MutationPhase.Idle)})}}
-  val draft=rule.onNode(hasText("Nombre de rutina") and hasSetTextAction())
+  val draft=rule.onNode(hasContentDescription("Nombre de rutina") and hasSetTextAction())
   draft.performScrollTo().performTextInput("Borrador")
   rule.onNodeWithText(notice).assertExists()
   rule.onNodeWithText("Ana").performScrollTo().performClick()

@@ -12,6 +12,13 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.tooling.preview.Preview
+import com.upchiapas.fittrack.R
+import com.upchiapas.fittrack.ui.theme.FitTrackColors
+import com.upchiapas.fittrack.ui.theme.FitTrackTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -36,7 +42,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.upchiapas.fittrack.core.designsystem.components.FitTrackButton
+import com.upchiapas.fittrack.core.designsystem.components.*
 import com.upchiapas.fittrack.features.steps.domain.*
 import java.text.NumberFormat
 import java.util.Locale
@@ -108,142 +114,150 @@ fun StepScreen(
     val format = remember { NumberFormat.getIntegerInstance(Locale.forLanguageTag("es-MX")) }
     val busy = state.phase == StepPhase.Loading || state.phase == StepPhase.Sending
     val progress = (state.observed.toDouble() / 8000).coerceIn(0.0, 1.0).toFloat()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(back, Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                .semantics { contentDescription = "Volver a Hoy" }) { Text("‹", style = MaterialTheme.typography.headlineMedium) }
-            Text("Seguimiento de pasos", style = MaterialTheme.typography.titleLarge)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            IconButton(
+                back, Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .background(FitTrackColors.Surface, MaterialTheme.shapes.small)
+            ) {
+                Icon(painterResource(R.drawable.ic_auth_back), "Volver a Hoy", tint = FitTrackColors.OnPrimaryContainer)
+            }
+            Text("Seguimiento de pasos", style = MaterialTheme.typography.titleMedium)
         }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(20.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                val statusColor = if (state.active) Color(0xFF08783B) else MaterialTheme.colorScheme.surfaceVariant
-                Surface(color = statusColor, shape = MaterialTheme.shapes.large) {
-                    Text(
-                        when {
-                            state.active -> "Seguimiento activo"
-                            state.automatic && state.permitted -> "Preparando seguimiento"
-                            else -> "Seguimiento desactivado"
-                        },
-                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        color = if (state.active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+        FitTrackPreferenceCard {
+            Column(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                val status = when {
+                    state.active -> "Seguimiento activo"
+                    state.automatic && state.permitted -> "Preparando seguimiento"
+                    !state.available -> "Conteo no disponible"
+                    !state.permitted -> "Permiso requerido"
+                    else -> "Seguimiento desactivado"
                 }
+                FitTrackChip(status, variant = when {
+                    state.active -> FitTrackChipVariant.Success
+                    !state.available || !state.permitted -> FitTrackChipVariant.Warning
+                    else -> FitTrackChipVariant.Neutral
+                })
                 if (state.scope != null) {
-                    Box(Modifier.widthIn(max = 216.dp).fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
-                        Canvas(Modifier.fillMaxSize().testTag("steps-progress").semantics {
-                            contentDescription = "Progreso de pasos del día"
-                            progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
-                        }) {
-                            val stroke = 14.dp.toPx()
-                            val radius = (size.minDimension - stroke).coerceAtLeast(0f) / 2
-                            val red = Color(0xFFDC2626)
-                            drawCircle(Color(0xFF535353), radius, style = Stroke(stroke))
-                            if (progress == 1f) drawCircle(red, radius, style = Stroke(stroke))
-                            else if (progress > 0f) drawArc(
-                                red, -90f, progress * 360f, false,
-                                topLeft = Offset(center.x - radius, center.y - radius),
-                                size = Size(radius * 2, radius * 2),
-                                style = Stroke(stroke, cap = StrokeCap.Round)
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            StepSymbol()
-                            Text(format.format(state.observed), style = MaterialTheme.typography.headlineLarge)
-                            Text("Meta: 8,000 pasos")
+                    Text("Pasos de hoy", style = MaterialTheme.typography.bodyMedium, color = FitTrackColors.TextSecondary)
+                    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        val centerLabels = LocalDensity.current.fontScale <= 1.3f && maxWidth >= 200.dp
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.widthIn(max = 192.dp).fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
+                                StepProgressRing(progress)
+                                if (centerLabels) ObservedSteps(format.format(state.observed))
+                            }
+                            if (!centerLabels) ObservedSteps(format.format(state.observed))
                         }
                     }
-                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceVariant) {
-                        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            StepSymbol(flag = true)
-                            Text("${format.format((8000 - state.observed).coerceAtLeast(0))} pasos restantes")
-                        }
-                    }
+                    FitTrackChip("${format.format((8000 - state.observed).coerceAtLeast(0))} pasos restantes")
                 } else if (state.phase != StepPhase.Error) {
                     Text("Cargando tus pasos de hoy…")
                 }
-                if (state.goalConfirmed) Text("Meta de pasos confirmada", color = MaterialTheme.colorScheme.primary)
+                if (state.goalConfirmed) FitTrackChip("Meta de pasos confirmada", variant = FitTrackChipVariant.Success)
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                if (!state.connected) Text("Sin conexión")
+                if (!state.connected) FitTrackChip("Sin conexión", variant = FitTrackChipVariant.Warning)
                 when {
                     state.phase == StepPhase.Sending -> Text("Sincronizando pasos…")
-                    state.phase == StepPhase.Confirmed && state.pending == 0 -> Text("Pasos sincronizados")
                     state.pending > 0 && state.phase == StepPhase.Error -> Text("No se pudieron sincronizar los pasos.")
-                    state.pending > 0 -> Text("Pasos guardados en el dispositivo")
                 }
+            }
+        }
+        FitTrackPreferenceCard {
+            FitTrackPreferenceRow(
+                "Seguimiento automático",
+                if (state.automatic || state.active) "Activado para esta cuenta" else "Desactivado para esta cuenta",
+                R.drawable.ic_athlete_steps
+            ) {
+                FitTrackPreferenceSwitch("Seguimiento automático", state.automatic || state.active,
+                    { if (it) start() else stop() }, enabled = state.automatic || state.active || state.available)
             }
         }
         when {
-            !state.available -> StepInfo("Sensor no disponible",
-                "Este dispositivo no puede contar pasos automáticamente. No es posible registrar los pasos manualmente.")
+            !state.available -> FitTrackPreferenceNote("Sensor no disponible",
+                "Este dispositivo no puede contar pasos automáticamente. No es posible registrar los pasos manualmente.",
+                accent = FitTrackColors.Warning)
             !state.permitted -> {
-                StepInfo(if (permissionDenied) "Permiso denegado" else "Permiso de actividad requerido",
+                FitTrackPreferenceNote(if (permissionDenied) "Permiso denegado" else "Permiso de actividad requerido",
                     if (permissionRationale) "Permite el acceso a la actividad física para contar tus pasos mientras el seguimiento está activo. Puedes detenerlo cuando quieras."
-                    else "FitTrack necesita permiso para contar tus pasos.")
-                if (settingsRequired) FitTrackButton("Abrir ajustes", openSettings)
-                else FitTrackButton("Permitir actividad física", requestPermission, enabled = !busy)
+                    else "FitTrack necesita permiso para contar tus pasos.", accent = FitTrackColors.Warning)
+                if (settingsRequired) FitTrackButton("Abrir ajustes", openSettings, Modifier.fillMaxWidth())
+                else FitTrackButton("Permitir actividad física", requestPermission, Modifier.fillMaxWidth(), enabled = !busy)
             }
+            else -> FitTrackPreferenceNote("Conteo automático",
+                "Puede continuar en segundo plano mientras el seguimiento y tu sesión estén activos.")
         }
-        Card(Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(16.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text("Seguimiento automático", style = MaterialTheme.typography.titleMedium)
-                    Text("Registra tus pasos durante el día, incluso cuando no estás usando FitTrack.")
-                }
-                Switch(checked = state.automatic || state.active, onCheckedChange = { if (it) start() else stop() },
-                    enabled = state.automatic || state.active || state.available,
-                    modifier = Modifier.semantics { contentDescription = "Seguimiento automático" })
-            }
+        state.error?.let {
+            FitTrackPreferenceNote(
+                if (state.phase == StepPhase.NeedsReview) "No pudimos confirmar el resultado" else "Estado de tus pasos",
+                it, accent = FitTrackColors.Warning
+            )
         }
-        state.error?.let { StepInfo(if (state.phase == StepPhase.NeedsReview) "No pudimos confirmar el resultado" else "Estado de tus pasos", it) }
         if (state.phase == StepPhase.NeedsReview) {
-            FitTrackButton("Comprobar resultado", checkResult, enabled = !busy)
-            if (state.reviewReady) FitTrackButton("Ya revisé el estado; reintentar", retry, enabled = !busy)
+            FitTrackButton("Comprobar resultado", checkResult, Modifier.fillMaxWidth(), enabled = !busy)
+            if (state.reviewReady) FitTrackButton("Ya revisé el estado; reintentar", retry, Modifier.fillMaxWidth(), enabled = !busy)
         } else {
             if (state.pending > 0 && state.phase == StepPhase.Error)
-                FitTrackButton("Reintentar envío", retry, enabled = !busy)
+                FitTrackButton("Reintentar envío", retry, Modifier.fillMaxWidth(), enabled = !busy)
             if (state.phase == StepPhase.Error && state.pending == 0 || state.phase == StepPhase.Confirmed && !state.summaryFresh)
-                FitTrackButton("Actualizar pasos", refresh, enabled = !busy)
+                FitTrackButton("Actualizar pasos", refresh, Modifier.fillMaxWidth(), enabled = !busy)
         }
     }
 }
 
 @Composable
-private fun StepSymbol(flag: Boolean = false) {
-    val color = MaterialTheme.colorScheme.primary
-    Canvas(Modifier.size(if (flag) 16.dp else 24.dp)) {
-        fun point(x: Float, y: Float) = Offset(size.width * x, size.height * y)
-        fun line(x: Float, y: Float, toX: Float, toY: Float) =
-            drawLine(color, point(x, y), point(toX, toY), 2.dp.toPx(), StrokeCap.Round)
-        if (flag) {
-            line(.25f, .1f, .25f, .9f)
-            line(.25f, .15f, .8f, .25f)
-            line(.8f, .25f, .8f, .58f)
-            line(.8f, .58f, .25f, .48f)
-        } else {
-            drawCircle(color, size.minDimension * .11f, point(.55f, .13f))
-            line(.53f, .34f, .46f, .59f)
-            line(.53f, .34f, .7f, .47f)
-            line(.7f, .47f, .85f, .48f)
-            line(.53f, .34f, .32f, .43f)
-            line(.32f, .43f, .3f, .59f)
-            line(.46f, .59f, .66f, .73f)
-            line(.66f, .73f, .69f, .94f)
-            line(.46f, .59f, .31f, .94f)
-        }
+private fun ObservedSteps(value: String) {
+    Column(Modifier.testTag("observed-steps"), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(painterResource(R.drawable.ic_athlete_steps), null, Modifier.size(20.dp), tint = FitTrackColors.OnPrimaryContainer)
+        Text(value, style = MaterialTheme.typography.headlineLarge)
+        Text("Meta: 8,000 pasos", style = MaterialTheme.typography.bodySmall, color = FitTrackColors.TextSecondary)
     }
 }
 
 @Composable
-private fun StepInfo(title: String, body: String) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(body, style = MaterialTheme.typography.bodyMedium)
-        }
+private fun StepProgressRing(progress: Float) {
+    Canvas(Modifier.fillMaxSize().testTag("steps-progress").semantics {
+        contentDescription = "Progreso de pasos del día"
+        progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
+    }) {
+        val stroke = 12.dp.toPx()
+        val radius = (size.minDimension - stroke).coerceAtLeast(0f) / 2
+        drawCircle(FitTrackColors.OutlineVariant, radius, style = Stroke(stroke))
+        if (progress == 1f) drawCircle(FitTrackColors.Primary, radius, style = Stroke(stroke))
+        else if (progress > 0f) drawArc(
+            FitTrackColors.Primary, -90f, progress * 360f, false,
+            topLeft = Offset(center.x - radius, center.y - radius),
+            size = Size(radius * 2, radius * 2),
+            style = Stroke(stroke, cap = StrokeCap.Round)
+        )
+    }
+}
+
+@Preview(widthDp = 390, heightDp = 844)
+@Composable
+private fun StepTrackingPreview() = FitTrackTheme {
+    Surface(color = FitTrackColors.Background) {
+        StepScreen(StepState(
+            scope = StepScope("preview", java.time.LocalDate.of(2026, 11, 29), 0),
+            observed = 5420, confirmed = 5000, available = true, permitted = true, active = true
+        ))
+    }
+}
+
+@Preview(widthDp = 390, heightDp = 844)
+@Composable
+private fun StepPermissionPreview() = FitTrackTheme {
+    Surface(color = FitTrackColors.Background) {
+        StepScreen(StepState(
+            scope = StepScope("preview", java.time.LocalDate.of(2026, 11, 29), 0),
+            available = true, permitted = false
+        ), permissionDenied = true)
     }
 }

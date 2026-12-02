@@ -1,6 +1,11 @@
 package com.upchiapas.fittrack.features.biometrics.presentation
 
 import android.content.Intent
+import androidx.compose.ui.tooling.preview.Preview
+import com.upchiapas.fittrack.R
+import com.upchiapas.fittrack.core.designsystem.components.*
+import com.upchiapas.fittrack.ui.theme.FitTrackColors
+import com.upchiapas.fittrack.ui.theme.FitTrackTheme
 import android.os.Build
 import android.provider.Settings
 import android.view.WindowManager
@@ -10,16 +15,12 @@ import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.upchiapas.fittrack.core.designsystem.components.FitTrackButton
 import com.upchiapas.fittrack.features.biometrics.data.KeystoreOperation
 import com.upchiapas.fittrack.features.biometrics.domain.*
 
@@ -100,31 +101,51 @@ private fun BiometricPromptEffect(host: FragmentActivity?, request: BiometricReq
 }
 
 @Composable
-internal fun BiometricSettings(vm: BiometricViewModel) {
+internal fun BiometricSettings(vm: BiometricViewModel, back: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Acceso biométrico", style = MaterialTheme.typography.titleMedium)
-            Text("Accede a FitTrack con tu huella digital u otro método biométrico compatible.")
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Desbloqueo biométrico")
-                    Text(if (state.enabled) "Activado" else "Desactivado",
-                        style = MaterialTheme.typography.bodySmall)
-                }
-                Switch(
-                    checked = state.enabled,
-                    onCheckedChange = { if (it) vm.request(BiometricPurpose.Enable) else vm.disable() },
-                    enabled = !state.busy && (state.enabled || state.availability == BiometricAvailability.Ready),
-                    modifier = Modifier.semantics { contentDescription = "Desbloqueo biométrico" }
-                )
-            }
-            if (!state.enabled) BiometricAvailabilityMessage(state.availability)
-            state.failure?.let { Text(it.userMessage()) }
-            Text("Si tu sesión vence, vuelve a iniciar sesión con tu contraseña.",
-                style = MaterialTheme.typography.bodySmall)
-        }
+    BiometricSettingsContent(state, back) {
+        if (it) vm.request(BiometricPurpose.Enable) else vm.disable()
     }
+}
+
+@Composable
+internal fun BiometricSettingsContent(state: BiometricUiState, back: () -> Unit, change: (Boolean) -> Unit) {
+    FitTrackSecondaryScreen("Biometría", back) {
+        Text("Configuración biométrica", style = MaterialTheme.typography.headlineLarge)
+        Text("Desbloquea FitTrack con la biometría de este dispositivo.",
+            style = MaterialTheme.typography.bodyMedium, color = FitTrackColors.TextSecondary)
+        FitTrackPreferenceCard {
+            FitTrackPreferenceRow(
+                "Desbloqueo biométrico",
+                if (state.enabled) "Activado" else "Desactivado",
+                R.drawable.ic_biometric
+            ) {
+                FitTrackPreferenceSwitch("Desbloqueo biométrico", state.enabled, change,
+                    enabled = !state.busy && (state.enabled || state.availability == BiometricAvailability.Ready))
+            }
+            if (state.working) LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+        if (state.availability != BiometricAvailability.Ready) {
+            FitTrackPreferenceCard { BiometricAvailabilityMessage(state.availability) }
+        }
+        state.failure?.let {
+            FitTrackPreferenceNote("Acceso biométrico", it.userMessage(), accent = FitTrackColors.Error)
+        }
+        FitTrackPreferenceNote("Protección de la sesión",
+            "Si tu sesión vence, vuelve a iniciar sesión con tu correo y contraseña de FitTrack.")
+    }
+}
+
+@Preview(widthDp = 390, heightDp = 844)
+@Composable
+private fun BiometricsEnabledPreview() = FitTrackTheme {
+    BiometricSettingsContent(BiometricUiState(enabled = true, availability = BiometricAvailability.Ready), {}, {})
+}
+
+@Preview(widthDp = 390, heightDp = 844)
+@Composable
+private fun BiometricsUnavailablePreview() = FitTrackTheme {
+    BiometricSettingsContent(BiometricUiState(availability = BiometricAvailability.NoHardware), {}, {})
 }
 
 @Composable

@@ -1,5 +1,8 @@
 package com.upchiapas.fittrack
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.upchiapas.fittrack.features.biometrics.domain.BiometricAvailability
@@ -48,15 +51,17 @@ class BiometricScreenTest {
         var requests = 0
         rule.setContent {
             FitTrackTheme {
-                BiometricLoginActions(
-                    BiometricUiState(enabled = true, availability = BiometricAvailability.Ready),
-                    unlock = { requests++ },
-                    forget = {}, loading = false
-                )
+                Column(Modifier.safeDrawingPadding()) {
+                    BiometricLoginActions(
+                        BiometricUiState(enabled = true, availability = BiometricAvailability.Ready),
+                        unlock = { requests++ },
+                        forget = {}, loading = false
+                    )
+                }
             }
         }
         rule.runOnIdle { assertEquals(0, requests) }
-        rule.onNodeWithText("Acceder con biometría").performClick()
+        rule.onNodeWithText("Acceder con biometría").assertIsEnabled().performClick()
         rule.runOnIdle { assertEquals(1, requests) }
     }
 }

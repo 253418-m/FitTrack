@@ -1,6 +1,10 @@
 package com.upchiapas.fittrack.features.routines.presentation
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import com.upchiapas.fittrack.R
+import com.upchiapas.fittrack.ui.theme.FitTrackColors
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,7 +24,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM, yyyy",Locale.forLanguageTag("es-MX")))
-@Composable fun AthleteRoutineRoute(vm:AthleteRoutineViewModel,today:Boolean,name:String,settings:()->Unit,habitContent:(@Composable ()->Unit)?=null,refreshHabits:()->Unit={},viewTrainer:()->Unit={}){
+@Composable fun AthleteRoutineRoute(vm:AthleteRoutineViewModel,today:Boolean,name:String,settings:()->Unit,habitContent:(@Composable ()->Unit)?=null,refreshHabits:()->Unit={},viewTrainer:()->Unit={},
+ todayContent:(@Composable (@Composable ()->Unit)->Unit)?=null){
  val state by vm.state.collectAsStateWithLifecycle()
  val owner=LocalLifecycleOwner.current
  val detail=state.selectedId!=null
@@ -33,98 +38,177 @@ private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' 
   owner.lifecycle.addObserver(observer)
   onDispose{owner.lifecycle.removeObserver(observer);vm.leave()}
  }
- AthleteRoutineScreen(state,today,name,detail,{vm.refresh();if(today)refreshHabits()}, {vm.filter(it)}, vm::open, vm::closeDetail,vm::submit,vm::checkResult,vm::acknowledge,settings,habitContent,viewTrainer)
+ AthleteRoutineScreen(state,today,name,detail,{vm.refresh();if(today)refreshHabits()}, {vm.filter(it)}, vm::open, vm::closeDetail,vm::submit,vm::checkResult,vm::acknowledge,settings,habitContent,viewTrainer,todayContent)
 }
 @Composable fun AthleteRoutineScreen(
  state:AthleteRoutineState,today:Boolean,name:String,detail:Boolean=false,refresh:()->Unit={},filter:(LocalDate?)->Unit={},
- open:(String)->Unit={},back:()->Unit={},complete:()->Unit={},check:()->Unit={},acknowledge:()->Unit={},settings:()->Unit={},habitContent:(@Composable ()->Unit)?=null,viewTrainer:()->Unit={}
+ open:(String)->Unit={},back:()->Unit={},complete:()->Unit={},check:()->Unit={},acknowledge:()->Unit={},settings:()->Unit={},habitContent:(@Composable ()->Unit)?=null,viewTrainer:()->Unit={},
+ todayContent:(@Composable (@Composable ()->Unit)->Unit)?=null
 ){
  androidx.activity.compose.BackHandler(enabled=detail,onBack=back)
  var confirm by remember(state.detail.value?.id){mutableStateOf(false)}
  val resource=if(today)state.today else state.list
  key(today,state.selectedId) {
  RefreshContent(state.refreshing || (if(detail)state.detail else resource).phase==AthleteRoutinePhase.Loading,refresh,enabled=state.pendingId==null){
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-   Text("Atleta · "+name,style=MaterialTheme.typography.labelLarge)
-   TextButton(settings){Text("Configuración")}
-  }
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-   Text(if(detail)"Detalle de rutina" else if(today)"Hoy" else "Mis rutinas",style=MaterialTheme.typography.headlineLarge)
-  }
-  if(detail)TextButton(back){Text("Volver a rutinas")}
-  if(state.access in setOf(RoutineAccess.OfflineCached,RoutineAccess.OfflineCachedEmpty)){
-   Card(Modifier.fillMaxWidth()){Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-    Text(if(detail)"Rutina guardada" else "Tus rutinas guardadas",style=MaterialTheme.typography.titleLarge)
-    Text("Puedes consultar estas rutinas sin conexión. Para completarlas, vuelve a conectarte.")
-    state.syncedAt?.let{Text("Última sincronización: "+it.atZone(ZoneId.of("America/Merida")).format(DateTimeFormatter.ofPattern("d MMM yyyy HH:mm",Locale.forLanguageTag("es-MX"))))}
-    if(!detail)Text(if(state.access==RoutineAccess.OfflineCachedEmpty)"La última actualización no encontró rutinas." else "${resource.value.orEmpty().size} rutinas guardadas en este dispositivo")
-   }}
-  }
-  if(state.pendingId!=null){
-   Text(state.notice?:"Confirmando cumplimiento…")
-   if(state.completion!=CompletionPhase.Sending)FitTrackButton("Comprobar resultado",check,enabled=!state.checking)
-   if(state.completion==CompletionPhase.Observed)FitTrackButton("He revisado el estado",acknowledge)
-  }else state.notice?.let{Text(it)}
-  if(!detail && today){if(habitContent!=null)habitContent() else Text(gymDate().spanish(),style=MaterialTheme.typography.titleMedium)}
-  if(!detail && !today)RoutineDateFilter(state.date?.toString().orEmpty()){filter(it.takeIf(String::isNotEmpty)?.let(LocalDate::parse))}
-  when{
-   state.access==RoutineAccess.OfflineNoCache->{
-    Card(Modifier.fillMaxWidth()){Column(Modifier.padding(24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
-     Text("Sin conexión",style=MaterialTheme.typography.headlineMedium)
-     Text("No hay rutinas guardadas en este dispositivo.",style=MaterialTheme.typography.titleLarge)
-     Text("Conéctate para cargar tus rutinas. No pudimos comprobar si tienes rutinas asignadas.")
-     FitTrackButton("Reintentar conexión",refresh)
-    }}
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())){
+  if(detail)FitTrackTopBar("Detalle de rutina",onBack=back)
+  Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+   if(!detail){
+    FitTrackAthleteHeader(name,settings)
+    Text(if(today)"Hoy" else "Mis rutinas",style=MaterialTheme.typography.headlineLarge)
+    if(!today)Text("Rutinas asignadas por tu entrenador",style=MaterialTheme.typography.bodyMedium,color=FitTrackColors.TextSecondary)
    }
-   state.access==RoutineAccess.Revoked || detail && state.detail.phase==AthleteRoutinePhase.Unavailable->{
-    Card(Modifier.fillMaxWidth()){Column(Modifier.padding(24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
-     Text("Esta rutina ya no está disponible.",style=MaterialTheme.typography.headlineMedium)
-     Text("Por protección de datos, los detalles no se muestran. Actualiza el estado de tu entrenador.")
-     FitTrackButton("Volver a mis rutinas",back)
-     FitTrackButton("Ver estado de mi entrenador",viewTrainer)
-    }}
-   }
-   state.relationship.phase==AthleteRoutinePhase.Empty->Text("No tienes entrenador confirmado. Elige uno en Mi entrenador.")
-   state.relationship.phase==AthleteRoutinePhase.Error->{Text("No se pudo consultar tu vínculo.");FitTrackButton("Reintentar",refresh)}
-   detail->{
-    val r=state.detail.value
-    if(state.detail.phase==AthleteRoutinePhase.Content && r!=null){
-     Text(r.name,style=MaterialTheme.typography.headlineMedium)
-     RoutineFacts(r)
-     r.exercises.sortedBy{it.position}.forEach{exercise->
-      Card(Modifier.fillMaxWidth()){Row(Modifier.padding(16.dp),horizontalArrangement=Arrangement.spacedBy(16.dp)){
-       FilledTonalIconButton(onClick={},enabled=false){Text((exercise.position+1).toString())}
-       Column{Text(exercise.name,style=MaterialTheme.typography.titleMedium);Text("${exercise.sets} series × ${exercise.repetitions} repeticiones")}
-      }}
+   val routineSection: @Composable () -> Unit = {
+    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(12.dp)){
+     if(state.access in setOf(RoutineAccess.OfflineCached,RoutineAccess.OfflineCachedEmpty)){
+      FitTrackPreferenceCard{
+       Text(if(detail)"Rutina guardada" else "Tus rutinas guardadas",style=MaterialTheme.typography.titleLarge)
+       Text("Puedes consultar estas rutinas sin conexión. Para completarlas, vuelve a conectarte.")
+       state.syncedAt?.let{Text("Última sincronización: "+it.atZone(ZoneId.of("America/Merida")).format(DateTimeFormatter.ofPattern("d MMM yyyy HH:mm",Locale.forLanguageTag("es-MX"))))}
+       if(!detail)Text(if(state.access==RoutineAccess.OfflineCachedEmpty)"La última actualización no encontró rutinas." else "${resource.value.orEmpty().size} rutinas guardadas en este dispositivo")
+      }
      }
-     r.completedAt?.let{Text("Completada el "+it.atZone(ZoneId.of("America/Merida")).format(DateTimeFormatter.ofPattern("d MMM yyyy 'a las' HH:mm",Locale.forLanguageTag("es-MX"))))}
-     if(r.status==RoutineStatus.CANCELLED)Text("Cancelada por finalización del vínculo.")
-     if(state.access==RoutineAccess.Online && !state.refreshing && canCompleteRoutine(r,state.relationship.value,gymDate()))FitTrackButton("Completar rutina",{confirm=true},enabled=state.pendingId==null)
-    }else ResourceMessage(state.detail.phase,state.detail.error,refresh)
-   }
-   resource.phase==AthleteRoutinePhase.Content->{
-    if(today)Text("Tu rutina del día",style=MaterialTheme.typography.titleLarge)
-    resource.value.orEmpty().forEach{r->Card(Modifier.fillMaxWidth().clickable{open(r.id)}){
-     Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-      Text(r.name,style=MaterialTheme.typography.titleLarge);RoutineFacts(r)
-      Text("${r.exercises.size} ejercicios  ›",color=MaterialTheme.colorScheme.primary)
+     if(state.refreshing && state.access==RoutineAccess.Online){
+      LinearProgressIndicator(Modifier.fillMaxWidth())
+      Text("Actualizando rutinas…",style=MaterialTheme.typography.bodySmall,color=FitTrackColors.TextSecondary)
      }
-    }}
+     if(state.pendingId!=null){
+      Text(state.notice?:"Confirmando cumplimiento…")
+      if(state.completion!=CompletionPhase.Sending)FitTrackButton("Comprobar resultado",check,enabled=!state.checking)
+      if(state.completion==CompletionPhase.Observed)FitTrackButton("He revisado el estado",acknowledge)
+     }else state.notice?.let{Text(it)}
+     if(!detail && !today)AthleteDateFilter(state.date,filter)
+     when{
+      state.access==RoutineAccess.OfflineNoCache->{
+       FitTrackPreferenceCard{
+        Text("Sin conexión",style=MaterialTheme.typography.headlineMedium)
+        Text("No hay rutinas guardadas en este dispositivo.",style=MaterialTheme.typography.titleLarge)
+        Text("Conéctate para cargar tus rutinas. No pudimos comprobar si tienes rutinas asignadas.")
+        FitTrackButton("Reintentar conexión",refresh)
+       }
+      }
+      state.access==RoutineAccess.Revoked || detail && state.detail.phase==AthleteRoutinePhase.Unavailable->{
+       FitTrackPreferenceCard{
+        Text("Esta rutina ya no está disponible.",style=MaterialTheme.typography.headlineMedium)
+        Text("Por protección de datos, los detalles no se muestran. Actualiza el estado de tu entrenador.")
+        FitTrackButton("Ver estado de mi entrenador",viewTrainer)
+       }
+      }
+      state.relationship.phase==AthleteRoutinePhase.Empty->Text("No tienes entrenador confirmado. Elige uno en Mi entrenador.")
+      state.relationship.phase==AthleteRoutinePhase.Error->{Text("No se pudo consultar tu vínculo.");FitTrackButton("Reintentar",refresh)}
+      detail->{
+       val r=state.detail.value
+       if(state.detail.phase==AthleteRoutinePhase.Content && r!=null){
+        Text(r.name,style=MaterialTheme.typography.headlineMedium)
+        Text(r.scheduledDate.spanish(),style=MaterialTheme.typography.bodyMedium,color=FitTrackColors.TextSecondary)
+        RoutineTags(r)
+        Text("Entrenador: "+r.trainer.name,style=MaterialTheme.typography.bodyMedium,color=FitTrackColors.TextSecondary)
+        RoutineStatusChip(r.status)
+        Row(verticalAlignment=Alignment.CenterVertically){
+         Text("Ejercicios",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
+         Text(if(r.exercises.size==1)"1 programado" else "${r.exercises.size} programados",
+       style=MaterialTheme.typography.bodySmall,color=FitTrackColors.TextSecondary)
+        }
+        r.exercises.sortedBy{it.position}.forEach{exercise->
+         FitTrackPreferenceCard{
+          Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+           Surface(shape=androidx.compose.foundation.shape.CircleShape,color=FitTrackColors.PrimaryContainer){
+         Box(Modifier.sizeIn(minWidth=36.dp,minHeight=36.dp).padding(6.dp),contentAlignment=Alignment.Center){
+          Text((exercise.position+1).toString(),color=FitTrackColors.OnPrimaryContainer)
+         }
+        }
+           Column(Modifier.weight(1f)){
+            Text(exercise.name,style=MaterialTheme.typography.titleSmall)
+            Text("${exercise.sets} series × ${exercise.repetitions} repeticiones",style=MaterialTheme.typography.bodySmall,color=FitTrackColors.TextSecondary)
+           }
+          }
+         }
+        }
+        r.completedAt?.let{Text("Completada el "+it.atZone(ZoneId.of("America/Merida")).format(DateTimeFormatter.ofPattern("d MMM yyyy 'a las' HH:mm",Locale.forLanguageTag("es-MX"))))}
+        if(r.status==RoutineStatus.CANCELLED)Text("Cancelada por finalización del vínculo.")
+        if(state.access==RoutineAccess.Online && !state.refreshing && canCompleteRoutine(r,state.relationship.value,gymDate()))FitTrackButton("Completar rutina",{confirm=true},Modifier.fillMaxWidth(),enabled=state.pendingId==null)
+       }else ResourceMessage(state.detail.phase,state.detail.error,refresh)
+      }
+      resource.phase==AthleteRoutinePhase.Content->{
+       if(today)Text("Tu rutina del día",style=MaterialTheme.typography.titleMedium)
+       resource.value.orEmpty().forEach{r->
+        Card(
+         onClick={open(r.id)},modifier=Modifier.fillMaxWidth(),shape=MaterialTheme.shapes.large,
+         colors=CardDefaults.cardColors(containerColor=FitTrackColors.Surface)
+        ){
+         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+          Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+           Text(r.name,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
+           Icon(painterResource(R.drawable.ic_settings_chevron),null,tint=FitTrackColors.TextSecondary)
+          }
+          RoutineTags(r)
+          Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+           Text(r.scheduledDate.format(shortRoutineDate),Modifier.weight(1f),style=MaterialTheme.typography.bodySmall,color=FitTrackColors.TextSecondary)
+           RoutineStatusChip(r.status)
+          }
+          Text("Entrenador: "+r.trainer.name,style=MaterialTheme.typography.bodySmall,color=FitTrackColors.TextSecondary)
+         }
+        }
+       }
+      }
+      resource.phase==AthleteRoutinePhase.Empty->FitTrackPreferenceNote(
+       if(today)"Rutina de hoy" else "Mis rutinas",
+       if(today)"No tienes rutina asignada para hoy." else if(state.date!=null)"No hay resultados para esta fecha." else "Todavía no tienes rutinas asignadas.")
+      else->ResourceMessage(resource.phase,resource.error,refresh)
+     }
+    }
    }
-   resource.phase==AthleteRoutinePhase.Empty->Text(if(today)"No tienes rutina asignada para hoy." else if(state.date!=null)"No hay resultados para esta fecha." else "Todavía no tienes rutinas asignadas.")
-   else->ResourceMessage(resource.phase,resource.error,refresh)
+   if(!detail && today){
+    if(todayContent!=null)todayContent(routineSection)
+    else {
+     if(habitContent!=null)habitContent() else Text(gymDate().spanish(),style=MaterialTheme.typography.bodyMedium,color=FitTrackColors.TextSecondary)
+     routineSection()
+    }
+   }else routineSection()
   }
  }
  }
  }
  if(confirm)FitTrackDialog("Completar rutina","¿Confirmas que realizaste esta rutina?","Confirmar","Cancelar",{confirm=false;complete()},{confirm=false})
 }
-@Composable private fun RoutineFacts(r:Routine){
- Text("${r.muscleGroup} · ${r.level} · ${r.durationMinutes} min",style=MaterialTheme.typography.bodyMedium)
- Text(r.scheduledDate.spanish(),style=MaterialTheme.typography.bodyMedium)
- Text("Entrenador: "+r.trainer.name,style=MaterialTheme.typography.bodyMedium)
- SuggestionChip(onClick={},label={Text(r.status.label())})
+internal val shortRoutineDate=DateTimeFormatter.ofPattern("d MMM yyyy",Locale.forLanguageTag("es-MX"))
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable internal fun RoutineTags(r:Routine){
+ FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+  listOf(r.muscleGroup,r.level,"${r.durationMinutes} min").forEach{
+   FitTrackChip(it,variant=FitTrackChipVariant.Information)
+  }
+ }
+}
+
+@Composable internal fun RoutineStatusChip(status:RoutineStatus){
+ FitTrackChip(status.label(),variant=when(status){
+  RoutineStatus.COMPLETED -> FitTrackChipVariant.Success
+  RoutineStatus.PENDING -> FitTrackChipVariant.Warning
+  else -> FitTrackChipVariant.Neutral
+ })
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun AthleteDateFilter(date:LocalDate?,filter:(LocalDate?)->Unit){
+ var open by remember{mutableStateOf(false)}
+ FitTrackPreferenceCard{
+  FitTrackPreferenceRow(date?.format(shortRoutineDate) ?: "Todas las fechas",
+   "Fecha de entrenamiento",R.drawable.ic_settings_calendar,onClick={open=true})
+ }
+ if(open){
+  val picker=rememberDatePickerState(initialSelectedDateMillis=date?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli())
+  DatePickerDialog(
+   onDismissRequest={open=false},
+   confirmButton={TextButton({
+    picker.selectedDateMillis?.let{filter(pickerDate(it))}
+    open=false
+   },enabled=picker.selectedDateMillis!=null,modifier=Modifier.heightIn(min=48.dp)){Text("Aplicar fecha")}},
+   dismissButton={TextButton({filter(null);open=false},Modifier.heightIn(min=48.dp)){Text("Todas las fechas")}},
+   colors=DatePickerDefaults.colors(containerColor=FitTrackColors.SurfaceElevated)
+  ){DatePicker(picker,showModeToggle=false)}
+ }
 }
 @Composable private fun ResourceMessage(phase:AthleteRoutinePhase,error:String?,retry:()->Unit){
  when(phase){

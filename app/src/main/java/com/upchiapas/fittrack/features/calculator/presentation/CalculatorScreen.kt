@@ -5,6 +5,10 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import com.upchiapas.fittrack.ui.theme.FitTrackColors
+import com.upchiapas.fittrack.ui.theme.FitTrackShapes
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,7 +19,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.*
@@ -25,22 +28,22 @@ import com.upchiapas.fittrack.core.designsystem.components.FitTrackButton
 import java.text.NumberFormat
 import java.util.Locale
 
-private val bg=Color(0xFF141414)
-private val card=Color(0xFF202020)
-private val option=Color(0xFF292929)
-private val pink=Color(0xFFFFB4AB)
-private val border=Color(0xFF777777)
-private val dim=Color(0xFFB3B3B3)
-private val segments=listOf(Color(0xFF60A5FA),Color(0xFF22C55E),Color(0xFFF59E0B),Color(0xFFFF7777))
+private val bg=FitTrackColors.Background
+private val card=FitTrackColors.Surface
+private val option=FitTrackColors.SurfaceElevated
+private val pink=FitTrackColors.OnPrimaryContainer
+private val border=FitTrackColors.Outline
+private val dim=FitTrackColors.TextSecondary
+private val segments=listOf(Color(0xFF60A5FA),FitTrackColors.Success,FitTrackColors.Warning,FitTrackColors.ContentAccent)
 
 @Composable
-fun CalculatorRoute(vm: CalculatorViewModel, back:()->Unit){
+fun CalculatorRoute(vm: CalculatorViewModel){
  val state by vm.state.collectAsStateWithLifecycle()
- CalculatorScreen(state,vm::update,back,vm::calculate)
+ CalculatorScreen(state,vm::update,vm::calculate)
 }
 
 @Composable
-fun CalculatorScreen(state:CalculatorUiState, update:(CalculatorInput)->Unit, back:()->Unit, calculate:()->Unit = {}){
+fun CalculatorScreen(state:CalculatorUiState, update:(CalculatorInput)->Unit, calculate:()->Unit = {}){
  val input=state.input
  val inputAge=input.age.toIntOrNull()
  val activityEnabled=inputAge == null || inputAge >= 3
@@ -55,13 +58,9 @@ fun CalculatorScreen(state:CalculatorUiState, update:(CalculatorInput)->Unit, ba
  val integer=remember { NumberFormat.getIntegerInstance(Locale.forLanguageTag("es-MX")) }
  val decimal=remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("es-MX")).apply { minimumFractionDigits=1; maximumFractionDigits=1 } }
  Column(Modifier.fillMaxSize().background(bg).imePadding().verticalScroll(rememberScrollState()).padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
-  Row(verticalAlignment=Alignment.CenterVertically){
-   IconButton(back,modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).background(card,RoundedCornerShape(12.dp))){ Icon(painterResource(com.upchiapas.fittrack.R.drawable.ic_calc_back),contentDescription="Volver",tint=pink) }
-   Text("Calculadora corporal",fontWeight=FontWeight.SemiBold,fontSize=18.sp,color=Color.White)
-  }
-  Text("Calculadora",fontWeight=FontWeight.Bold,fontSize=28.sp,color=Color.White)
+  Text("Calculadora",style=MaterialTheme.typography.headlineLarge,color=FitTrackColors.TextPrimary)
   Text("Ingresa tus datos para calcular tus resultados",fontSize=14.sp,color=dim)
-  Column(Modifier.fillMaxWidth().background(card,RoundedCornerShape(16.dp)).padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+  Column(Modifier.fillMaxWidth().background(card,FitTrackShapes.large).padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
    Text("Sexo para la fórmula",color=Color.White,fontSize=18.sp,fontWeight=FontWeight.SemiBold)
    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){ Choice("Hombre",input.sex==FormulaSex.MAN,Modifier.weight(1f)){update(input.copy(sex=FormulaSex.MAN))}; Choice("Mujer",input.sex==FormulaSex.WOMAN,Modifier.weight(1f)){update(input.copy(sex=FormulaSex.WOMAN))} }
    Text("Nivel de actividad",color=Color.White,fontSize=18.sp,fontWeight=FontWeight.SemiBold)
@@ -79,7 +78,7 @@ fun CalculatorScreen(state:CalculatorUiState, update:(CalculatorInput)->Unit, ba
   FitTrackButton("Calcular", { focus.clearFocus(); keyboard?.hide(); calculate() }, modifier=Modifier.fillMaxWidth())
   if(result==null) Text("Ingresa tus datos para conocer tus resultados.",fontSize=14.sp,color=dim)
   Column(Modifier.fillMaxWidth().bringIntoViewRequester(resultsRequester),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-  Column(Modifier.fillMaxWidth().background(card,RoundedCornerShape(16.dp)).padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+  Column(Modifier.fillMaxWidth().background(card,FitTrackShapes.large).padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
    Text(if(infant) "Peso para longitud" else "IMC",color=dim,fontSize=12.sp)
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
     Text(result?.bmi?.let{decimal.format(it)} ?: "—",fontSize=36.sp,fontWeight=FontWeight.Bold,color=Color.White)
@@ -109,11 +108,11 @@ fun CalculatorScreen(state:CalculatorUiState, update:(CalculatorInput)->Unit, ba
      }
     }
    }
-   Row { (if(infant) listOf("Bajo","Adecuado","Alto") else listOf("Bajo peso","Normal","Sobrepeso","Obesidad")).forEachIndexed { index, label -> Box(Modifier.weight(1f),contentAlignment=Alignment.Center){Text(label,fontSize=11.sp,color=if(result?.category?.ordinal==index) Color.White else dim,maxLines=1)} } }
+   Row { (if(infant) listOf("Bajo","Adecuado","Alto") else listOf("Bajo peso","Normal","Sobrepeso","Obesidad")).forEachIndexed { index, label -> Box(Modifier.weight(1f),contentAlignment=Alignment.Center){Text(label,fontSize=11.sp,color=if(result?.category?.ordinal==index) Color.White else dim, textAlign=androidx.compose.ui.text.style.TextAlign.Center)} } }
    if(infant && result.category == null) Text("No hay referencia OMS disponible para estos datos (longitud: 45 a 110 cm).",fontSize=12.sp,color=dim)
    else if(result!=null && result.age in 2..19 && result.category == null)Text("La interpretación requiere percentiles por edad y sexo; referencia no disponible.",fontSize=12.sp,color=dim)
   }
-  Row(Modifier.fillMaxWidth().background(card,RoundedCornerShape(16.dp)).padding(16.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)){
+  Row(Modifier.fillMaxWidth().background(card,FitTrackShapes.large).padding(16.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)){
    Column(Modifier.weight(1f)){Text(result?.basal?.let{integer.format(it)} ?: "—",fontSize=24.sp,fontWeight=FontWeight.Bold,color=Color.White);Text("Metabolismo basal · kcal/día",fontSize=12.sp,color=dim)}
    Column(Modifier.weight(1f)){Text(result?.maintenance?.let{integer.format(it)} ?: "—",fontSize=24.sp,fontWeight=FontWeight.Bold,color=Color.White);Text(if(result != null && result.age < 19) "Energía diaria · kcal/día" else "Mantenimiento · kcal/día",fontSize=12.sp,color=dim)}
   }
@@ -126,12 +125,12 @@ fun CalculatorScreen(state:CalculatorUiState, update:(CalculatorInput)->Unit, ba
 }
 
 @Composable private fun Choice(label:String,selected:Boolean,modifier:Modifier=Modifier,enabled:Boolean=true,click:()->Unit){
- Box(modifier.heightIn(min=48.dp).background(if(selected)bg else option,RoundedCornerShape(12.dp)).border(1.dp,if(selected)border else Color.Transparent,RoundedCornerShape(12.dp)).clickable(enabled=enabled,onClick=click),contentAlignment=Alignment.Center){Text(label,color=if(selected)pink else Color.White,fontSize=14.sp)}
+ Box(modifier.heightIn(min=48.dp).background(if(selected)bg else option,FitTrackShapes.small).border(1.dp,if(selected)border else Color.Transparent,FitTrackShapes.small).selectable(selected=selected,enabled=enabled,role=Role.RadioButton,onClick=click),contentAlignment=Alignment.Center){Text(label,color=if(selected)pink else Color.White,fontSize=14.sp)}
 }
 @Composable private fun Entry(label:String,value:String,unit:String,example:String,error:Boolean,keyboard:KeyboardType,change:(String)->Unit){
  Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
   Text(label,color=Color.White,fontSize=14.sp)
-  OutlinedTextField(value,change,Modifier.fillMaxWidth(),singleLine=true,isError=error,keyboardOptions=KeyboardOptions(keyboardType=keyboard),placeholder={Text(example,color=dim)},trailingIcon={Text(unit,color=dim)},shape=RoundedCornerShape(12.dp),colors=OutlinedTextFieldDefaults.colors(focusedContainerColor=card,unfocusedContainerColor=card,focusedBorderColor=border,unfocusedBorderColor=border,focusedTextColor=Color.White,unfocusedTextColor=Color.White))
+  OutlinedTextField(value,change,Modifier.fillMaxWidth().semantics { contentDescription = label },singleLine=true,isError=error,keyboardOptions=KeyboardOptions(keyboardType=keyboard),placeholder={Text(example,color=dim)},trailingIcon={Text(unit,color=dim)},shape=FitTrackShapes.small,colors=OutlinedTextFieldDefaults.colors(focusedContainerColor=card,unfocusedContainerColor=card,focusedBorderColor=border,unfocusedBorderColor=border,focusedTextColor=Color.White,unfocusedTextColor=Color.White))
   if(error) Text("Ingresa un valor válido.",color=MaterialTheme.colorScheme.error,fontSize=12.sp)
  }
 }

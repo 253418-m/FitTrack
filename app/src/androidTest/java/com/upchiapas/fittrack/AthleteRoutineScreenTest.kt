@@ -1,4 +1,5 @@
 package com.upchiapas.fittrack
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import org.junit.Rule
@@ -19,6 +20,33 @@ class AthleteRoutineScreenTest{
  private val t=PublicMember("t","Luis","luis")
  private val r=Routine("r","link",a,t,gymDate(),"Pecho y tríceps","Pecho","Intermedio",55,RoutineStatus.PENDING,null,Instant.EPOCH,Instant.EPOCH,1,listOf(RoutineExercise("e","Press de banca",4,10,0)))
  private fun state(row:Routine=r)=AthleteRoutineState(relationship=AthleteResource(AthleteRoutinePhase.Content,CoachingRelationship("link",a,t,Instant.EPOCH,null,null,null)),today=AthleteResource(AthleteRoutinePhase.Content,listOf(row)),list=AthleteResource(AthleteRoutinePhase.Content,listOf(row)),detail=AthleteResource(AthleteRoutinePhase.Content,row),selectedId=row.id)
+ @Test fun onlyDetailShowsBackAndReturnsToOrigin(){
+  val detail=mutableStateOf(false)
+  val today=mutableStateOf(true)
+  rule.setContent{AthleteTestTheme{
+   AthleteRoutineScreen(state(),today.value,"Ana",detail.value,back={detail.value=false})
+  }}
+  rule.onNodeWithContentDescription("Volver").assertDoesNotExist()
+  rule.runOnIdle{today.value=false}
+  rule.onNodeWithContentDescription("Volver").assertDoesNotExist()
+  rule.runOnIdle{detail.value=true}
+  rule.onNodeWithContentDescription("Volver").performClick()
+  rule.onNodeWithText("Mis rutinas").assertExists()
+ }
+ @Test fun calendarAppliesAndClearsTheSelectedDate(){
+  val date=java.time.LocalDate.of(2026,11,28)
+  val selected=mutableStateOf<java.time.LocalDate?>(date)
+  rule.setContent{AthleteTestTheme{
+   AthleteRoutineScreen(state().copy(date=selected.value),false,"Ana",filter={selected.value=it})
+  }}
+  rule.onNodeWithText("28 nov 2026").performClick()
+  rule.onNodeWithText("29 de noviembre de 2026",substring=true,useUnmergedTree=true).performClick()
+  rule.onNodeWithText("Aplicar fecha").performClick()
+  rule.runOnIdle{assertEquals(date.plusDays(1),selected.value)}
+  rule.onNodeWithText("29 nov 2026").performClick()
+  rule.onNodeWithText("Todas las fechas").performClick()
+  rule.runOnIdle{assertNull(selected.value)}
+ }
  @Test fun todayFixture(){rule.setContent{AthleteTestTheme{AthleteRoutineScreen(state(),true,"Ana")}};rule.onNodeWithText("Tu rutina del día").assertExists();saveCoachingEvidence(rule.onRoot(),"p02c-today-fixture")}
  @Test fun listFixture(){rule.setContent{AthleteTestTheme{AthleteRoutineScreen(state(),false,"Ana")}};rule.onNodeWithText("Mis rutinas").assertExists();rule.onNodeWithText("Todas las fechas",substring=true).assertExists();saveCoachingEvidence(rule.onRoot(),"p02c-list-fixture")}
  @Test fun detailConfirmAndCancel(){var calls=0;rule.setContent{AthleteTestTheme{AthleteRoutineScreen(state(),false,"Ana",true,complete={calls++})}};rule.onNodeWithText("Press de banca").assertExists();saveCoachingEvidence(rule.onRoot(),"p02c-detail-fixture");rule.onNodeWithText("Completar rutina").performScrollTo().performClick();rule.onNodeWithText("Cancelar").performClick();assertEquals(0,calls);rule.onNodeWithText("Completar rutina").performClick();rule.onNodeWithText("Confirmar").performClick();assertEquals(1,calls)}

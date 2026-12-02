@@ -1,5 +1,14 @@
 # Inventario de mockups aprobados v5.0 y FitTrack v6.1
 
+## Vigencia de las referencias V01
+
+Las decisiones autorizadas y las reglas y requisitos vigentes prevalecen sobre los mockups. Los archivos originales conservan el diseño de referencia.
+
+- **03 y 24, adaptados.** Se muestran un total diario y su progreso. La separación técnica entre pasos registrados localmente y pasos recibidos por el servidor queda en la sincronización interna. **03.G, excluido** por representar el restablecimiento manual retirado.
+- **13 y 15, adaptados.** El formulario se abre con Escribir opinión o Editar opinión. La opinión confirmada vuelve a la tarjeta y el aviso dura lo que permite el Snackbar. Los borradores se conservan ante errores o resultados inciertos.
+- **07, 08 y 16, adaptados.** La barra conserva las cuatro pestañas autorizadas del entrenador. El detalle 17 conserva el acceso a rutinas vinculadas.
+- **25, adaptado.** Contáctame recibe consultas, comentarios y sugerencias y conserva el acceso de correo independiente.
+
 Las referencias definitivas 04 y 04.A guían la calculadora. Como ajuste autorizado posterior, la barra del entrenador incluye Calculadora en segunda posición.
 
 
@@ -187,7 +196,7 @@ La columna «base» identifica referencias existentes por número de la tabla an
 | HU17 Room offline | 05, 06 | Offline lista/detalle; sin caché; sesión offline expirada; reconexión | Pendiente |
 | HU18 Registrar/corregir hábito | 03 | Persistencia remota, 409, error al guardar | Pendiente |
 | HU19 Progreso diario | 03 | Día sin registro, confirmado y fallo API | Pendiente |
-| HU20 Pasos | 24, 03 | Progreso confirmado, permiso, reinicio y manual | Pendiente |
+| HU20 Pasos | 24, 03 | Adaptados a un contador diario, progreso y permiso. Conciliación interna. | Comparación integral pendiente |
 | HU21 Háptica | 03 | Confirmación visual tras guardado; vibración se verifica físicamente | Pendiente |
 | HU22 Biometría | 22, 23 | JWT expirado, cancelación y alternativa | Pendiente |
 | HU23 FCM | pág. 25, 14, 16, 05 | Permiso/canal, sesión expirada y destino protegido | Pendiente |
@@ -247,7 +256,7 @@ Ruta externa: `FitTrack-references/mockups-v5.1/`. Cada nombre siguiente existe 
 | HU15 | 05, 06 / 06.A | BASE_REVIEWED | Lista/detalle; vacío y error con componentes existentes, autorización se prueba aparte. |
 | HU16 | 07, 09, 10 | PARTIAL | Editar/borrar; falta confirmación de eliminación. |
 | HU17 | 05, 06 / 05.A–D, 06.A | PARTIAL | Variantes offline vistas; **falta expiración JWT offline** y etiquetas corregidas. |
-| HU18 | 03 / 03, 24 | MISSING | Falta diálogo de restablecimiento y estados guardar/error/409. |
+| HU18 | 03 / 03, 24 | MISSING | El restablecimiento manual está excluido. Aplican los estados de guardado, error y conflicto. |
 | HU19 | 03 / 03 | PARTIAL | Progreso base; falta día sin registro y error API. |
 | HU20 | 24 / 24 | PARTIAL | Activo visto; faltan permiso rechazado, sensor ausente y detenido. |
 | HU21 | 03 / 03 | REUSABLE_COMPONENT | Éxito confirmado reutilizable; vibración se demuestra en dispositivo físico. |
@@ -257,7 +266,7 @@ Ruta externa: `FitTrack-references/mockups-v5.1/`. Cada nombre siguiente existe 
 | HU31 | 11, 14, 15 / 11-16 | PARTIAL | Bases de vínculo; nueva imagen solo búsqueda vacía; error/expiración pendientes. |
 | HU32 | 18 / 07-10 | PARTIAL | Identidad y Copiar visibles; comprobar UUID completo al copiar; Compartir es HU28 Could. |
 
-**Wireframes obligatorios aún insuficientes:** expiración offline (HU03/HU17); confirmación de restablecimiento y fallo/409 de hábitos (HU18); configuración de entrenador (HU04/HU06/HU22/HU23); permiso/sensor de pasos (HU20); separación de estados biométricos (HU22); contacto carga/éxito/error (HU06); solicitud y fin con confirmación (HU10–HU12); permiso FCM y destino protegido (HU23). No hace falta un frame por código HTTP: error, reintento, confirmación y carga pueden reutilizar componentes del sistema de diseño si el wireframe muestra el comportamiento relevante. La cobertura visual **permanece parcial**; la dirección de diseño base está revisada y las 13 referencias están registradas.
+**Wireframes obligatorios aún insuficientes:** expiración offline (HU03/HU17); fallo/409 de hábitos (HU18); configuración de entrenador (HU04/HU06/HU22/HU23); permiso/sensor de pasos (HU20); separación de estados biométricos (HU22); contacto carga/éxito/error (HU06); solicitud y fin con confirmación (HU10–HU12); permiso FCM y destino protegido (HU23). No hace falta un frame por código HTTP: error, reintento, confirmación y carga pueden reutilizar componentes del sistema de diseño si el wireframe muestra el comportamiento relevante. La cobertura visual **permanece parcial**; la dirección de diseño base está revisada y las 13 referencias están registradas.
 
 ## Complemento visual 03.R.3.1
 
@@ -267,21 +276,21 @@ Se inspeccionaron únicamente los cuatro PNG nuevos. Inventario recursivo: **17 
 |---|---|---|
 | 03.E · `03.E Hábitos - Error de guardado.png` | Atleta / P03 / HU18, RF-08/RF-53/RF-55/RF-56 | Aceptada: cinco hábitos, meta 3/5, 2/5 confirmados y cambio fallido separado; Reintentar/Descartar. No incrementar progreso ni encolar escrituras offline automáticamente. |
 | 03.F · `03.F Hábitos - Conflicto de actualización.png` | Atleta / P03 / HU18, RF-55/RF-56 | Aceptada: cinco hábitos, Progreso desactualizado, Recargar progreso y bloqueo temporal. Representa 409; etiquetar cifras como última información conocida y nunca sobrescribir concurrentemente. |
-| 03.G · `03.G Hábitos - Restablecer registro diario.png` | Atleta / P03 / HU18, RF-55 | Diálogo aceptado: Cancelar/Restablecer y advertencia de rachas/historial. DELETE exige confirmación; no aprueba política física/lógica de borrado. |
+| 03.G · `03.G Hábitos - Restablecer registro diario.png` | Atleta / P03 / HU18, RF-55 | **Obsoleto y excluido en V01.** El cambio de día es automático según America/Merida y conserva historial y rachas. |
 | 19.B · `19.B Configuración - Entrenador.png` | Entrenador / transversal / HU04/HU06/HU22/HU23, RF-04/RF-37/RF-41/RF-47 | Aceptada con ajustes: cambiar Detalle De Rutina por Configuración, Rol asignado verificado por Rol de la cuenta y retirar versión. No muestra recordatorio ni pasos. No se solicita rediseño. |
 
 03.E y 03.F corresponden a las versiones corregidas observadas: mantienen los cinco hábitos originales y distinguen error/409 del progreso confirmado. No se encontraron alternativas obsoletas con esos IDs en el inventario actual.
 
 ### Actualización de cobertura (prevalece sobre brechas anteriores)
 
-Las 26 HU Must siguen mapeadas. HU18 pasa de MISSING a **PARTIAL**: ya existen error, conflicto y confirmación de restablecimiento; faltan guardado en progreso y resultado del día sin registro. La configuración de entrenador pasa de no comprobada a **BASE_REVIEWED** con ajustes 19.B. Esto mejora HU04/HU06/HU22/HU23 sin demostrar sus operaciones.
+Las 26 HU Must siguen mapeadas. HU18 pasa de MISSING a **PARTIAL**: ya existen referencias de error y conflicto de guardado; faltan guardado en progreso y resultado del día sin registro. La configuración de entrenador pasa de no comprobada a **BASE_REVIEWED** con ajustes 19.B. Esto mejora HU04/HU06/HU22/HU23 sin demostrar sus operaciones.
 
 | Caso restante | Estado | Evidencia y acción mínima |
 |---|---|---|
 | Sesión expirada offline · HU03/HU17 | MISSING | Falta referencia que bloquee lectura y ofrezca login/conexión. |
-| Permiso de actividad rechazado/sensor ausente · HU20 | PARTIAL | 24 ofrece alternativa manual; falta representar rechazo permanente/Ajustes y ausencia real. |
+| Permiso de actividad rechazado/sensor ausente · HU20 | PARTIAL | 24 se adapta al seguimiento voluntario por sensor, con Ajustes cuando procede. La alternativa manual está excluida. |
 | Contactame carga/éxito/error · HU06 | REUSABLE_COMPONENT | Formulario 25 más carga, error/reintento y confirmación existentes pueden representar estados; texto de éxito debe decir Mensaje registrado correctamente. Falta cotejo visual de composición, sin nueva pantalla independiente. |
-| Confirmaciones de solicitudes/fin · HU10–HU12 | REUSABLE_COMPONENT | Diálogo confirmado 03.G aporta patrón Cancelar/acción; reutilizar con texto específico y resultado, sin frame por código HTTP. |
+| Confirmaciones de solicitudes/fin · HU10–HU12 | REUSABLE_COMPONENT | Reutilizar el diálogo compartido con texto específico en operaciones vigentes. |
 | Estados biométricos · HU22 | PARTIAL | 22/23 y 20-23 cubren base/no disponible; diferenciar temporal, sin configurar, cancelación y éxito mediante interfaz nativa. |
 | Permiso FCM y destino protegido · HU23 | PARTIAL | Lámina original cubre cuatro eventos; falta referencia de permiso y sesión expirada al abrir destino. |
 

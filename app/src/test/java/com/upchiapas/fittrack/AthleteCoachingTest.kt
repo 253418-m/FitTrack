@@ -92,20 +92,42 @@ class AthleteCoachingTest {
  }
  @Test fun realEligibilityRequiredAndDraftSurvivesBusinessError()=runTest{
   val f=CoachingFake().apply{own=MyReview(null,false)};val s=CoachingSession();val v=vm(f,s);runCurrent();v.profile("t");runCurrent()
-  v.editReview(5,"texto");v.saveReview();runCurrent();assertEquals(0,f.writes)
-  f.own=MyReview(null,true);v.profile("t");runCurrent();assertEquals(5,v.state.value.draft!!.rating)
+  v.beginReview();v.editReview(5,"texto");v.saveReview();runCurrent();assertEquals(0,f.writes);assertNull(v.state.value.draft)
+  f.own=MyReview(null,true);v.profile("t");runCurrent();v.beginReview();v.editReview(5,"texto")
   f.mutationError=CoachingFailure("REVIEW_NOT_ELIGIBLE");f.own=MyReview(null,false)
   v.saveReview();runCurrent();assertEquals("texto",v.state.value.draft!!.comment);assertFalse(v.state.value.mine.value!!.eligible)
   s.logout();runCurrent()
  }
  @Test fun ratingMustBeSelectedUnicodeLimitAndEditing()=runTest{
   val f=CoachingFake();val s=CoachingSession();val v=vm(f,s);runCurrent();v.profile("t");runCurrent()
-  assertEquals(0,v.state.value.draft!!.rating);v.saveReview();assertEquals(0,f.writes)
+  assertNull(v.state.value.draft)
+  v.beginReview()
+  assertEquals(ReviewDraft("t"),v.state.value.draft);v.saveReview();assertEquals(0,f.writes)
   v.editReview(4,"😀".repeat(501));v.saveReview();assertEquals(0,f.writes)
-  v.editReview(comment="😀".repeat(500));v.saveReview();runCurrent()
-  assertEquals(1,f.writes);assertEquals(500,reviewCharacterCount(f.own.review!!.comment!!))
-  assertEquals(4,v.state.value.draft!!.rating)
-  v.editReview(3,"editado");v.saveReview();runCurrent();assertEquals(3,f.own.review!!.rating);s.logout();runCurrent()
+  val origin=Any()
+  val events=mutableListOf<CoachingConfirmation>()
+  backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)){v.confirmations.collect{events.add(it)}}
+  f.mutationGate=CompletableDeferred()
+  v.editReview(comment="😀".repeat(500));v.saveReview(origin);runCurrent()
+  assertEquals(CoachingMutationPhase.Sending,v.state.value.mutation)
+  assertEquals(500,reviewCharacterCount(v.state.value.draft!!.comment))
+  assertTrue(events.isEmpty())
+  v.saveReview(origin);runCurrent();assertEquals(1,f.writes)
+  f.mutationGate!!.complete(Unit);runCurrent()
+  val published=v.state.value.mine.value!!.review!!
+  assertEquals(500,reviewCharacterCount(published.comment!!));assertNull(v.state.value.draft)
+  assertNull(v.state.value.message)
+  assertEquals(listOf(CoachingConfirmation(origin,"Opinión guardada correctamente.")),events)
+  assertTrue(v.confirmations.replayCache.isEmpty())
+  v.beginReview()
+  assertEquals(ReviewDraft("t",published.rating,published.comment),v.state.value.draft)
+  v.editReview(3,"editado");v.saveReview(origin);runCurrent()
+  assertEquals(3,v.state.value.mine.value!!.review!!.rating)
+  assertEquals(published.id,v.state.value.mine.value!!.review!!.id)
+  assertEquals(2,f.writes);assertNull(v.state.value.draft)
+  assertEquals("Opinión actualizada correctamente.",events.last().message)
+  assertEquals(2,events.size)
+  s.logout();runCurrent()
  }
  @Test fun obsoleteSearchCannotReplaceNewResults()=runTest{
   val f=CoachingFake().apply{uncooperative=true;searchGate=CompletableDeferred()};val s=CoachingSession();val v=vm(f,s);runCurrent()
@@ -122,11 +144,31 @@ class AthleteCoachingTest {
   f.pageError=true;v.loadReviews();runCurrent();assertEquals(20,v.state.value.reviews.nextOffset)
   assertEquals(20,v.state.value.reviews.items.size)
   f.pageError=false;v.loadReviews();runCurrent();assertEquals(21,v.state.value.reviews.items.size);assertEquals(22,v.state.value.reviews.nextOffset)
-  v.editReview(5,"texto");f.applyBeforeError=true;f.mutationError=CoachingFailure("TIMEOUT",true)
+  v.beginReview();v.editReview(5,"texto");f.applyBeforeError=true;f.mutationError=CoachingFailure("TIMEOUT",true)
   v.saveReview();runCurrent();assertEquals(CoachingMutationPhase.Observed,v.state.value.mutation)
   assertEquals("texto",v.state.value.mine.value!!.review!!.comment)
+  assertEquals("texto",v.state.value.draft!!.comment)
   v.saveReview();assertEquals(1,f.writes)
-  v.acknowledgeObserved();runCurrent();assertNull(v.state.value.pending);s.logout();runCurrent()
+  v.acknowledgeObserved();runCurrent();assertNull(v.state.value.pending);assertNull(v.state.value.draft)
+  v.beginReview();assertEquals(ReviewDraft("t",5,"texto"),v.state.value.draft);s.logout();runCurrent()
+ }
+ @Test fun unmatchedReviewKeepsDraftAfterAcknowledgementWithoutPublishingSuccess()=runTest{
+  val f=CoachingFake().apply{mutationError=CoachingFailure("TIMEOUT",true)}
+  val s=CoachingSession();val v=vm(f,s);runCurrent();v.profile("t");runCurrent()
+  v.beginReview();v.editReview(2,"Mi borrador")
+  val events=mutableListOf<CoachingConfirmation>()
+  backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)){v.confirmations.collect{events.add(it)}}
+  v.saveReview(Any());runCurrent()
+  assertEquals(CoachingMutationPhase.Observed,v.state.value.mutation)
+  assertEquals(ReviewDraft("t",2,"Mi borrador"),v.state.value.draft)
+  v.profile("u");runCurrent();v.beginReview()
+  assertNull(v.state.value.mine.value!!.review)
+  assertEquals("t",v.state.value.draft!!.trainerId)
+  v.profile("t");runCurrent();v.acknowledgeObserved();runCurrent()
+  assertNull(v.state.value.pending)
+  assertEquals(ReviewDraft("t",2,"Mi borrador"),v.state.value.draft)
+  assertTrue(events.isEmpty());assertEquals(1,f.writes)
+  s.logout();runCurrent();assertNull(v.state.value.draft)
  }
  @Test fun duplicateInitialRefreshUsesOneQuery()=runTest{
   val f=CoachingFake().apply{currentGate=CompletableDeferred()};val s=CoachingSession();val v=vm(f,s);runCurrent()
@@ -152,7 +194,7 @@ class AthleteCoachingTest {
  }
  @Test fun reloadCannotOverwriteDifferentProfileOrOpinionAndBlocksSecondWrite()=runTest{
   val f=CoachingFake().apply{uncooperative=true}
-  val s=CoachingSession();val v=vm(f,s);runCurrent();v.profile("t");runCurrent();v.editReview(5,"primera")
+  val s=CoachingSession();val v=vm(f,s);runCurrent();v.profile("t");runCurrent();v.beginReview();v.editReview(5,"primera")
   f.currentGate=CompletableDeferred();v.saveReview();runCurrent()
   assertTrue(v.state.value.reloading);v.saveReview();assertEquals(1,f.writes)
   val delayed=f.currentGate!!;f.currentGate=null
@@ -160,8 +202,25 @@ class AthleteCoachingTest {
   assertEquals("u",v.state.value.profile.value!!.id);assertNull(v.state.value.mine.value!!.review)
   delayed.complete(Unit);runCurrent()
   assertEquals("u",v.state.value.profile.value!!.id);assertNull(v.state.value.mine.value!!.review)
-  assertFalse(v.state.value.reloading);assertEquals("u",v.state.value.draft!!.trainerId)
+  assertFalse(v.state.value.reloading);assertNull(v.state.value.draft)
+  v.beginReview();assertEquals(ReviewDraft("u"),v.state.value.draft)
   s.logout();runCurrent()
+ }
+ @Test fun cancelledOwnReviewReadCannotReplaceConfirmedWrite()=runTest{
+  val f=CoachingFake().apply{uncooperative=true;own=MyReview(review("previous"),true)}
+  val s=CoachingSession();val v=vm(f,s);runCurrent();v.profile("t");runCurrent()
+  v.beginReview();v.editReview(5,"Opinión actualizada")
+  val staleRead=CompletableDeferred<Unit>()
+  f.mineGate=staleRead;v.profile("t");runCurrent()
+  f.mineGate=null
+  v.saveReview();runCurrent()
+  assertEquals("Opinión actualizada",v.state.value.mine.value?.review?.comment)
+  assertNull(v.state.value.draft)
+  staleRead.complete(Unit);runCurrent()
+  assertEquals("Opinión actualizada",v.state.value.mine.value?.review?.comment)
+  assertNull(v.state.value.draft)
+  s.logout();runCurrent()
+  assertNull(v.state.value.mine.value)
  }
  @Test fun paginationResetRejectsLatePageForSameProfile()=runTest{
   val f=CoachingFake().apply{uncooperative=true;pageItems=(0 until 25).map{review("old$it")}}

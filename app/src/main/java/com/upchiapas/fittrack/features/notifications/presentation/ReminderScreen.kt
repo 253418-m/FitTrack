@@ -1,22 +1,23 @@
 package com.upchiapas.fittrack.features.notifications.presentation
 
 import android.Manifest
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import com.upchiapas.fittrack.R
+import com.upchiapas.fittrack.core.designsystem.components.*
+import com.upchiapas.fittrack.ui.theme.FitTrackColors
+import com.upchiapas.fittrack.ui.theme.FitTrackTheme
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -112,55 +113,68 @@ private fun openNotificationSettings(context: Context) {
 internal fun ReminderScreen(preference: ReminderPreference, allowed: Boolean, back: () -> Unit,
                            change: (ReminderPreference) -> Unit, settings: () -> Unit) {
     var selecting by remember { mutableStateOf(false) }
-    val accent = Color(0xFFFFB4AB)
-    val muted = Color(0xFFB3B3B3)
-    val foreground = Color(0xFFF5F5F5)
+    var requestedTime by remember { mutableStateOf<LocalTime?>(null) }
     val formatted = remember(preference.time) {
         preference.time.format(DateTimeFormatter.ofPattern("h:mm a", Locale.forLanguageTag("es-MX")))
     }
-    Column(Modifier.fillMaxSize().background(Color(0xFF141414)).verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = back) { Text("‹", color = accent) }
-            Text("Recordatorio diario", color = foreground, style = MaterialTheme.typography.titleMedium)
-        }
-        Text("Recordatorio diario", color = foreground, style = MaterialTheme.typography.headlineMedium)
-        Text("Recibe un aviso si tu meta de hábitos sigue pendiente.", color = muted)
-        Column(Modifier.fillMaxWidth().background(Color(0xFF202020), RoundedCornerShape(16.dp)).padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("◷", color = accent)
-                Column(Modifier.weight(1f)) {
-                    Text("Recordatorio de hábitos", color = foreground)
-                    Text(if (!preference.enabled) "Desactivado" else if (allowed) "Activado" else "Bloqueado por Android", color = muted)
-                }
-                Switch(preference.enabled, { change(preference.copy(enabled = it)) },
-                    colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFFDC2626)))
+    FitTrackSecondaryScreen("Recordatorio diario", back) {
+        Text("Recibe un aviso si tu meta de hábitos sigue pendiente.", color = FitTrackColors.TextSecondary,
+            style = MaterialTheme.typography.bodyMedium)
+        FitTrackPreferenceCard {
+            val status = when {
+                !preference.enabled -> "Desactivado"
+                !allowed -> "Bloqueado por Android"
+                else -> "Activado"
             }
-            HorizontalDivider(color = Color(0xFF353535))
-            TextButton(onClick = { selecting = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("▦", color = accent)
-                Column(Modifier.padding(start = 10.dp).weight(1f)) {
-                    Text("Hora del recordatorio", color = foreground)
-                    Text(formatted, color = muted)
-                }
-                Text("›", color = muted)
+            FitTrackPreferenceRow("Recordatorio de hábitos", status, R.drawable.ic_settings_clock) {
+                FitTrackPreferenceSwitch("Recordatorio de hábitos", preference.enabled,
+                    { change(preference.copy(enabled = it)) })
             }
+            HorizontalDivider()
+            FitTrackPreferenceRow("Hora del recordatorio", formatted, R.drawable.ic_settings_calendar,
+                onClick = { selecting = true })
         }
-        Column(Modifier.fillMaxWidth().background(Color(0xFF292929), RoundedCornerShape(12.dp)).padding(12.dp)) {
-            Text("ⓘ  Según tu progreso confirmado", color = accent)
-            Text("FitTrack comprueba tu registro antes de enviar el aviso.", color = foreground)
-            if (!allowed) TextButton(settings) { Text("Abrir ajustes de notificaciones", color = accent) }
-        }
+        if (requestedTime == preference.time) FitTrackPreferenceNote(
+            "Horario actualizado", "Hora del recordatorio: $formatted",
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite }, accent = FitTrackColors.Success
+        )
+        FitTrackPreferenceNote("Según tu progreso confirmado",
+            "FitTrack comprueba tu registro antes de enviar el aviso.")
+        if (!allowed) FitTrackButton("Abrir ajustes de notificaciones", settings, Modifier.fillMaxWidth())
     }
     if (selecting) {
-        val picker = rememberTimePickerState(preference.time.hour, preference.time.minute, is24Hour = false)
-        AlertDialog(onDismissRequest = { selecting = false }, title = { Text("Hora del recordatorio") },
+        val picker = rememberTimePickerState(preference.time.hour, preference.time.minute, is24Hour = true)
+        AlertDialog(
+            onDismissRequest = { selecting = false },
+            title = { Text("Seleccionar hora") },
             text = { TimeInput(picker) },
-            confirmButton = { TextButton({ change(preference.copy(time = LocalTime.of(picker.hour, picker.minute))); selecting = false }) { Text("Confirmar") } },
-            dismissButton = { TextButton({ selecting = false }) { Text("Cancelar") } })
+            containerColor = FitTrackColors.SurfaceElevated,
+            confirmButton = {
+                TextButton({
+                    val time = LocalTime.of(picker.hour, picker.minute)
+                    requestedTime = time.takeIf { it != preference.time }
+                    change(preference.copy(time = time))
+                    selecting = false
+                }, Modifier.heightIn(min = 48.dp)) { Text("Confirmar") }
+            },
+            dismissButton = {
+                TextButton({ selecting = false }, Modifier.heightIn(min = 48.dp)) { Text("Cancelar") }
+            }
+        )
     }
 }
 
-@Preview @Composable private fun ReminderActivePreview() = ReminderScreen(ReminderPreference(true), true, {}, {}, {})
-@Preview @Composable private fun ReminderOffPreview() = ReminderScreen(ReminderPreference(), true, {}, {}, {})
-@Preview @Composable private fun ReminderBlockedPreview() = ReminderScreen(ReminderPreference(true), false, {}, {}, {})
+@Preview(widthDp = 390, heightDp = 844)
+@Composable private fun ReminderActivePreview() = FitTrackTheme {
+    ReminderScreen(ReminderPreference(true), true, {}, {}, {})
+}
+
+@Preview(widthDp = 390, heightDp = 844)
+@Composable private fun ReminderOffPreview() = FitTrackTheme {
+    ReminderScreen(ReminderPreference(), true, {}, {}, {})
+}
+
+@Preview(widthDp = 390, heightDp = 844)
+@Composable private fun ReminderBlockedPreview() = FitTrackTheme {
+    ReminderScreen(ReminderPreference(true), false, {}, {}, {})
+}

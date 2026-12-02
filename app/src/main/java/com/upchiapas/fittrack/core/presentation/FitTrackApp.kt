@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.*
@@ -22,8 +21,6 @@ import com.upchiapas.fittrack.features.biometrics.presentation.ForgetAccountDial
 import com.upchiapas.fittrack.features.biometrics.domain.BiometricPurpose
 import com.upchiapas.fittrack.features.biometrics.domain.BiometricAvailability
 import com.upchiapas.fittrack.features.contact.presentation.ContactScreen
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 
 @Serializable data object LoginDestination
 @Serializable data object RegisterDestination
@@ -34,6 +31,8 @@ import androidx.compose.foundation.verticalScroll
 @Serializable data object TrainerIdentityDestination
 @Serializable data object CalculatorDestination
 @Serializable data object SettingsDestination
+@Serializable data object NotificationPreferencesDestination
+@Serializable data object BiometricSettingsDestination
 @Serializable data object ReminderDestination
 @Serializable data object ContactDestination
 
@@ -65,12 +64,13 @@ internal fun FitTrackApp(
 }
 @Composable
 internal fun AthleteNavigationBar(selected:Int,onSelect:(Int)->Unit) {
-    NavigationBar {
-        listOf("Hoy","Calculadora","Rutinas","Entrenador").forEachIndexed { index,label ->
-            NavigationBarItem(selected=selected==index,onClick={onSelect(index)},
-                icon={Icon(androidx.compose.ui.res.painterResource(listOf(com.upchiapas.fittrack.R.drawable.ic_nav_home,com.upchiapas.fittrack.R.drawable.ic_nav_calculator,com.upchiapas.fittrack.R.drawable.ic_nav_routine,com.upchiapas.fittrack.R.drawable.ic_nav_trainer)[index]),contentDescription=null)},label={Text(label)})
+    val labels = listOf("Hoy", "Calculadora", "Rutinas", "Entrenador")
+    val icons = listOf(com.upchiapas.fittrack.R.drawable.ic_nav_home, com.upchiapas.fittrack.R.drawable.ic_nav_calculator, com.upchiapas.fittrack.R.drawable.ic_nav_routine, com.upchiapas.fittrack.R.drawable.ic_nav_trainer)
+    FitTrackBottomBar(labels.mapIndexed { index, label ->
+        FitTrackDestination(index.toString(), label) {
+            Icon(androidx.compose.ui.res.painterResource(icons[index]), contentDescription = null)
         }
-    }
+    }, selected.toString(), { onSelect(it.toInt()) })
 }
 @Composable
 private fun PublicNavigation(
@@ -199,8 +199,16 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Un
             key(athleteTab) {
                 com.upchiapas.fittrack.features.routines.presentation.AthleteRoutineRoute(
                     routineVm, athleteTab == 0, user.name, { nav.navigate(SettingsDestination) },
-                    habitContent = { com.upchiapas.fittrack.features.habits.presentation.HabitRoute(habitVm,user.id,stepVm) { nav.navigate(StepDestination) { launchSingleTop=true } } },
-                    refreshHabits = habitVm::refresh, viewTrainer = ::openCoaching)
+                    refreshHabits = habitVm::refresh,
+                    viewTrainer = ::openCoaching,
+                    todayContent = { routineContent ->
+                        com.upchiapas.fittrack.features.habits.presentation.HabitRoute(
+                            habitVm, user.id, stepVm,
+                            openSteps = { nav.navigate(StepDestination) { launchSingleTop = true } },
+                            routineContent = routineContent
+                        )
+                    }
+                )
             }
         }
         if (user.role == Role.ATHLETE) composable<StepDestination> {
@@ -208,14 +216,19 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Un
             com.upchiapas.fittrack.features.steps.presentation.StepRoute(vm,user.id) { nav.popBackStack() }
         }
         if (user.role == Role.ATHLETE) composable<AthleteCoachingDestination> {
-            AthleteCoachingArea({ nav.popBackStack() }, vm = hiltViewModel(viewModelStoreOwner = coachingOwner))
+            AthleteCoachingArea(
+                { nav.popBackStack() },
+                vm = hiltViewModel(viewModelStoreOwner = coachingOwner),
+                athleteName = user.name,
+                settings = { nav.navigate(SettingsDestination) }
+            )
         }
         if (user.role == Role.TRAINER) composable<TrainerHome> {
             TrainerArea(user, { nav.navigate(SettingsDestination) }, noticeRequest = trainerNotice, onNoticeHandled = { trainerNotice = 0 }, initialTab = trainerTab, onTabConsumed = { trainerTab = null }, calculator = { nav.navigate(CalculatorDestination) { launchSingleTop = true } })
         }
         if (user.role == Role.TRAINER) composable<TrainerIdentityDestination> { TrainerIdentity(user) { nav.popBackStack() } }
         composable<CalculatorDestination> {
-            com.upchiapas.fittrack.features.calculator.presentation.CalculatorRoute(hiltViewModel()) { nav.popBackStack() }
+            com.upchiapas.fittrack.features.calculator.presentation.CalculatorRoute(hiltViewModel())
         }
         composable<ContactDestination> {
             ContactScreen(user, hiltViewModel()) { nav.popBackStack() }
@@ -224,28 +237,38 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Un
             com.upchiapas.fittrack.features.notifications.presentation.ReminderRoute(hiltViewModel()) { nav.popBackStack() }
         }
         composable<SettingsDestination> {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("Configuración", style = MaterialTheme.typography.headlineMedium)
-                Text(user.name)
-                Text("@${user.username}")
+            SettingsScreen(
+                user = user,
+                back = { nav.popBackStack() },
+                notifications = { nav.navigate(NotificationPreferencesDestination) { launchSingleTop = true } },
+                reminder = { nav.navigate(ReminderDestination) { launchSingleTop = true } },
+                biometrics = { nav.navigate(BiometricSettingsDestination) { launchSingleTop = true } },
+                identity = { nav.navigate(TrainerIdentityDestination) },
+                contact = { nav.navigate(ContactDestination) { launchSingleTop = true } },
+                logout = { confirm = true },
+                forget = { confirmForget = true },
+                securityBusy = biometricState.busy
+            ) {
                 com.upchiapas.fittrack.features.haptics.presentation.VibrationSettings(user.id, athlete = user.role == Role.ATHLETE)
-                BiometricSettings(biometrics)
-                if (user.role == Role.ATHLETE) FitTrackButton("Recordatorio diario", { nav.navigate(ReminderDestination) { launchSingleTop = true } })
-                FitTrackButton("Contáctame", { nav.navigate(ContactDestination) { launchSingleTop = true } })
-                Text("Rol de la cuenta: ${if (user.role == Role.ATHLETE) "Atleta" else "Entrenador"}")
-                if (user.role == Role.TRAINER) FitTrackButton("Mi identificación", { nav.navigate(TrainerIdentityDestination) })
-                FitTrackButton("Volver", { nav.popBackStack() })
-                FitTrackButton("Cerrar sesión", { confirm = true }, enabled = !biometricState.busy)
-                TextButton({ confirmForget = true }, enabled = !biometricState.busy,
-                    modifier = Modifier.heightIn(min = 48.dp)) { Text("Olvidar cuenta en este dispositivo") }
             }
+        }
+        composable<NotificationPreferencesDestination> {
+            com.upchiapas.fittrack.features.notifications.presentation.NotificationPreferencesRoute(
+                back = { nav.popBackStack() },
+                reminder = if (user.role == Role.ATHLETE) {
+                    { nav.navigate(ReminderDestination) { launchSingleTop = true } }
+                } else null
+            )
+        }
+        composable<BiometricSettingsDestination> {
+            BiometricSettings(biometrics) { nav.popBackStack() }
         }
     }
     }
     if (confirmForget) ForgetAccountDialog({ confirmForget = false; forget() }, { confirmForget = false })
-    if (confirm) FitTrackDialog("Cerrar sesión",
-        if (biometricState.enabled && biometricState.availability == BiometricAvailability.Ready)
-            "Podrás volver a acceder con tu huella mientras tu sesión siga vigente."
-        else "Para volver a entrar, necesitarás tu correo y contraseña.", "Cerrar sesión", "Cancelar",
-        { confirm = false; onLogout() }, { confirm = false }, destructive = true)
+    if (confirm) SignOutDialog(
+        canUnlock = biometricState.enabled && biometricState.availability == BiometricAvailability.Ready,
+        confirm = { confirm = false; onLogout() },
+        cancel = { confirm = false }
+    )
 }

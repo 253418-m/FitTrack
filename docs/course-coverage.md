@@ -1,5 +1,9 @@
 # Cobertura académica FitTrack · v6.1
 
+## Registro de revisión V01.F
+
+El usuario confirmó satisfactoriamente la revisión física focalizada V01.F.2.B y aprobó el refinamiento visual. Las comprobaciones automatizadas y físicas son evidencias independientes. Permanecen pendientes V03 de validación integral, D01 de despliegue AWS y HTTPS, F01 de auditoría final y las condiciones de redistribución OMS.
+
 La calculadora integrada y sus referencias locales se describen en [HU24](user-stories.md#hu24--calculadora-corporal) y [growth](../app/src/main/resources/growth/README.md).
 
 

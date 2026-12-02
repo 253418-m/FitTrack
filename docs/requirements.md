@@ -5,12 +5,12 @@ La calculadora integrada y sus referencias locales se describen en [HU24](user-s
 
 ## P05.A.5 · Seguimiento automático
 
-RF-43–RF-45 muestran el total diario acumulado también sin conexión cuando el contexto del día ya está validado. El seguimiento continúa después de 8,000 pasos. El servidor confirma el hábito.
+RF-43–RF-45 muestran un único total diario acumulado también sin conexión cuando el contexto del día ya está validado. La sincronización se reanuda automáticamente al recuperar la conexión. El seguimiento continúa después de 8,000 pasos y el servidor confirma el cumplimiento del hábito.
 
 RF-43–RF-45 admiten seguimiento automático opcional por cuenta mediante servicio Android de tipo `health`. El conteo autorizado continúa con la interfaz en segundo plano y se detiene al deshabilitarlo, perder permiso o perder la sesión. La duración JWT predeterminada es 24 horas.
 
 ## P03.A · Avance de RF-08/09 y RF-53–56
-Backend implementado para WATER (8 vasos), SLEEP (8 horas desde P05.B.9), STRETCHING (10 minutos) y STEPS (8000), meta >=3/4. Tres marcas manuales; pasos derivados del total acumulado reportado, sin booleano manual. Privacidad ATHLETE, fecha America/Merida, UUID/revisión y progreso confirmado. Hoy cambia de fecha automáticamente y el restablecimiento se conserva por compatibilidad del contrato. Racha actual/mejor Should implementada en backend, sin cambiar prioridades ni IDs; interfaz y sensor físico pendientes. Contrato operativo E22–E25/E34 en [API](api-contract.md) sustituye ejemplos históricos de cinco hábitos. Sin LOGRADO global.
+Backend implementado para WATER (8 vasos), SLEEP (8 horas desde P05.B.9), STRETCHING (10 minutos) y STEPS (8000), meta >=3/4. Tres marcas manuales; pasos derivados del total acumulado reportado, sin booleano manual. Privacidad ATHLETE, fecha America/Merida, UUID/revisión y progreso confirmado. Hoy consulta automáticamente el nuevo registro al cambiar la fecha en America/Merida y conserva el historial y las rachas. El DELETE solo se conserva por compatibilidad contractual, sin acción manual en Android. Racha actual/mejor Should implementada en backend, sin cambiar prioridades ni IDs; interfaz y sensor físico pendientes. Contrato operativo E22–E25/E34 en [API](api-contract.md) sustituye ejemplos históricos de cinco hábitos. Sin LOGRADO global.
 
 ## R3.3.4 · 28-11-2026
 
@@ -97,8 +97,8 @@ Estado: contrato histórico v5.0 actualizado con propuesta v5.1. La etapa 03, in
 | RF-41 | Configuración opcional de biometría. |
 | RF-42 | Desbloqueo biométrico local sin sustituir JWT. |
 | RF-43 | Seguimiento de pasos con TYPE_STEP_COUNTER durante sesión activa. |
-| RF-44 | Progreso hacia meta de pasos, separado del contador acumulado del dispositivo. |
-| RF-45 | Disponibilidad, permisos y alternativas ante hardware ausente. |
+| RF-44 | Un total diario de pasos y progreso hacia 8,000. La conciliación de datos del dispositivo y servidor se gestiona internamente. |
+| RF-45 | Estado del sensor, permisos y acceso a Ajustes cuando proceda. Sin entrada manual de pasos. |
 | RF-46 | Desvincular instalaciones y cancelar trabajos/seguimiento al cerrar sesión. |
 
 RF-31 a RF-46 son requisitos del propietario planificados, sin implementación. Los detalles como horario inicial 20:00, seguimiento por sesiones, almacenamiento de pasos y patrón de outbox son propuestas técnicas pendientes de validar. SRP de MainActivity es requisito no funcional confirmado por el propietario.

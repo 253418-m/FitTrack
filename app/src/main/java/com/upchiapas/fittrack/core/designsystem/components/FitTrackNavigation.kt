@@ -1,6 +1,12 @@
 package com.upchiapas.fittrack.core.designsystem.components
 
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import com.upchiapas.fittrack.R
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -30,14 +36,29 @@ fun FitTrackTopBar(
     backIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
+    if (onBack != null) {
+        Row(
+            modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .background(FitTrackColors.Surface, MaterialTheme.shapes.small)
+                    .semantics { contentDescription = "Volver" }
+            ) {
+                if (backIcon != null) backIcon()
+                else Icon(painterResource(R.drawable.ic_auth_back), null, tint = FitTrackColors.OnPrimaryContainer)
+            }
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            actions()
+        }
+        return
+    }
     CenterAlignedTopAppBar(
         title = { Text(title, style = MaterialTheme.typography.titleMedium) },
         modifier = modifier,
-        navigationIcon = {
-            if (onBack != null && backIcon != null) {
-                IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = "Volver" }) { backIcon() }
-            }
-        },
         actions = actions
     )
 }
@@ -58,9 +79,9 @@ fun FitTrackBottomBar(
                 label = { Text(destination.label) },
                 alwaysShowLabel = true,
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = FitTrackColors.OnPrimary,
-                    selectedTextColor = FitTrackColors.TextPrimary,
-                    indicatorColor = FitTrackColors.Primary,
+                    selectedIconColor = FitTrackColors.OnPrimaryContainer,
+                    selectedTextColor = FitTrackColors.OnPrimaryContainer,
+                    indicatorColor = FitTrackColors.PrimaryContainer,
                     unselectedIconColor = FitTrackColors.TextSecondary,
                     unselectedTextColor = FitTrackColors.TextSecondary
                 )
