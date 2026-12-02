@@ -1,5 +1,8 @@
 # Cobertura académica FitTrack · v6.1
 
+La calculadora integrada y sus referencias locales se describen en [HU24](user-stories.md#hu24--calculadora-corporal) y [growth](../app/src/main/resources/growth/README.md).
+
+
 ## P05.A.5 · Seguimiento automático
 P05.A.5 añade una regresión que entrega lecturas con E34 bloqueado mientras la interfaz está en segundo plano. JUnit Android registró 191 pruebas aprobadas. Pasaron 23 pruebas instrumentadas focalizadas y un E2E autenticado con lecturas sintéticas, FastAPI y `fittrack_test` reales, incluidos 7999/8000 pasos, reset y logout. Android confirmó el servicio en primer plano. Lint registró 0 errores, 26 advertencias y 1 indicación. Ambas bases conservaron sus huellas y development volvió a responder 200 en health y OpenAPI, con Alembic `f605habits02` y JWT de 1440 minutos. Las siete capturas externas están en `FitTrack-references/evidence/p05a-automatic/`. La validación física de precisión y continuidad corresponde al teléfono autorizado.
 
@@ -126,7 +129,7 @@ Los apartados siguientes conservan evidencias fechadas. Sus reglas y estados inc
 
 | Fuente | Aplicación prevista | Etapa y evidencia pendiente |
 |---|---|---|
-| Evaluación I | Calculadora local: Compose, ViewModel, StateFlow, funciones puras y sliders | 12; fórmulas y UI |
+| Evaluación I | Calculadora local: Compose, ViewModel, StateFlow, funciones puras y campos numéricos | HU24; fórmulas y UI |
 | Evaluación II | Propuesta P03: hábitos remotos, DataStore auxiliar, Flow, pasos por sesiones y recordatorios Should | 11.A/B, 16, 19; fecha, aislamiento, sensor y trabajos |
 | Evaluación III | API REST, JWT, PostgreSQL, Hilt/Retrofit, vínculos, CRUD y notificaciones remotas | 03–10, 13, 17–18, 20–22; backend, red, UI, seguridad y E2E |
 | Android Basics 1 | Kotlin, recursos, estructura Android, Compose y SRP de MainActivity | 01; evidencia local previa de compilación y código |

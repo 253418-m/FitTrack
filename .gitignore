@@ -31,6 +31,9 @@ backups/
 .aws/
 backend/secrets/
 /app/google-services.json
+/app/src/main/resources/growth/CDCref_d.csv
+/app/src/main/resources/growth/who_boys_official.csv
+/app/src/main/resources/growth/who_girls_official.csv
 firebase-adminsdk*.json
 *service-account*.json
 *.jks

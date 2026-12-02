@@ -1,5 +1,8 @@
 # Requisitos de FitTrack · v6.1
 
+La calculadora integrada y sus referencias locales se describen en [HU24](user-stories.md#hu24--calculadora-corporal) y [growth](../app/src/main/resources/growth/README.md).
+
+
 ## P05.A.5 · Seguimiento automático
 
 RF-43–RF-45 muestran el total diario acumulado también sin conexión cuando el contexto del día ya está validado. El seguimiento continúa después de 8,000 pasos. El servidor confirma el hábito.
@@ -56,8 +59,8 @@ Estado: contrato histórico v5.0 actualizado con propuesta v5.1. La etapa 03, in
 | RF-03 | Sesión en Preferences DataStore, token protegido por Android Keystore y validación al abrir; desbloqueo biométrico opcional sin reemplazar login remoto JWT. |
 | RF-04 | Logout borra sesión y estado privado, desvincula instalaciones, cancela recordatorios y seguimiento de hardware, limpia caché Room y back stack; el historial remoto permanece bajo la cuenta. |
 | RF-05 | Navegación protegida por rol: atleta a Hoy, entrenador a Rutinas; backend es autoridad final. |
-| RF-06 | Calculadora compartida: sexo de fórmula, actividad, peso, estatura y edad con controles adecuados. |
-| RF-07 | IMC y categoría, TMB Mifflin-St Jeor y mantenimiento en tiempo real; cálculo local puro, sin diagnóstico. |
+| RF-06 | Calculadora compartida: sexo de fórmula, actividad, peso, estatura y edad; meses cumplidos para menores de 20 años. Campos inicialmente vacíos y cálculo mediante botón. |
+| RF-07 | Clasificación OMS, CDC o adulta según edad, metabolismo basal y estimación energética aplicables; cálculo local sin persistencia de medidas ni diagnóstico. |
 | RF-08 | Cinco hábitos fijos con ID estable, checklist, progreso y pasos observados opcionalmente por sensor; persistencia remota propuesta para v5.1, con alternativa manual. |
 | RF-09 | Progreso y meta diaria de tres de cinco hábitos son Must; racha actual/mejor e historial ampliado son Should. Fecha local inyectable y datos remotos confirmados. |
 | RF-10 | Atleta consulta solo rutinas asignadas mediante vínculo activo; carga, vacío, error y reintento. |
@@ -104,7 +107,7 @@ RF-31 a RF-46 son requisitos del propietario planificados, sin implementación. 
 
 Las solicitudes transitan solo de `PENDING` a `ACCEPTED`, `REJECTED` o `CANCELLED`. El vínculo es entidad independiente e histórica; la solicitud aceptada no cambia al desvincular. PostgreSQL debe impedir dos vínculos activos por atleta. La API debe comprobar rol, propiedad, vigencia y transiciones en cada operación, también bajo concurrencia. No se confía en IDs del cliente para determinar propietario. Rutinas: exactamente un atleta asignado, al menos un ejercicio, enteros positivos y ejercicios ordenados. Las reglas propuestas sobre solicitudes pendientes, acceso a rutinas históricas y eliminación se registran en [decisions.md](decisions.md).
 
-La calculadora utilizará IMC = kg / m²; TMB hombre = 10kg + 6.25cm - 5edad + 5, mujer = 10kg + 6.25cm - 5edad - 161; mantenimiento = TMB × factor 1.2/1.375/1.55/1.725. Categorías IMC: <18.5, <25, <30 y ≥30; clasificar sin redondear. Entradas iniciales: hombre, moderada, 70 kg, 172 cm, 25 años. Rangos de adultos pendientes de definir antes de la etapa 12.
+La calculadora emplea peso para longitud OMS hasta 23 meses, IMC por edad y sexo CDC entre 2 y 19 años, e IMC adulto desde los 20. Para menores de 19 usa FAO/OMS/UNU para metabolismo basal y EER 2023 para energía diaria; entre 19 y 78 aplica Mifflin-St Jeor y desde 79 FAO/OMS/UNU. Desde 19 el mantenimiento multiplica la tasa basal por 1.2, 1.375, 1.55 o 1.725. El IMC adulto se clasifica sin redondear con límites 18.5, 25 y 30. Los campos comienzan vacíos; los resultados se calculan al pulsar Calcular y son orientativos.
 
 Hábitos fijos: ocho vasos de agua, 8,000 pasos, siete horas de sueño, 30 minutos de entrenamiento y 10 de estiramiento. Se registran manualmente, salvo la integración opcional del sensor durante una sesión activa para observar pasos; el hábito de caminar 8,000 pasos conserva alternativa manual. No se promete seguimiento continuo de 24 horas. Si hoy aún no cumple y ayer sí, la racha previa continúa hasta terminar el día. Conservar historial suficiente para mejor racha y cruzar meses/años.
 

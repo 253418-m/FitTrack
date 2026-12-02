@@ -1,5 +1,8 @@
 # Plan incremental FitTrack · v6.1
 
+La calculadora integrada y sus referencias locales se describen en [HU24](user-stories.md#hu24--calculadora-corporal) y [growth](../app/src/main/resources/growth/README.md).
+
+
 ## P08.A · Backend de notificaciones push
 
 Registro y desvinculación JWT, migración `h608push01` y tres eventos tras commit. Véase el [contrato de notificaciones](push-notifications.md). P08.B confirmó ADC del proyecto `fittrack-gym-62dcb`. P08.C incorpora el cliente Android y el recordatorio voluntario. P08.D debe comprobar la entrega real para C07.
@@ -139,7 +142,7 @@ Etapa 01 **completada y publicada** en GitHub con commit `16f05f788efcbd199278d0
 | 09 Atleta rutinas | 253418-m | `feat/athlete-routines` | 07, 08 | Consulta y detalle de rutinas | Acceso de solo lectura y revocación probados | Pendiente |
 | 10 Entrenador rutinas | 253699-bot | `feat/trainer-routines` | 06, 08, 09 | CRUD visual y detalle de atleta | Formularios, asignación y errores probados | Pendiente |
 | 11 Hábitos | 253418-m | `feat/habits-streaks` | 04 | Plan histórico: DataStore, hábitos y rachas; sustituido por 11.A/11.B v5.1 | Fechas, progreso y aislamiento por usuario | Pendiente |
-| 12 Calculadora | 253699-bot | `feat/calculator` | 02, 04 | Calculadora compartida | Fórmulas puras, rangos y UI probados | Pendiente |
+| 12 Calculadora | 253699-bot | `feat/calculator-integration` | 02, 04 | Calculadora compartida | Pruebas focalizadas y funcionamiento físico general confirmados | Integrada localmente |
 | 13 Deshacer | 253699-bot | `feat/routine-delete-undo` | 08, 10; estrategia aprobada | Restauración de rutina | Mismo recurso, permisos y Snackbar probados | Pendiente |
 | 14 Háptica | 253418-m | `feat/hardware-haptics` | 10, 11 | Actuador y eventos reales | API 26–30/31+, ausencia y cancelación probadas | Pendiente |
 | 15 Biometría | 253699-bot | `feat/hardware-biometric` | 04 | Biometría y sesión criptográfica | Opción, cancelación, Keystore y JWT verificados | Pendiente |
@@ -177,7 +180,7 @@ Los párrafos anteriores describen el plan histórico v5.0. El estado vigente es
 | 10 · feat/trainer-routines | Creación, edición, borrado UI; 08 | Integrante 2 | HU13–16/HU30; P02 extremo a extremo | Pendiente |
 | 11.A · feat/backend-habits | API y persistencia P03; aprobación | Integrante 2 aprobado | HU18–19/HU25; fecha, autorización, concurrencia | Aprobada; implementación pendiente |
 | 11.B · feat/habits-streaks | Hoy y rachas remotas; 11.A | Integrante 1 aprobado | HU18–19/HU25; estados y cálculo consistente | Aprobada; implementación pendiente |
-| 12 · feat/calculator | Calculadora corporal | Integrante 2 | HU24; fórmulas y validaciones | Pendiente · Should |
+| 12 · feat/calculator-integration | Calculadora corporal | Integrante 2 | HU24; fórmulas y validaciones | Integrada localmente · Should |
 | 13 · feat/routine-delete-undo | Deshacer eliminación; 10 | Integrante 2 | HU27; recuperación verificable | Pendiente · Should |
 | 14 · feat/hardware-haptics | Confirmar meta guardada; 11.B | Integrante 1 | HU21; fake y dispositivo físico | Pendiente |
 | 15 · feat/hardware-biometric | Desbloqueo voluntario; 04 | Integrante 2 | HU22; cancelación y fallback físico | Pendiente |
