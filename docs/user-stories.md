@@ -1,5 +1,8 @@
 # Historias de usuario · FitTrack v6.1
 
+La calculadora integrada y sus referencias locales se describen en [HU24](user-stories.md#hu24--calculadora-corporal) y [growth](../app/src/main/resources/growth/README.md).
+
+
 HU23 conserva los tres eventos de RF-73. La [integración P08.C](push-notifications.md) añade el recordatorio diario local y voluntario para el atleta según su progreso confirmado. P08.D conserva la validación física.
 
 ## P05.A.5 · Seguimiento automático
@@ -299,10 +302,10 @@ Al completar una rutina, el atleta recibe el pulso si E26 confirma que la solici
 - **Actor / proceso / prioridad / RF:** Usuario; Transversal; SHOULD; RF-06,RF-07.
 - **Historia:** Como usuario, quiero calcular IMC y necesidades energéticas estimadas para orientar mis metas personales de entrenamiento.
 - **Precondiciones:** datos de entrada válidos.
-- **Criterio de aceptación:** Dados peso, talla, edad, sexo de fórmula y actividad dentro de rango, cuando calculo, entonces obtengo IMC, TMB y mantenimiento según fórmulas documentadas sin enviar datos a la API. Valores inválidos muestran error y no resultado engañoso.
+- **Criterio de aceptación:** Al pulsar Calcular con peso, longitud o talla, edad, meses cuando corresponda, sexo de fórmula y actividad válidos, se muestran clasificación y estimaciones aplicables por edad, sin enviar ni persistir medidas. Los datos inválidos muestran errores y no conservan resultados anteriores.
 - **Flujo satisfactorio:** Ingresar → resultado. **Alternativos:** Dato fuera de rango.
-- **Pantallas / API:** Calculadora; Ninguno.
-- **Pruebas previstas / etapa / estado:** Unitarias, UI; 12; PLANNED.
+- **Pantallas / API:** Calculadora; Ninguno. Atleta: Hoy, Calculadora, Rutinas, Entrenador. Entrenador: Rutinas, Calculadora, Atletas, Opiniones. El acceso directo del entrenador en la segunda posición es un ajuste autorizado respecto a los mockups anteriores.
+- **Validación / estado:** Implementada e integrada; funcionamiento físico general del APK y ajuste de navegación confirmados por el usuario. La ejecución previa registró 27 pruebas unitarias aprobadas, lint con 0 errores y 39 advertencias, y APK e instrumentadas compilados; las instrumentadas no se ejecutaron.
 
 ## HU25 · Consultar rachas
 

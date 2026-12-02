@@ -1,5 +1,8 @@
 # Arquitectura FitTrack · objetivo v6.1
 
+La calculadora integrada y sus referencias locales se describen en [HU24](user-stories.md#hu24--calculadora-corporal) y [growth](../app/src/main/resources/growth/README.md).
+
+
 P08.A y P08.C usan FCM después del commit y WorkManager para la programación local del atleta. El [contrato vigente](push-notifications.md) describe el modelo de mejor esfuerzo del MVP y sustituye la propuesta histórica de outbox.
 
 ## P05.A.5 · Seguimiento automático

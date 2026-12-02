@@ -1,5 +1,8 @@
 # FitTrack Gym · v6.1
 
+La calculadora y las notificaciones están integradas. Una copia nueva requiere preparar los tres CSV oficiales locales antes de compilar: véase [growth/README.md](app/src/main/resources/growth/README.md). La redistribución de los datos OMS y del APK que los contiene permanece pendiente de aclaración.
+
+
 Para compilar Android, los integrantes autorizados deben descargar desde Firebase Console el archivo de configuración del cliente correspondiente a `com.upchiapas.fittrack` y colocarlo en `app/google-services.json`. El archivo permanece local y está excluido de Git. La cuenta de servicio administrativa permanece fuera del repositorio. Véase [notificaciones](docs/push-notifications.md).
 
 ## P05.A · Seguimiento de pasos

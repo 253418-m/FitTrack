@@ -32,6 +32,7 @@ import androidx.compose.foundation.verticalScroll
 @Serializable data object AthleteHome
 @Serializable data object TrainerHome
 @Serializable data object TrainerIdentityDestination
+@Serializable data object CalculatorDestination
 @Serializable data object SettingsDestination
 @Serializable data object ReminderDestination
 @Serializable data object ContactDestination
@@ -63,11 +64,11 @@ internal fun FitTrackApp(
     }
 }
 @Composable
-private fun AthleteNavigationBar(selected:Int,onSelect:(Int)->Unit) {
+internal fun AthleteNavigationBar(selected:Int,onSelect:(Int)->Unit) {
     NavigationBar {
-        listOf("Hoy","Rutinas","Entrenador").forEachIndexed { index,label ->
+        listOf("Hoy","Calculadora","Rutinas","Entrenador").forEachIndexed { index,label ->
             NavigationBarItem(selected=selected==index,onClick={onSelect(index)},
-                icon={Text(listOf("▣","⚒","♙")[index])},label={Text(label)})
+                icon={Icon(androidx.compose.ui.res.painterResource(listOf(com.upchiapas.fittrack.R.drawable.ic_nav_home,com.upchiapas.fittrack.R.drawable.ic_nav_calculator,com.upchiapas.fittrack.R.drawable.ic_nav_routine,com.upchiapas.fittrack.R.drawable.ic_nav_trainer)[index]),contentDescription=null)},label={Text(label)})
         }
     }
 }
@@ -128,6 +129,7 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Un
     var confirm by remember { mutableStateOf(false) }
     var athleteTab by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
     var trainerNotice by remember { mutableIntStateOf(0) }
+    var trainerTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Int?>(null) }
     if (activity != null) DisposableEffect(activity, nav, user) {
         fun handle(intent: android.content.Intent) {
             if (intent.action != com.upchiapas.fittrack.features.notifications.data.NoticePublisher.TAP) return
@@ -142,6 +144,7 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Un
                     nav.popBackStack<AthleteHome>(inclusive = false)
                 }
                 "ATHLETES" -> {
+                    trainerTab = null
                     trainerNotice++
                     nav.popBackStack<TrainerHome>(inclusive = false)
                 }
@@ -156,8 +159,9 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Un
     val destination = entry?.destination
     val inCoaching = destination?.hasRoute<AthleteCoachingDestination>() == true
     val inSteps = destination?.hasRoute<StepDestination>() == true
+    val inCalculator = destination?.hasRoute<CalculatorDestination>() == true
     val showBar = user.role == Role.ATHLETE &&
-        (destination == null || destination.hasRoute<AthleteHome>() || inCoaching || inSteps)
+        (destination == null || destination.hasRoute<AthleteHome>() || inCoaching || inSteps || inCalculator)
     fun openCoaching() {
         nav.navigate(AthleteCoachingDestination) {
             popUpTo<AthleteHome>()
@@ -165,13 +169,25 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Un
         }
     }
     Scaffold(bottomBar = {
-        if (showBar) AthleteNavigationBar(if (inCoaching) 2 else if (inSteps) 0 else athleteTab) { index ->
-            if (index == 2) {
-                if (!inCoaching) openCoaching()
-            } else if (inCoaching || inSteps || index != athleteTab) {
-                athleteTab = index
-                if (inCoaching || inSteps) nav.popBackStack<AthleteHome>(inclusive = false)
+        if (showBar) AthleteNavigationBar(if (inCalculator) 1 else if (inCoaching) 3 else if (inSteps) 0 else if (athleteTab == 1) 2 else 0) { index ->
+            when (index) {
+                1 -> if (!inCalculator) nav.navigate(CalculatorDestination) { launchSingleTop = true }
+                3 -> if (!inCoaching) openCoaching()
+                else -> {
+                    val tab = if (index == 2) 1 else 0
+                    if (inCoaching || inSteps || inCalculator || tab != athleteTab) {
+                        athleteTab = tab
+                        if (inCoaching || inSteps || inCalculator) nav.popBackStack<AthleteHome>(inclusive = false)
+                    }
+                }
             }
+        }
+        if (user.role == Role.TRAINER && inCalculator) {
+            com.upchiapas.fittrack.features.coaching.presentation.TrainerNavigationBar("calculator",
+                {},
+                { trainerTab = 0; nav.popBackStack<TrainerHome>(false) },
+                { trainerTab = 1; nav.popBackStack<TrainerHome>(false) },
+                { trainerTab = 2; nav.popBackStack<TrainerHome>(false) })
         }
     }) { padding ->
     NavHost(nav, if (user.role == Role.ATHLETE) AthleteHome else TrainerHome,
@@ -195,9 +211,12 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Un
             AthleteCoachingArea({ nav.popBackStack() }, vm = hiltViewModel(viewModelStoreOwner = coachingOwner))
         }
         if (user.role == Role.TRAINER) composable<TrainerHome> {
-            TrainerArea(user, { nav.navigate(SettingsDestination) }, noticeRequest = trainerNotice, onNoticeHandled = { trainerNotice = 0 })
+            TrainerArea(user, { nav.navigate(SettingsDestination) }, noticeRequest = trainerNotice, onNoticeHandled = { trainerNotice = 0 }, initialTab = trainerTab, onTabConsumed = { trainerTab = null }, calculator = { nav.navigate(CalculatorDestination) { launchSingleTop = true } })
         }
         if (user.role == Role.TRAINER) composable<TrainerIdentityDestination> { TrainerIdentity(user) { nav.popBackStack() } }
+        composable<CalculatorDestination> {
+            com.upchiapas.fittrack.features.calculator.presentation.CalculatorRoute(hiltViewModel()) { nav.popBackStack() }
+        }
         composable<ContactDestination> {
             ContactScreen(user, hiltViewModel()) { nav.popBackStack() }
         }

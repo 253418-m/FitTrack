@@ -1,5 +1,8 @@
 # Inventario de mockups aprobados v5.0 y FitTrack v6.1
 
+Las referencias definitivas 04 y 04.A guían la calculadora. Como ajuste autorizado posterior, la barra del entrenador incluye Calculadora en segunda posición.
+
+
 ## Referencia visual vigente
 
 `FitTrack-references/mockups-final/png` y `FitTrack-references/mockups-final/svg` son la fuente visual vigente. Las rutas de entregas anteriores se conservan como historial. La vibración se sitúa en Configuración para atleta y entrenador (19, 19.B, 19.C y 19.C.1). Las vistas de Preferencias de notificaciones (20 y 20.A) gestionan avisos. El refinamiento global queda para V01.

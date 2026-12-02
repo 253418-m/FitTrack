@@ -25,10 +25,20 @@ import com.upchiapas.fittrack.core.designsystem.components.*
 @Serializable data class AthleteRoutines(val athleteId:String)
 @Serializable data object RoutineIdentity
 
-@Composable fun TrainerArea(user:User,settings:()->Unit,vm:TrainerViewModel=hiltViewModel(), noticeRequest:Int=0, onNoticeHandled:()->Unit={}){
+@Composable fun TrainerArea(user:User,settings:()->Unit,vm:TrainerViewModel=hiltViewModel(), noticeRequest:Int=0, onNoticeHandled:()->Unit={}, initialTab:Int?=null, onTabConsumed:()->Unit={}, calculator:()->Unit={}){
  val state by vm.state.collectAsStateWithLifecycle()
  val nav=rememberNavController()
  val entry by nav.currentBackStackEntryAsState()
+ LaunchedEffect(initialTab) {
+  if (initialTab != null) {
+   if (noticeRequest == 0) when(initialTab) {
+    0 -> nav.popBackStack<TrainerRoutines>(inclusive = false)
+    1 -> nav.navigate(TrainerAthletes) { popUpTo<TrainerRoutines>(); launchSingleTop = true }
+    2 -> nav.navigate(TrainerReviews) { popUpTo<TrainerRoutines>(); launchSingleTop = true }
+   }
+   onTabConsumed()
+  }
+ }
  LaunchedEffect(noticeRequest) {
   if(noticeRequest != 0) {
    nav.navigate(TrainerAthletes) { popUpTo<TrainerRoutines>(); launchSingleTop = true }
@@ -67,14 +77,16 @@ import com.upchiapas.fittrack.core.designsystem.components.*
    }
   }
   TrainerNavigationBar(entry?.destination?.route,
+   calculator,
    {if(nav.currentDestination?.route!=TrainerRoutines::class.qualifiedName)nav.popBackStack<TrainerRoutines>(inclusive=false)},
    {if(nav.currentDestination?.route!=TrainerAthletes::class.qualifiedName)nav.navigate(TrainerAthletes){popUpTo<TrainerRoutines>()}},
    {if(nav.currentDestination?.route!=TrainerReviews::class.qualifiedName)nav.navigate(TrainerReviews){popUpTo<TrainerRoutines>()}})
  }
 }
-@Composable internal fun TrainerNavigationBar(selected:String?,routines:()->Unit,athletes:()->Unit,reviews:()->Unit){
+@Composable internal fun TrainerNavigationBar(selected:String?,calculator:()->Unit,routines:()->Unit,athletes:()->Unit,reviews:()->Unit){
  NavigationBar{
   NavigationBarItem(selected=selected==TrainerRoutines::class.qualifiedName,onClick=routines,icon={CoachingNavigationIcon(0)},label={Text("Rutinas")})
+  NavigationBarItem(selected=selected=="calculator",onClick=calculator,icon={Icon(androidx.compose.ui.res.painterResource(com.upchiapas.fittrack.R.drawable.ic_nav_calculator),contentDescription=null)},label={Text("Calculadora")})
   NavigationBarItem(selected=selected==TrainerAthletes::class.qualifiedName,onClick=athletes,icon={CoachingNavigationIcon(1)},label={Text("Atletas")})
   NavigationBarItem(selected=selected==TrainerReviews::class.qualifiedName,onClick=reviews,icon={CoachingNavigationIcon(2)},label={Text("Opiniones")})
  }

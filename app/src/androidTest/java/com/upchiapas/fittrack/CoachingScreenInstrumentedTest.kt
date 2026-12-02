@@ -79,8 +79,10 @@ class CoachingScreenInstrumentedTest {
  }
  @Test fun navigationOffersRoutinesAthletesAndOpinions(){
   var selected=""
-  compose.setContent{FitTrackTheme{TrainerNavigationBar(null,{selected="routines"},{selected="athletes"},{selected="reviews"})}}
+  compose.setContent{FitTrackTheme{TrainerNavigationBar(null,{selected="calculator"},{selected="routines"},{selected="athletes"},{selected="reviews"})}}
   compose.onNodeWithText("Rutinas").assertExists();compose.onNodeWithText("Atletas").assertExists()
+  compose.onNodeWithText("Calculadora").performClick()
+  compose.runOnIdle{assertEquals("calculator",selected)}
   compose.onNodeWithText("Opiniones").performClick()
   compose.runOnIdle{assertEquals("reviews",selected)}
   compose.onNodeWithText("Solicitudes").assertDoesNotExist()
