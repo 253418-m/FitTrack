@@ -1,5 +1,17 @@
 # Contrato REST de FitTrack
 
+## P09.D · Activación web validada en aislamiento
+
+| ID | Contrato implementado |
+|---|---|
+| E42 · GET /activate | Token URL-safe de 43 caracteres, consultado por SHA-256. 200 HTML con correo de solo lectura para token y cuenta elegibles. 404 genérico para enlaces inválidos, vencidos, usados o revocados, falta de autorización o estado no elegible. GET no consume. |
+| E43 · POST /activate | Formulario URL-encoded de hasta 4096 bytes con token, username, password y password_confirmation exclusivamente. 303 a /activate/success tras commit, 422 HTML por campos, 409 HTML por username ocupado, 404 HTML por enlace no utilizable, 403 por origen incompatible, 429 o 503 HTML. Conserva correo, UUID, rol y folio. No emite JWT. |
+| E44 · GET /activate/success | 200 HTML con comprobante firmado válido de cinco minutos. Cookie HttpOnly, SameSite=Lax, Path limitado y Secure con origen HTTPS. Se elimina al mostrar éxito. Acceso directo o comprobante alterado o vencido devuelve 404 neutro. |
+
+Todas las respuestas del flujo llevan no-store, no-referrer, nosniff, CSP restrictiva y protección contra iframes. El presupuesto por origen y global se complementa con un presupuesto de ocho POST por digest por minuto. Un 429 incluye Retry-After. El formulario solo acepta su origen configurado cuando el cliente envía Origin y rechaza Fetch Metadata de otros sitios. La cookie solo acredita presentación de éxito.
+
+E36 y E39 conservan sus respuestas y su idempotencia. El transporte SMTP devuelve ACCEPTED al recibir aceptación SMTP, FAILED ante fallo conocido y UNKNOWN si el resultado del envío es incierto. Un PENDING de cinco minutos se presenta como UNKNOWN. La recuperación usa E39 con clave nueva. Los tokens no aparecen en el JSON administrativo. [Configuración](../backend/README.md)
+
 ## P09.C · API y permisos implementados en aislamiento
 
 E35 a E41 están implementados con los métodos y rutas JSON de P09.A.1. Se exige Bearer ADMIN activo, JWT versionado e Idempotency-Key UUID para mutaciones. E36 responde 201 y E39–E41 responden 200 tras commit. Los recibos contienen ID de operación y cuenta, rol, folio, estado resultante histórico, código y estado del intento si existe. E38 consulta el estado actual y el último intento, o null. El listado y el resumen se leen en una sola sentencia por operación. Los errores usan la envoltura existente y OpenAPI la documenta.
@@ -8,7 +20,7 @@ E35 distingue available_by_role (objetivo sin invitaciones), legacy_reserved_by_
 
 Login y users/me comparten respuesta para los tres roles activos. No se emite JWT para pendientes o inactivos. En P09 se exige session_version entero no negativo y se contrasta con PostgreSQL. Ausencia, caducidad y revocación devuelven 401. Un rol no permitido devuelve 403, y un objetivo no administrable recibe 404. E19 incluye ADMIN. La API deportiva y FCM siguen limitadas a roles deportivos; las verificaciones de membresía conservan su alcance previo.
 
-El reenvío se limita por cuenta con ACTIVATION_RESEND_SECONDS (60 s por defecto, incluye el envío inicial), 429 y Retry-After. Login se limita por proceso y origen, 60 solicitudes/minuto y 600 globales/minuto en el entorno local. Un replay no consume otro envío ni otra reserva. El transporte predeterminado registra FAILED cuando está deshabilitado; PENDING indica que aún no se reclamó el intento y UNKNOWN significa que puede haberse iniciado sin confirmación. ACCEPTED corresponde a aceptación del transporte, no a entrega. P09.C validó esta interfaz con un fake, sin correo real ni URLs de activación. E42 a E44 siguen pendientes de P09.D.
+El reenvío se limita por cuenta con ACTIVATION_RESEND_SECONDS (60 s por defecto, incluye el envío inicial), 429 y Retry-After. Login se limita por proceso y origen, 60 solicitudes/minuto y 600 globales/minuto en el entorno local. Un replay no consume otro envío ni otra reserva. El transporte predeterminado registra FAILED cuando está deshabilitado; PENDING indica que aún no se reclamó el intento y UNKNOWN significa que puede haberse iniciado sin confirmación. ACCEPTED corresponde a aceptación del transporte, no a entrega. P09.C validó esta interfaz con un fake, sin correo real ni URLs de activación. E42 a E44 quedaban pendientes al cierre de P09.C.
 
 ## P09.A.1 · Contrato objetivo E35–E44 para el corte P09.G
 

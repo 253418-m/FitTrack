@@ -1,5 +1,11 @@
 # Plan incremental FitTrack · v6.1
 
+## P09.D · Activación y correo validados localmente
+
+Se registró el cierre integrado de P09.A.1–C en un commit local del integrante 1 y se transfirió la identidad del worktree al integrante 2. P09.D completa E42–E44, las plantillas WEB-01–04 y EMAIL-01 y el adaptador SMTP configurable. La cadena de migraciones permanece en p09b01_admin.
+
+P09.E conserva la revisión de diseño. P09.F conserva Android ADMIN. P09.G conserva el corte coordinado y la habilitación operativa. P09.H conserva la validación integral. El proveedor externo, el dominio público y HTTPS siguen pendientes. [Evidencia](course-coverage.md)
+
 ## P09.C · Backend administrativo en aislamiento
 
 E35 a E41, JWT versionado, E19 para ADMIN, predicado deportivo y CLI privada están implementados. El registro previo permanece habilitado en el laboratorio y comparte cupos y evidencia con el alta ADMIN. La configuración bloquea el arranque con destino operativo.
@@ -10,7 +16,7 @@ P09.D queda pendiente de autorización para E42–E44, origen HTTPS, proveedor y
 
 P09.B validó `h608push01 → p09b01_admin` en PostgreSQL 18 exclusivo. Se comprobaron tanto esquema vacío como fixtures históricos, restauración, equivalencia de membresía por UUID y concurrencia de ADMIN, folios, tokens y cupos. El downgrade solo se ensayó con éxito en esquema vacío y se bloqueó con datos. [Evidencia](course-coverage.md)
 
-P09.C queda pendiente de autorización. Debe integrar guards, sesiones, membresía y operaciones ADMIN con el contrato aprobado. P09.D y P09.G conservan el orden y las condiciones aprobadas. El registro actual permanece operativo bajo sus reglas existentes. No se aplicó la migración a fittrack_dev ni a producción.
+Al cierre de P09.B, P09.C quedaba pendiente de autorización. Debe integrar guards, sesiones, membresía y operaciones ADMIN con el contrato aprobado. P09.D y P09.G conservan el orden y las condiciones aprobadas. El registro actual permanece operativo bajo sus reglas existentes. No se aplicó la migración a fittrack_dev ni a producción.
 
 ## P09 · Línea administrativa
 

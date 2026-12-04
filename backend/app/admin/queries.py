@@ -1,6 +1,7 @@
 from sqlalchemy import func, or_, select, true
 from sqlalchemy.orm import Session
 
+from app.admin.mail import observable_status
 from app.admin.model import ActivationEmailAttempt, ActivationToken
 from app.admin.schemas import AdminPage, AdminSummary, AdminUser, AdminUserDetail, MailReceipt, RecentUser
 from app.core.config import Settings
@@ -78,5 +79,5 @@ def user_detail(db: Session, user_id) -> AdminUserDetail:
         .order_by(ActivationToken.issued_at.desc(), ActivationToken.id.desc()).limit(1)
     )
     return AdminUserDetail(**AdminUser.model_validate(user).model_dump(), last_email_attempt=(
-        MailReceipt(id=last.id, status=last.status) if last is not None else None
+        MailReceipt(id=last.id, status=observable_status(last)) if last is not None else None
     ))

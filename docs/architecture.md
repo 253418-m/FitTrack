@@ -1,5 +1,15 @@
 # Arquitectura FitTrack · objetivo v6.1
 
+## P09.D · Activación y SMTP
+
+Las plantillas propias de FastAPI escapan toda interpolación externa. Los recursos CSS y JavaScript salen del mismo origen. La interfaz conserva etiquetas, foco, controles de contraseña y formato responsive. Sin SPA ni dependencias nuevas.
+
+E43 prepara Argon2id antes de adquirir locks para acortar la sección crítica. Después adquiere lock de rol, fila de usuario y fila de token. Revalida autorización, vigencia y estado antes de confirmar credenciales, cuenta activa y consumo juntos. Una reserva válida no exige una plaza nueva. El conflicto de username revierte la operación y conserva el enlace disponible. El comprobante poscommit usa HMAC con un propósito separado de JWT y carece de identidad y material de activación.
+
+SMTP usa STARTTLS o TLS implícito con contexto de certificados validado. El modo sin TLS solo se admite de forma explícita en SMTP de loopback, sin credenciales y con P09 aislado. La llamada ocurre después del commit del intento, sin locks ni transacción abierta. Replays nunca reenvían. Ninguna URL se deriva de Host o X-Forwarded-Host.
+
+El filtro de acceso Uvicorn elimina la consulta de rutas de activación. En un futuro proxy Nginx se requiere un log específico con ruta sin consulta (`$uri`), evitando `$request`, `$request_uri`, `$args`, cuerpo, cookies y cabeceras de autorización para estas rutas. Limitar cuerpos de formulario y sanitizar reportes de errores y trazas del proxy. Mantener límites por IP de un proxy explícitamente confiable y en pruebas deshabilitar proxy headers. [Contrato](api-contract.md) · [Operación aislada](../backend/README.md)
+
 ## P09.C · Autenticación, autorización y operación privada
 
 El runtime de este worktree requiere P09_ISOLATED=true, APP_ENV=test, FCM_ENABLED=false, PostgreSQL en 127.0.0.1:55419, rol fittrack_p09_runner sin privilegios administrativos, nombre de clúster fittrack_p09c_isolated y revisión p09b01_admin. La lista de bases es explícita. El proceso configurado se bloquea al inicio si falla la comprobación. El clúster sintético emplea SCRAM durante las pruebas y no usa credenciales operativas.

@@ -1,5 +1,24 @@
 # Backend local de FitTrack
 
+## P09.D · Ensayo local de activación
+
+El backend de la rama P09 requiere el PostgreSQL aislado autorizado de 127.0.0.1:55419, rol fittrack_p09_runner, clúster fittrack_p09c_isolated y revisión p09b01_admin. Usar SCRAM, APP_ENV=test, P09_ISOLATED=true y FCM_ENABLED=false. Los valores de conexión y JWT deben suministrarse temporalmente en el proceso de pruebas. El worktree anterior conserva su propio entorno.
+
+Para ensayar: aprovisionar un ADMIN sintético con `python -m app.gym_admin provision-admin`, iniciar Uvicorn con `python -m uvicorn app.main:app --host 127.0.0.1 --port 8119 --no-proxy-headers`, entrar con Login, registrar mediante E36 y usar un buzón SMTP local sintético. Configurar como origen de pruebas `http://127.0.0.1:8119` con ACTIVATION_ALLOW_HTTP_LOOPBACK=true. E42 presenta la página, E43 activa y E44 confirma. La persona inicia sesión manualmente después.
+
+| Variable | Requisito o valor predeterminado |
+|---|---|
+| ACTIVATION_PUBLIC_ORIGIN | Origen explícito sin ruta ni consulta. HTTPS para uso público. HTTP en 127.0.0.1 o ::1 solo en modo test aislado con ACTIVATION_ALLOW_HTTP_LOOPBACK=true. |
+| ACTIVATION_MAIL_ENABLED | false. Habilitar solo para un servidor SMTP autorizado. |
+| ACTIVATION_MAIL_FROM, ACTIVATION_SMTP_HOST | Remitente y host obligatorios al habilitar el correo. |
+| ACTIVATION_SMTP_PORT, ACTIVATION_SMTP_TIMEOUT_SECONDS | 587 y 5 segundos. El timeout es por operación de socket. |
+| ACTIVATION_SMTP_USERNAME, ACTIVATION_SMTP_PASSWORD | Par opcional según el relay. Inyectar credenciales temporalmente o mediante almacenamiento autorizado. |
+| ACTIVATION_SMTP_TLS | starttls por defecto. Usar implicit para un servidor que establece TLS desde la conexión. |
+| ACTIVATION_SMTP_PLAINTEXT_LOOPBACK | false. Solo para un SMTP sintético en loopback y sin credenciales. |
+| ACTIVATION_RESEND_SECONDS | 60. Intervalo mínimo por cuenta, respetado por E39. |
+
+Para ejecutar `python -m pytest tests/test_p09d_postgres.py` desde backend, especificar FITTRACK_P09_DATABASE_URL hacia fittrack_p09_test en el clúster indicado. FITTRACK_P09_BROWSER puede apuntar a un ejecutable Chromium instalado para comprobar el layout responsive. Las pruebas levantan servidores efímeros HTTP/SMTP en loopback y una CA sintética para la prueba TLS. No usar destinatarios de producción. El SMTP local acredita aceptación, no entrega externa. HTTPS público y el proveedor se habilitarán únicamente en la operación autorizada.
+
 ## Operación R3.1.1 · 28-11-2026
 
 Head Alembic d603direct02. trainer-capacity UUID --set N imprime resultado solo después del commit; un fallo SQL/commit devuelve salida de error sin anunciar éxito. getpass.getuser() identifica la cuenta reportada por el entorno del operador privado: no es autenticación independiente ni identidad infalsificable. El acceso privado al servidor sigue siendo el control de acceso. Comandos CLI de R3.1 y contratos se conservan.

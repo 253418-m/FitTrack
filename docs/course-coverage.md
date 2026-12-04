@@ -1,5 +1,14 @@
 # Cobertura académica FitTrack · v6.1
 
+## P09.D · Evidencia de activación web y correo
+
+- 22 casos únicos de P09.D aprobados. El pase completo registró 21; el pase focalizado posterior probó el error HTML de indisponibilidad y repitió dos controles relacionados. Los 19 casos fuera de esa segunda selección ya estaban aprobados.
+- 91 regresiones de autenticación y P09.C aprobadas. Cero fallos u omisiones. Alembic current y heads reconocieron p09b01_admin y check no detectó cambios de esquema.
+- HTTP real por loopback para ATHLETE y TRAINER con SMTP local: alta pendiente, Login rechazado, captura de HTML y texto plano, activación, confirmación, Login posterior, identidad y folio conservados, permisos correctos y enlace usado rechazado.
+- SMTP TLS implícito local: certificado sintético no confiable rechazado y CA de prueba confiada explícitamente aceptada. Los casos SMTP separados verificaron rechazo y resultado incierto y ausencia de reenvío en un replay.
+- Chromium midió el formulario con los estilos del proyecto a 320 y 1440 px y verificó ancho, ausencia de desbordamiento horizontal y tamaño del botón. La comprobación de layout usó una plantilla sin token. Las imágenes nuevas de referencia siguen pendientes de revisión en P09.E.
+- PostgreSQL 18 aislado en 127.0.0.1:55419, con SCRAM y usuarios sintéticos. Los servidores temporales se detuvieron. No hay evidencia de HTTPS público ni entrega externa. Se conservan los pendientes académicos previos. [Contrato](api-contract.md) · [Plan](development-plan.md)
+
 ## P09.C · Validación de backend aislado
 
 - **PostgreSQL:** clúster sintético PostgreSQL 18 en 127.0.0.1:55419. Se cotejó data_directory durante el arranque controlado. Las pruebas operaron mediante SCRAM, rol fittrack_p09_runner sin privilegios administrativos y bases exclusivas. Los servidores HTTP de prueba y el clúster se detuvieron al finalizar.

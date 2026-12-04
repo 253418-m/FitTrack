@@ -29,5 +29,8 @@ test = [
 [tool.setuptools.packages.find]
 include = ["app*"]
 
+[tool.setuptools.package-data]
+"app.activation" = ["templates/*.html", "templates/*.css", "templates/*.js"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

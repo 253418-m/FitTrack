@@ -10,7 +10,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.admin.mail import ActivationTransport, MailResult
+from app.admin.mail import ActivationTransport, MailResult, STALE_PENDING, observable_status
 from app.admin.model import ActivationEmailAttempt, ActivationToken, AdminOperation, SportAuthorization
 from app.admin.queries import SPORT_USERS, target_not_found
 from app.admin.repository import find_operation_receipt, replace_activation_digest, require_sport_slot
@@ -55,7 +55,7 @@ def receipt(db: Session, operation: AdminOperation) -> MutationReceipt:
     return MutationReceipt(
         operation_id=operation.id, user_id=user.id, role=user.role, folio=user.folio,
         account_status=operation.result_status, code=operation.result_code,
-        email_attempt=MailReceipt(id=attempt.id, status=attempt.status) if attempt else None,
+        email_attempt=MailReceipt(id=attempt.id, status=observable_status(attempt)) if attempt else None,
     )
 
 
@@ -79,9 +79,19 @@ def prepare_mail(db: Session, user: User) -> PendingMail:
 def send_after_commit(db: Session, transport: ActivationTransport, mail: PendingMail) -> MailReceipt:
     # PENDING = never claimed. UNKNOWN is durable before any external I/O.
     # A crash cannot cause automatic redelivery on an idempotent replay.
+    live_token = select(ActivationToken.id).where(
+        ActivationToken.consumed_at.is_(None), ActivationToken.revoked_at.is_(None),
+        ActivationToken.expires_at > func.clock_timestamp(),
+    )
     claimed = db.execute(update(ActivationEmailAttempt).where(
         ActivationEmailAttempt.id == mail.attempt_id, ActivationEmailAttempt.status == "PENDING",
+        ActivationEmailAttempt.created_at > func.clock_timestamp() - STALE_PENDING,
+        ActivationEmailAttempt.token_id.in_(live_token),
     ).values(status="UNKNOWN", updated_at=func.clock_timestamp())).rowcount
+    if not claimed:
+        db.execute(update(ActivationEmailAttempt).where(
+            ActivationEmailAttempt.id == mail.attempt_id, ActivationEmailAttempt.status == "PENDING",
+        ).values(status="UNKNOWN", error_code="TRANSPORT_UNKNOWN", updated_at=func.clock_timestamp()))
     db.commit()
     if not claimed:
         return MailReceipt(id=mail.attempt_id, status="UNKNOWN")
@@ -94,8 +104,9 @@ def send_after_commit(db: Session, transport: ActivationTransport, mail: Pending
     code = {
         "ACCEPTED": None, "FAILED": "TRANSPORT_FAILED", "UNKNOWN": "TRANSPORT_UNKNOWN",
     }.get(outcome.status)
-    if outcome.status == "FAILED" and outcome.error_code == "TRANSPORT_DISABLED":
-        code = "TRANSPORT_DISABLED"
+    safe_codes = {"TRANSPORT_DISABLED", "SMTP_REJECTED", "SMTP_UNAVAILABLE", "SMTP_UNCERTAIN"}
+    if outcome.status != "ACCEPTED" and outcome.error_code in safe_codes:
+        code = outcome.error_code
     db.execute(update(ActivationEmailAttempt).where(
         ActivationEmailAttempt.id == mail.attempt_id,
     ).values(status=outcome.status, error_code=code, updated_at=func.clock_timestamp()))

@@ -554,7 +554,8 @@ def test_loopback_http_and_openapi(qa):
             assert server.started
             with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=5) as client:
                 schema = client.get("/openapi.json").json()
-                assert not any(path.startswith("/activate") for path in schema["paths"])
+                assert set(schema["paths"]["/activate"]) == {"get", "post"}
+                assert set(schema["paths"]["/activate/success"]) == {"get"}
                 assert sum(len(methods) for path, methods in schema["paths"].items() if path.startswith(ADMIN)) == 7
                 result = client.post(ADMIN + "/users", headers=with_key(auth), json=data())
                 assert result.status_code == 201 and result.json()["email_attempt"]["status"] == "ACCEPTED"

@@ -1,5 +1,9 @@
 # Trazabilidad de la rúbrica · FitTrack v6.1
 
+## P09.D · Evidencia focalizada de C03, C04 y C09
+
+C03 incorpora activación web y posterior Login común comprobados por HTTP aislado. C04 incorpora E42–E44, PostgreSQL, OpenAPI y SMTP local con validación TLS de prueba. C09 incorpora concurrencia, regresiones y separación verificable de los commits locales de ambos integrantes. Se conserva la aceptación docente pendiente para Register ADMIN, la confirmación física de C08 y la evidencia de HTTPS público y de entrega externa. [Cobertura](course-coverage.md)
+
 ## P09.C · Evidencia focalizada de backend
 
 C03 incorpora pruebas de Login ADMIN, vigencia de sesión, aislamiento de roles y Contáctame. C04 incorpora E35–E41 y sus contratos, verificados contra PostgreSQL aislado. La evidencia usa correo falso en pruebas y no acredita proveedor real, HTTPS público, Register Android definitivo, C08 ni cierre de la rúbrica. Continúan pendientes la confirmación docente sobre Register ADMIN y las evidencias integrales y físicas. [Cobertura](course-coverage.md)
