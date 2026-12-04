@@ -8,7 +8,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import require_roles
+from app.auth.dependencies import require_roles, revalidate_session
 from app.core.errors import ApiError
 from app.db.session import get_db
 from app.push.model import Device
@@ -31,6 +31,7 @@ class DeviceReceipt(BaseModel):
 @router.put("/{installation_id}", response_model=DeviceReceipt)
 def register(installation_id: UUID, data: DeviceInput,
              user: User = Depends(member), db: Session = Depends(get_db)):
+    revalidate_session(db, lock_user=True)
     now = utc_now()
     values = dict(user_id=user.id, token=data.fcm_token, platform=data.platform,
                   generation=uuid4(), updated_at=now)
@@ -55,6 +56,7 @@ def register(installation_id: UUID, data: DeviceInput,
 
 @router.delete("/{installation_id}", status_code=204)
 def unlink(installation_id: UUID, user: User = Depends(member), db: Session = Depends(get_db)):
+    revalidate_session(db, lock_user=True)
     result = db.execute(delete(Device).where(
         Device.installation_id == installation_id, Device.user_id == user.id
     ))

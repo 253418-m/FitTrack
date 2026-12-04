@@ -122,7 +122,7 @@ def test_push_schema(database):
     _, engine, _ = database
     with engine.connect() as connection:
         assert connection.scalar(text("select current_database()")) == "fittrack_test"
-        assert connection.scalar(text("select version_num from alembic_version")) == "h608push01"
+        assert connection.scalar(text("select version_num from alembic_version")) == "p09b01_admin"
         schema = inspect(connection)
         assert any(item["column_names"] == ["token"] for item in schema.get_unique_constraints("push_devices"))
         assert schema.get_foreign_keys("push_devices")[0]["referred_table"] == "users"

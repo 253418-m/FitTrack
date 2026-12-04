@@ -120,7 +120,7 @@ def test_registration_limiter_bounds_distributed_attempts():
 
 
 def _settings() -> Settings:
-    return Settings(database_url=TEST_URL, jwt_secret_key=TEST_SECRET)
+    return Settings(database_url=TEST_URL, jwt_secret_key=TEST_SECRET, p09_isolated=False)
 
 
 @pytest.mark.parametrize(
@@ -137,6 +137,7 @@ def test_jwt_has_required_claims_and_configured_expiration() -> None:
         database_url=TEST_URL,
         jwt_secret_key=TEST_SECRET,
         jwt_access_token_expire_minutes=45,
+        p09_isolated=False,
     )
     user_id = uuid4()
     token, seconds = create_access_token(user_id, settings)
@@ -245,7 +246,10 @@ def test_openapi_has_only_current_business_routes() -> None:
         "/api/v1/auth/register",
         "/api/v1/auth/login",
         "/api/v1/users/me",
-        "/api/v1/contact",
+        "/api/v1/contact", "/api/v1/devices/{installation_id}",
+        "/api/v1/admin/summary", "/api/v1/admin/users", "/api/v1/admin/users/{id}",
+        "/api/v1/admin/users/{id}/activation/resend", "/api/v1/admin/users/{id}/deactivate",
+        "/api/v1/admin/users/{id}/reactivate",
         "/api/v1/trainers", "/api/v1/trainers/{trainer_id}",
         "/api/v1/trainers/me/reviews", "/api/v1/trainers/{trainer_id}/reviews",
         "/api/v1/trainers/{trainer_id}/reviews/me",

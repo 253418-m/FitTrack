@@ -8,7 +8,7 @@ from app.db.session import get_db
 from app.users.model import User, UserRole
 
 router = APIRouter(prefix="/api/v1/contact", tags=["contact"])
-contact_sender = require_roles(UserRole.ATHLETE, UserRole.TRAINER)
+contact_sender = require_roles(UserRole.ATHLETE, UserRole.TRAINER, UserRole.ADMIN)
 
 
 @router.post(

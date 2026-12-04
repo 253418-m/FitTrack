@@ -1,5 +1,28 @@
 # Inventario de mockups aprobados v5.0 y FitTrack v6.1
 
+## P09.A.1 · Inventario visual objetivo de PN04
+
+Referencias funcionales aprobadas para diseño en P09.E. Las cuatro imágenes nuevas quedan pendientes de verificación. El ZIP y los frames históricos revisados en P09.0 sirven como referencia de componentes, estilos y estados; la lógica vigente prevalece. Las cifras ilustrativas de los mockups no alimentan datos reales.
+
+| Vista | Contenido, estados y componentes | Historia y contrato |
+|---|---|---|
+| AUTH-01 | Login común, correo y contraseña, errores y recuperación según rol. Retirar entrada pública a Register en G. | HU02–HU05 · Login/users/me |
+| ADMIN-01 | Marca FitTrack, bienvenida, Ajustes, tarjetas de atletas, entrenadores, activos y pendientes, botón Registrar y recientes con nombre, rol y estado. Resumen de API con carga, vacío y reintento. | HU47 · E35 |
+| ADMIN-02 | Lista, búsqueda por nombre/correo/folio, filtros de rol y estado, paginación, acceso al detalle y vacío diferenciado. | HU48 · E37 |
+| ADMIN-03 | Nombre, correo, selector Atleta/Entrenador, aviso y botón Registrar y enviar correo. Validaciones y resultado real de alta/envío; sin motivo, credenciales, código de invitación ni folio editable. | HU01 · E36 |
+| ADMIN-04 | Nombre, identidad mínima, folio, rol, estado y último intento de correo. Acciones según estado, sin datos deportivos privados. | HU49 · E38 |
+| ADMIN-05 | Confirmación cancelable de reenvío, explica revocación del enlace anterior y muestra resultado de intento. | HU50 · E39 |
+| ADMIN-06 | Confirmación cancelable de baja con motivo obligatorio y efectos sobre sesión, cupo y vínculos. | HU51 · E40 |
+| ADMIN-07 | Confirmación cancelable de reactivación con motivo obligatorio y explicación de estado destino. Reenvío separado si vuelve a pendiente. | HU52 · E41 |
+| ADMIN-08 | Ajustes con identidad, Contáctame (formulario e Intents) y confirmación de cierre de sesión. | HU03/HU04/HU06/HU07 · users/me, E19 y logout local |
+| WEB-01 | Marca y bienvenida con token válido, correo de solo lectura, username, contraseña y confirmación. Activar cuenta con estado de procesamiento. Responsive. | HU53 · E42/E43 |
+| WEB-02 | Confirmación solo con comprobante poscommit. Indicar login manual en Android. Visita directa sin comprobante presenta un estado neutro. | HU53 · E44 |
+| WEB-03 | Enlace inválido, expirado, usado, revocado o cuenta no elegible. Mensaje público genérico sin identidad, con orientación para contactar al gimnasio. | HU54 · E42/E43 |
+| WEB-04 | Errores de campo, username ocupado, contraseña distinta y error recuperable. HTML comprensible, foco accesible y reintento cuando corresponda. | HU53/HU54 · E42/E43 |
+| EMAIL-01 | Asunto «Activa tu cuenta de FitTrack Gym». Marca, bienvenida, alta por el gimnasio, botón «Activar mi cuenta», vigencia 24 h, uso único y guía de Login Android. Sin rastreo de clics. | HU01/HU50 · efecto de E36/E39 |
+
+Reusar Scaffold, barras, campos, tarjetas, botones, diálogos y feedback según [sistema de diseño](design-system.md). La navegación ADMIN es **Inicio, Usuarios, Registrar**. Mantener navegación deportiva y reglas vigentes: cuatro hábitos, ocho horas de sueño, sin reinicio manual, America/Merida y destinos FCM existentes. [Historias](../user-stories.md) · [API](../api-contract.md)
+
 ## Vigencia de las referencias V01
 
 Las decisiones autorizadas y las reglas y requisitos vigentes prevalecen sobre los mockups. Los archivos originales conservan el diseño de referencia.

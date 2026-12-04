@@ -46,6 +46,8 @@ def install_error_handlers(app: FastAPI) -> None:
             public_fields = {"name", "username", "email", "password", "password_confirmation", "role"}
             if request.url.path == "/api/v1/contact":
                 public_fields = {"subject", "message"}
+            if request.url.path.startswith("/api/v1/admin/"):
+                public_fields = {"name", "email", "role", "reason", "query", "status", "limit", "offset", "id", "Idempotency-Key"}
             if field not in public_fields:
                 field = "request"
             message = (

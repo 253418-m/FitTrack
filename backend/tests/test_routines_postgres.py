@@ -246,7 +246,7 @@ def test_migration_roundtrip_schema(database):
             cfg=Config("alembic.ini");cfg.attributes["connection"]=c
             command.upgrade(cfg,"b601coaching01")
             command.upgrade(cfg,"head")
-            assert c.scalar(text("select version_num from alembic_version"))=="h608push01"
+            assert c.scalar(text("select version_num from alembic_version"))=="p09b01_admin"
             command.check(cfg)
             with pytest.raises(RuntimeError,match="Downgrade bloqueado"):
                 command.downgrade(cfg,"b601coaching01")
@@ -262,14 +262,14 @@ def test_completion_rejects_client_body(assigned):
 def test_expired_jwt_and_membership(assigned):
     import jwt
     from app.core.config import Settings
-    from app.invitations.model import GymInvitation
+    from app.admin.model import SportAuthorization
     g,_=assigned
     now=datetime.now(timezone.utc)
     token=jwt.encode({"sub":g[1]["a"]["user"]["id"],"iat":now-timedelta(hours=2),"exp":now-timedelta(hours=1),"iss":"fittrack-api","aud":"fittrack-clients"},Settings().jwt_secret_key.get_secret_value(),algorithm="HS256")
     assert g[0].get("/api/v1/routines",headers={"Authorization":"Bearer "+token}).status_code==401
     with Session(g[2]) as db:
-        invite=db.scalar(select(GymInvitation).where(GymInvitation.consumed_by==UUID(g[1]["a"]["user"]["id"])))
-        invite.consumed_by=None;invite.consumed_at=None;db.commit()
+        db.delete(db.get(SportAuthorization, UUID(g[1]["a"]["user"]["id"])))
+        db.commit()
     assert call(g,"get","/routines").json()["error"]["code"]=="MEMBERSHIP_REQUIRED"
 
 def test_database_date_uniqueness_without_service(assigned):

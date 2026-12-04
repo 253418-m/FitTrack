@@ -86,9 +86,9 @@ def test_privacy_and_membership(h):
     for method,p in [("get",path()),("get","/habits/history"),("put",path())]:
         assert call(h,method,p,"t",**({"json":body()} if method=="put" else {})).status_code==403
     with Session(h[2]) as db:
-        from app.invitations.model import GymInvitation
-        row=db.scalar(select(GymInvitation).where(GymInvitation.consumed_by==UUID(h[1]["a"]["user"]["id"])))
-        db.delete(row);db.commit()
+        from app.admin.model import SportAuthorization
+        db.delete(db.get(SportAuthorization, UUID(h[1]["a"]["user"]["id"])))
+        db.commit()
     assert call(h,"get",path()).status_code==403
 
 @pytest.mark.parametrize("kind",["create","update","reset","steps_reset"])
@@ -161,7 +161,9 @@ def test_sql_constraints_and_migration(h):
     with engine.connect() as c:
         tx=c.begin()
         cfg=Config("alembic.ini");cfg.attributes["connection"]=c
-        with pytest.raises(RuntimeError,match="Downgrade bloqueado"):command.downgrade(cfg,"e604reviews01")
+        with pytest.raises(RuntimeError, match="would lose administrative data or assigned folios"):
+            command.downgrade(cfg, "e604reviews01")
+        assert c.scalar(select(DailyHabit.id).where(DailyHabit.id == UUID(row["id"]))) == UUID(row["id"])
         tx.rollback()
     with engine.connect() as c:
         tx=c.begin()

@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     invitation_expire_hours: int = Field(default=48, ge=1, le=8760)
     app_env: str = "development"
     fcm_enabled: bool = False
+    p09_isolated: bool = False
+    activation_resend_seconds: int = Field(default=60, ge=1, le=86400)
     database_url: SecretStr
     test_database_url: SecretStr | None = None
     jwt_secret_key: SecretStr

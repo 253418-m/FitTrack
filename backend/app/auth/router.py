@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.auth.registration_limit import limit_registration
+from app.auth.registration_limit import limit_login, limit_registration
 from app.auth.schemas import LoginRequest, RegisterRequest, SessionResponse
 from app.auth.service import login, register
 from app.core.config import Settings, get_settings
@@ -26,7 +26,7 @@ def register_user(
     return register(db, data, settings)
 
 
-@router.post("/login", response_model=SessionResponse)
+@router.post("/login", response_model=SessionResponse, dependencies=[Depends(limit_login)])
 def login_user(
     data: LoginRequest,
     db: Session = Depends(get_db),

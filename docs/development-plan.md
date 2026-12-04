@@ -1,5 +1,33 @@
 # Plan incremental FitTrack · v6.1
 
+## P09.C · Backend administrativo en aislamiento
+
+E35 a E41, JWT versionado, E19 para ADMIN, predicado deportivo y CLI privada están implementados. El registro previo permanece habilitado en el laboratorio y comparte cupos y evidencia con el alta ADMIN. La configuración bloquea el arranque con destino operativo.
+
+P09.D queda pendiente de autorización para E42–E44, origen HTTPS, proveedor y correo. P09.E retiene revisión visual, P09.F Android, P09.G el retiro definitivo del registro público y la reautenticación única, y P09.H la validación integral. [Evidencia](course-coverage.md)
+
+## P09.B · Persistencia y migración verificadas
+
+P09.B validó `h608push01 → p09b01_admin` en PostgreSQL 18 exclusivo. Se comprobaron tanto esquema vacío como fixtures históricos, restauración, equivalencia de membresía por UUID y concurrencia de ADMIN, folios, tokens y cupos. El downgrade solo se ensayó con éxito en esquema vacío y se bloqueó con datos. [Evidencia](course-coverage.md)
+
+P09.C queda pendiente de autorización. Debe integrar guards, sesiones, membresía y operaciones ADMIN con el contrato aprobado. P09.D y P09.G conservan el orden y las condiciones aprobadas. El registro actual permanece operativo bajo sus reglas existentes. No se aplicó la migración a fittrack_dev ni a producción.
+
+## P09 · Línea administrativa
+
+P09.0: auditoría completada en solo lectura. P09.A: especificación completada. P09.A.1: formalización aprobada y preparada en worktree independiente FitTrack-P09, rama feat/p09-admin-activation, desde 24239a1e19fe8392ca53513031a746f6df1c16c0. Los seis cambios preexistentes de pruebas pertenecen a fix/validation-regressions. No se publican ni se incorporan aquí. [Decisiones](decisions.md)
+
+| Etapa pendiente | Archivos candidatos y dependencia | Pruebas y criterio de salida |
+|---|---|---|
+| P09.B · Datos y migración | users, membresía, Alembic, gym_admin.py; requiere revisión documental y autorización específica. | Ensayar en PostgreSQL aislado desde h608push01. Comparar permisos, identidades, historial y FK. Probar ADMIN único, folios y cupos concurrentes y restauración. |
+| P09.C · Backend y autorización | auth, seguridad, dependencias, E19 y admin; requiere B. | Matriz de roles, 401/403, sesiones revocadas, acciones con motivo, aislamiento e idempotencia. |
+| P09.D · Activación y correo | Token, páginas HTML, configuración pública y puerto de correo; requiere datos y API. | Reloj y proveedor falsos, GET inocuo, POST atómico, E44 con prueba poscommit, reenvío y carreras. Seleccionar proveedor en esta etapa. |
+| P09.E · Diseño visual | Inventario y especificaciones ADMIN/WEB/EMAIL/AUTH; puede avanzar en paralelo tras revisión de A.1. | Revisar cuatro referencias nuevas, estados, contraste, teclado y accesibilidad. |
+| P09.F · Android ADMIN | Feature administrativo, navegación, Auth, Contáctame y guardas de efectos por rol; depende de C/E y contrato web de D. | UseCases/ViewModels, MockWebServer, Compose y alta contra API aislada con sesión ADMIN intacta. |
+| P09.G · Corte del registro | Backend auth/register, CLI de invitaciones, Login y rutas Android; depende de B–F y ensayo. | Cerrar alta pública en todas las instancias en el mismo corte que habilita el modelo nuevo; deshabilitar emisión, mantener historial, responder 410 a clientes antiguos y reautenticar sesiones anteriores. Un rollback no reabre el alta pública. |
+| P09.H · Validación integral | Suites aisladas, Android/web y documentos de cobertura; requiere flujo desplegable en entorno de prueba. | E2E con datos controlados, preservación, concurrencia y regresión deportiva. TLS y validaciones físicas por separado; no sumar reportes parciales como suite integral. |
+
+Se preservan V03, entrega real FCM y validación integral de C07, confirmación física de C08, excepción C05 de BiometricViewModel, HTTPS público, evidencia de participación del equipo y condiciones de redistribución OMS. Ninguna etapa P09.B–H se ha iniciado.
+
 ## V01.F · Revisión de cierre
 
 El usuario realizó V01.F.1 en su teléfono y reportó correcciones focalizadas de contacto, pasos y opiniones. En V01.F.2 las decisiones y reglas vigentes prevalecen sobre los mockups. Se excluye 03.G, se adapta el conteo visible de 03 y 24 y se separa la opinión confirmada de su aviso temporal.

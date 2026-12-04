@@ -114,7 +114,7 @@ def test_cli_prints_only_after_commit(monkeypatch,capsys,failure):
     from uuid import uuid4
     state={"committed":False,"rollback":False}
     class FakeSession:
-        def __init__(self,*a,**kw):pass
+        def __init__(self,*a,**kw):self.info={}
         def __enter__(self):return self
         def __exit__(self,kind,*args):
             if kind:state["rollback"]=True
@@ -125,7 +125,12 @@ def test_cli_prints_only_after_commit(monkeypatch,capsys,failure):
             state["committed"]=True
     monkeypatch.setattr(gym_admin,"Session",FakeSession)
     monkeypatch.setattr(gym_admin,"Settings",lambda:SimpleNamespace(database_url=SimpleNamespace(get_secret_value=lambda:"test")))
-    monkeypatch.setattr(gym_admin,"create_engine",lambda *a,**kw:SimpleNamespace(dispose=lambda:None))
+    from contextlib import nullcontext
+    monkeypatch.setattr(gym_admin, "isolated_url", lambda _: SimpleNamespace(database="fittrack_test"))
+    monkeypatch.setattr(gym_admin, "verify_isolation", lambda *_: None)
+    monkeypatch.setattr(gym_admin, "create_engine", lambda *a, **kw: SimpleNamespace(
+        connect=lambda: nullcontext(object()), dispose=lambda: None,
+    ))
     monkeypatch.setattr(s,"trainer",lambda *a:None)
     monkeypatch.setattr(s,"set_capacity",lambda *a:{"capacity_total":10})
     monkeypatch.setattr("sys.argv",["gym_admin","trainer-capacity",str(uuid4()),"--set","10"])
@@ -141,12 +146,18 @@ def test_cli_prints_only_after_commit(monkeypatch,capsys,failure):
 def test_corrective_migration_roundtrip(database):
     from alembic import command
     from alembic.config import Config
+    from uuid import uuid4
+
     _,engine,_=database
     with engine.connect() as connection:
         tx=connection.begin()
         try:
             assert connection.scalar(text("select current_database()"))=="fittrack_test"
+            schema = "corrective_" + uuid4().hex
+            connection.execute(text(f'CREATE SCHEMA "{schema}"'))
+            connection.execute(text(f'SET LOCAL search_path TO "{schema}"'))
             cfg=Config("alembic.ini");cfg.attributes["connection"]=connection
+            command.upgrade(cfg,"h608push01")
             command.downgrade(cfg,"d603direct01")
             command.upgrade(cfg,"head")
             command.check(cfg)

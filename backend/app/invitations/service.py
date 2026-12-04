@@ -39,18 +39,27 @@ def lock_role(db: Session, role: str) -> None:
     db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": key})
 
 
-def capacity(db: Session, role: str, settings: Settings) -> dict:
-    now = db.scalar(select(func.clock_timestamp()))
-    active = db.scalar(select(func.count()).select_from(User).where(User.role == role, User.is_active.is_(True)))
-    pending = db.scalar(select(func.count()).select_from(GymInvitation).where(
-        GymInvitation.role == role, GymInvitation.expires_at > now,
+def invitation_reservations(db: Session, role: str) -> int:
+    return db.scalar(select(func.count()).select_from(GymInvitation).where(
+        GymInvitation.role == role, GymInvitation.expires_at > func.clock_timestamp(),
         GymInvitation.revoked_at.is_(None), GymInvitation.consumed_at.is_(None)))
+
+
+def capacity(db: Session, role: str, settings: Settings) -> dict:
+    active = db.scalar(select(func.count()).select_from(User).where(User.role == role, User.is_active.is_(True)))
+    pending = invitation_reservations(db, role)
+    if settings.p09_isolated:
+        pending += db.scalar(select(func.count()).select_from(User).where(
+            User.role == role, User.account_status == 'PENDING_ACTIVATION'
+        ))
     limit = settings.gym_athlete_limit if role == "ATHLETE" else settings.gym_trainer_limit
     return {"role": role, "limit": limit, "active": active, "reserved": pending, "available": max(0, limit-active-pending)}
 
 
 def create_invitation(db: Session, role: str, settings: Settings) -> tuple[GymInvitation, str]:
     role = UserRole(role).value
+    if role == "ADMIN":
+        raise ValueError("Las invitaciones son deportivas")
     lock_role(db, role)
     if capacity(db, role, settings)["available"] == 0:
         raise ApiError(409, "GYM_CAPACITY_REACHED", "No hay cupo disponible.")

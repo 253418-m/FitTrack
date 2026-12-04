@@ -1,5 +1,57 @@
 # Modelo relacional de FitTrack
 
+## P09.C · Integración transaccional sobre p09b01_admin
+
+Las operaciones E35–E41 reutilizan el esquema de P09.B. El registro administrativo crea cuenta pendiente, autorización deportiva, capacidad inicial de entrenador, digest del enlace, intento de correo y recibo en la misma transacción. El registro por invitaciones crea evidencia histórica al consumir la invitación. La capacidad de ambas rutas cuenta activos, pendientes e invitaciones vigentes como reservas compartidas. La capacidad individual sigue contabilizando vínculos activos.
+
+El orden de locks de mutación es: rol, coaching cuando corresponda, fila ADMIN como mutex de idempotencia, fila de la cuenta deportiva y filas dependientes. E39 toma la fila ADMIN y la fila objetivo sin adquirir locks anteriores. La recuperación ADMIN toma su fila; FCM y Contáctame usan la fila de su actor y no adquieren después locks de coaching. La huella de idempotencia usa HMAC con dominio propio sobre los campos permitidos normalizados. Los replays recuperan solo el recibo histórico después de revalidar al actor. E40 aumenta la versión, revoca enlaces, elimina asociaciones FCM y cierra vínculos y rutinas elegibles atómicamente. E41 conserva versión, membresía previa, vínculos cerrados e historial, y no emite correo.
+
+La rotación usa 32 bytes aleatorios codificados para URL y almacena solo SHA-256 con 24 horas de vigencia. El resultado de correo se actualiza por separado del alta. La transición a UNKNOWN se confirma antes de invocar el transporte, y los reintentos explícitos preparan un token nuevo. [Contrato](api-contract.md)
+
+## P09.B · Esquema físico y migración verificada en aislamiento
+
+La revisión `p09b01_admin` amplía `h608push01` y conserva las once revisiones anteriores. El estado operativo del gimnasio sigue con el esquema anterior. La revisión nueva adquiere locks de migración sobre users y gym_invitations, comprueba normalización, preserva los campos originales y aborta antes de convertir datos incompatibles. Precarga account_status desde is_active, session_version en 0 y folios ordenados por created_at y UUID. Las secuencias independientes continúan después del backfill. El folio es inmutable, permite más de cuatro dígitos y permanece nulo para ADMIN.
+
+| Estructura física | Restricciones verificadas |
+|---|---|
+| users | UUID existente, rol ADMIN/ATHLETE/TRAINER, índice único parcial para ADMIN incluso inactivo, credenciales en par, correo y username únicos y normalizados, folio único y versión no negativa. El trigger traduce escrituras históricas de is_active y sincroniza su proyección desde account_status. Incluye índice por rol y estado. |
+| sport_authorizations | PK por usuario y FK compuesta usuario/rol. Valida origen y actor o referencia según procedencia. Copia evidencia consumida, no revocada y con rol coincidente, incluso si la cuenta es inactiva. El predicado candidato exige ACTIVE y evidencia. La operación vigente conserva el guard anterior. |
+| activation_tokens | Digest SHA-256 único, propósito exclusivo, tiempos coherentes y exclusión consumo/revocación. El índice parcial cubre filas sin consumir ni revocar, incluso vencidas. La rotación bloquea la fila de usuario, revoca la anterior y registra digest y un intento pendiente. El trigger excluye ADMIN. |
+| activation_email_attempts | Una fila por emisión, fechas, estado, referencia opcional de proveedor y código saneado. ACCEPTED significa aceptación del proveedor. |
+| admin_operations | Actor ADMIN o referencia de operador, objetivo, acción, fecha y motivo cuando corresponde. Unicidad de actor, acción y clave. Recibo tipado y separado del estado actual. Se valida que un intento asociado pertenezca al objetivo. |
+
+Orden para las operaciones futuras: lock de rol, lock de coaching si aplica, fila de usuario y filas dependientes, con orden estable dentro de cada nivel. Las nuevas consultas de capacidad leen activos y pendientes y pueden incluir reservas de invitación. El escritor de invitaciones anterior sigue operativo y no contabiliza pendientes nuevos. El modelo nuevo permanece aislado hasta coordinar el cambio de escritores y reverificar el delta de membresía antes del corte.
+
+El downgrade es posible con el esquema vacío. Con usuarios o datos administrativos, se bloquea antes de retirar tablas, restricciones o secuencias. Se ensayó respaldo de esquema histórico sintético, restauración, upgrade y comparación de huellas por tabla y elegibilidad por UUID. [Evidencia P09.B](course-coverage.md) · [Modelo objetivo P09.A.1](#p09a1--modelo-objetivo-para-p09b)
+
+## P09.A.1 · Modelo objetivo para P09.B
+
+Aprobado como especificación, sin migración aplicada. El punto de partida esperado es **h608push01**, última de las once revisiones existentes. Los modelos y relaciones de los apartados inferiores describen el sistema actual.
+
+| Entidad | Diseño mínimo y restricciones |
+|---|---|
+| users | Conservar PK UUID, correo normalizado único y fechas UTC. Añadir ADMIN al enum de aplicación y CHECK de rol. Un índice único parcial impone un máximo de un ADMIN para el único gimnasio, en cualquier estado. account_status no nulo es fuente de verdad. Durante la transición, is_active debe derivarse o mantenerse coherente mediante restricción. session_version entero no nulo y no negativo. username único cuando exista y password_hash anulable. Ambos nulos o ambos presentes; ACTIVE exige presentes y PENDING_ACTIVATION exige nulos. Folio textual único para roles deportivos, nulo para ADMIN, con secuencia independiente por rol, mínimo cuatro dígitos y sin reutilización. |
+| Autorización deportiva | Una evidencia por UUID de usuario (PK y FK), rol autorizado, origen y fecha. Según procedencia, referencia a invitación histórica o actor/motivo de alta o regularización. Restringir los roles a ATHLETE/TRAINER y exigir la evidencia propia de cada origen. La consulta común exige cuenta activa y autorización compatible. |
+| Token de activación | UUID, FK a cuenta, propósito, digest único, emisión, expiración, consumo y revocación. Consumo y revocación son terminales mutuamente excluyentes y anulables. Expiración posterior a emisión. Índice de cuenta y propósito y unicidad parcial para una fila sin consumir ni revocar; al reemitir, revocar incluso la anterior vencida. |
+| Intento de correo | UUID, referencia única al token emitido, fechas, estado PENDING/ACCEPTED/FAILED/UNKNOWN, referencia opcional del proveedor y código de error saneado. Conservar metadatos sin URL, cuerpo ni token original. |
+| Auditoría e idempotencia | UUID, actor identificado, fecha UTC, acción, objetivo, motivo cuando corresponda y resultado mínimo. Para mutaciones API, unicidad actor/operación/clave y huella de campos permitidos; excluir cuerpos completos, credenciales y enlaces. El recibo describe la operación histórica. El estado actual se consulta aparte. |
+
+| Origen | Acción autorizada | Destino y cupo | Efectos |
+|---|---|---|---|
+| Sin cuenta | Alta por ADMIN previa validación y con cupo | PENDING_ACTIVATION, reserva | Folio, autorización deportiva y enlace tras confirmar; sin JWT propio. |
+| PENDING_ACTIVATION | POST con token válido y credenciales completas | ACTIVE, convierte reserva en ocupación | Consume token atómicamente; no abre sesión ni vínculo. |
+| PENDING_ACTIVATION o ACTIVE | Baja por ADMIN, confirmación y motivo | INACTIVE, libera plaza | Incrementa versión, revoca enlaces, desasocia FCM y termina vínculos activos según regla vigente. Cancela únicamente rutinas elegibles de hoy o futuras sin cumplimiento. Conserva historial. |
+| INACTIVE | Reactivación por ADMIN, motivo, cupo y credenciales completas | ACTIVE, ocupa plaza | Mantiene versión, historial, membresía previa y vínculos cerrados. |
+| INACTIVE | Reactivación por ADMIN, motivo, cupo y credenciales nulas | PENDING_ACTIVATION, reserva | Mantiene versión e historial. Reenvío posterior explícito. |
+| PENDING_ACTIVATION | Reenvío por ADMIN | Mismo estado y cupo | Revoca enlace anterior y prepara un intento nuevo. |
+| Cualquier estado | GET, vencimiento o error de envío | Mismo estado y cupo | El vencimiento impide usar el token. GET es lectura. El fallo de correo es recuperable sobre la cuenta existente. |
+
+**Cupos.** En desarrollo se verificaron 100 atletas, 10 entrenadores globales y 10 plazas individuales iniciales. Se conservan la configuración y los cupos individuales vigentes. Cupo global disponible por rol = máximo de cero y límite menos activos y pendientes de ese rol. ADMIN queda excluido. Si baja el límite, impedir nuevas altas y reactivaciones sin plaza, y permitir convertir una reserva existente sin aumentar el total.
+
+**Orden de locks.** 1) rol cuando corresponda (60001 ATHLETE, 60002 TRAINER), 2) coaching 61001 cuando corresponda, 3) fila de usuario, 4) filas dependientes (tokens, dispositivos y otras). Adquirir pares o conjuntos en orden estable. No adquirir un lock anterior después de uno posterior. El registro de dispositivos y la baja deben serializarse y revalidar sesión. Ninguna transacción queda abierta mientras se llama al proveedor.
+
+**Migración incremental.** Ensayar las once revisiones conservadas hasta h608push01 y su extensión solo en PostgreSQL aislado con fixtures o copia desidentificada autorizada. Comprobar restricciones y normalización, preparar columnas y constraints de transición, copiar evidencia con el predicado vigente (invitación consumida, no revocada y rol coincidente), comparar equivalencia de permisos y asignar folios faltantes en orden estable por fecha y UUID. Las dos cuentas activas sin esa evidencia conservan permisos hasta regularización privada con actor y motivo. Verificar UUID, credenciales históricas, claves foráneas, vínculos, rutinas y agregados. La coexistencia con escritores antiguos termina antes de habilitar credenciales nulas y ADMIN. Tras crear un ADMIN o una cuenta pendiente, el esquema anterior es incompatible con esos datos. Bloquear el downgrade destructivo y ensayar respaldo, restauración y recuperación compatible hacia adelante. [Decisiones](decisions.md) · [Corte](development-plan.md)
+
 ## P04.A · Modelo Room privado Android
 Esquema local versión 1 exportado en app/schemas/com.upchiapas.fittrack.core.database.RoutineDatabase/1.json. cached_routines: PK(ownerId,id), vínculo/entrenador/fecha/revisión/estado/syncedAt y payload público E14 sin ejercicios. cached_exercises: PK(ownerId,routineId,id), posición única por propietario/rutina, FK compuesta a rutinas ON DELETE CASCADE. routine_sync: PK(ownerId), vínculo/entrenador, fecha real de sincronización y relación pública. Cero metadatos significa nunca sincronizado; metadatos sin filas significa snapshot vacío confirmado. DAO reemplaza rutinas/ejercicios/metadatos en una transacción y elimina obsoletos; lectura propia transaccional, limpieza por cuenta y global de logout. No almacena tokens, contraseñas, correos privados ni invitaciones; PostgreSQL no cambia.
 

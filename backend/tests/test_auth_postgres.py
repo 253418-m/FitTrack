@@ -35,16 +35,19 @@ def database():
         pytest.skip("TEST_DATABASE_URL no configurada")
     development = make_url(settings.database_url.get_secret_value())
     testing = make_url(settings.test_database_url.get_secret_value())
-    assert testing.drivername == "postgresql+psycopg"
-    assert testing.host in {"127.0.0.1", "localhost", "::1"}
+    from app.db.session import isolated_url
+
+    isolated_url(settings)
+    isolated_url(settings.model_copy(update={"database_url": settings.test_database_url}))
     assert testing.database == "fittrack_test"
     assert development.database != testing.database
-    assert settings.app_env in {"development", "test"}
     engine = create_engine(testing, pool_pre_ping=True, hide_parameters=True)
     with engine.connect() as connection:
         assert connection.scalar(text("select current_database()")) == "fittrack_test"
         current_role = connection.scalar(text("select current_user"))
-        assert current_role.startswith("fittrack_")
+        assert current_role == "fittrack_p09_runner"
+        assert connection.scalar(text("select current_setting('cluster_name')")) == "fittrack_p09c_isolated"
+        assert connection.scalar(text("select inet_server_port()")) == 55419
         assert not connection.scalar(
             text("select rolsuper from pg_roles where rolname = current_user")
         )
@@ -68,7 +71,7 @@ def test_migration_roundtrip_on_fresh_isolated_database(database):
     if not fresh_database:
         pytest.skip("La base de pruebas ya contenía tablas; no se ejecuta downgrade destructivo")
     with engine.connect() as connection:
-        assert connection.scalar(text("select version_num from alembic_version")) == "h608push01"
+        assert connection.scalar(text("select version_num from alembic_version")) == "p09b01_admin"
 
 
 @pytest.fixture
@@ -94,13 +97,16 @@ def api(database):
     finally:
         app.dependency_overrides.clear()
         with factory() as session:
+            from app.admin.model import SportAuthorization
+            from sqlalchemy import delete
+
+            session.execute(delete(SportAuthorization).where(SportAuthorization.user_id.in_(ids)))
             for item_id in issued:
                 item = session.get(GymInvitation, item_id)
                 if item is not None:
                     session.delete(item)
             session.flush()
             from app.coaching.model import TrainerCapacity
-            from sqlalchemy import delete
             session.execute(delete(TrainerCapacity).where(TrainerCapacity.trainer_id.in_(ids)))
             for user_id in ids:
                 user = session.get(User, user_id)
@@ -256,12 +262,21 @@ def test_login_and_me_use_persisted_identity(api):
     assert me.status_code == 200
     assert me.json()["role"] == "TRAINER"
     assert me.json()["id"] == user["user"]["id"]
+    import jwt
+
     with Session(engine) as session:
         record = session.get(User, UUID(user["user"]["id"]))
-        record.role = "ATHLETE"
+        record.name = "Nombre actualizado"
         session.commit()
-    updated = client.get("/api/v1/users/me", headers={"Authorization": "Bearer " + login.json()["access_token"]})
-    assert updated.json()["role"] == "ATHLETE"
+
+    # Keep the server-authority assertion without mutating the role/folio pair.
+    claims = jwt.decode(login.json()["access_token"], options={"verify_signature": False})
+    claims["role"] = "ATHLETE"
+    signed_with_stale_role = jwt.encode(claims, _test_settings.jwt_secret_key.get_secret_value(), algorithm="HS256")
+    updated = client.get("/api/v1/users/me", headers={"Authorization": "Bearer " + signed_with_stale_role})
+    assert updated.status_code == 200
+    assert updated.json()["role"] == "TRAINER"
+    assert updated.json()["name"] == "Nombre actualizado"
 
 
 def test_invalid_credentials_and_token_are_generic(api):
@@ -295,7 +310,7 @@ def test_database_rejects_invalid_role(api):
                 username="bad_" + suffix,
                 email="bad" + suffix + "@example.com",
                 password_hash="test-only",
-                role="ADMIN",
+                role="OWNER",
             )
         )
         with pytest.raises(IntegrityError):
@@ -306,7 +321,7 @@ def test_database_rejects_invalid_role(api):
 def test_migration_is_at_head(api):
     _, _, engine = api
     with engine.connect() as connection:
-        assert connection.scalar(text("select version_num from alembic_version")) == "h608push01"
+        assert connection.scalar(text("select version_num from alembic_version")) == "p09b01_admin"
 
 
 def test_role_dependency_rejects_other_role(api):
@@ -477,7 +492,7 @@ def test_incremental_migration_preserves_existing_users(database):
             command.upgrade(config, "bd7cce2c8602")
             user_id = uuid4()
             connection.execute(text("INSERT INTO users (id,username,name,email,password_hash,role,created_at,updated_at) VALUES (:id,'legacy','Legacy','legacy@example.com','test-only','ATHLETE',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)"), {"id": user_id})
-            command.upgrade(config, "head")
+            command.upgrade(config, "h608push01")
             row = connection.execute(text("SELECT id, is_active FROM users")).one()
             assert row.id == user_id and row.is_active is True
             with pytest.raises(RuntimeError, match="Downgrade bloqueado"):
@@ -485,6 +500,9 @@ def test_incremental_migration_preserves_existing_users(database):
             assert connection.scalar(text("SELECT count(*) FROM users")) == 1
             command.upgrade(config, "head")
             assert connection.scalar(text("SELECT is_active FROM users WHERE id=:id"), {"id": user_id}) is True
+            with pytest.raises(RuntimeError, match="would lose administrative data or assigned folios"):
+                command.downgrade(config, "h608push01")
+            assert connection.scalar(text("SELECT folio FROM users WHERE id=:id"), {"id": user_id}) == "MEM-0001"
         finally:
             tx.rollback()
 
@@ -507,6 +525,7 @@ def test_capacity_reduction_rejects_registration_without_consuming(api):
     client, _, _ = api
     suffix = uuid4().hex[:10]
     data = payload("cap_" + suffix, suffix + "@example.com")
+    invitation()  # Ensure lowering the limit is observable even on an empty database.
     with _factory() as db:
         current = capacity(db, "ATHLETE", _test_settings)
     restricted = _test_settings.model_copy(update={"gym_athlete_limit": max(1, current["active"] + current["reserved"] - 1)})

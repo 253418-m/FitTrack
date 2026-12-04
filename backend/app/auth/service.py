@@ -11,12 +11,12 @@ from app.core.security import (
     verify_password,
 )
 from app.invitations.service import invitation_for_registration
-from app.users.model import User, utc_now
+from app.users.model import AccountStatus, User, utc_now
 from app.users.repository import add_user, get_by_email
 
 
 def session_response(user: User, settings: Settings) -> SessionResponse:
-    token, seconds = create_access_token(user.id, settings)
+    token, seconds = create_access_token(user.id, settings, user.session_version or 0)
     return SessionResponse(access_token=token, expires_in=seconds, user=user)
 
 
@@ -34,6 +34,14 @@ def register(db: Session, data: RegisterRequest, settings: Settings) -> SessionR
             db.add(TrainerCapacity(trainer_id=user.id))
         invitation.consumed_at = utc_now()
         invitation.consumed_by = user.id
+        if settings.p09_isolated:
+            from app.admin.model import SportAuthorization
+
+            db.flush()
+            db.add(SportAuthorization(
+                user_id=user.id, role=user.role, origin="LEGACY_INVITATION",
+                authorized_at=invitation.consumed_at, invitation_id=invitation.id,
+            ))
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -54,7 +62,7 @@ def register(db: Session, data: RegisterRequest, settings: Settings) -> SessionR
 
 def login(db: Session, data: LoginRequest, settings: Settings) -> SessionResponse:
     user = get_by_email(db, str(data.email))
-    if user is None:
+    if user is None or user.password_hash is None:
         verify_missing_user_password(data.password)
         raise ApiError(
             401,
@@ -62,7 +70,8 @@ def login(db: Session, data: LoginRequest, settings: Settings) -> SessionRespons
             "Correo o contraseña incorrectos.",
             {"WWW-Authenticate": "Bearer"},
         )
-    if not verify_password(data.password, user.password_hash) or not user.is_active:
+    if (not verify_password(data.password, user.password_hash) or not user.is_active
+            or (settings.p09_isolated and (user.account_status != AccountStatus.ACTIVE or not user.username))):
         raise ApiError(
             401,
             "INVALID_CREDENTIALS",
