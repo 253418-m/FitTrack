@@ -1,5 +1,9 @@
 # Sistema de diseño · FitTrack v5.0
 
+## P09.E · ADMIN y activación
+
+La [especificación P09.E](p09-admin-ui-spec.md) enlaza los mockups verificados y asigna componentes, estados y contratos. Android conserva `FitTrackBrandMark`, las formas y la tipografía del tema. La web usa el SVG de marca actualizado de 179 × 60, sin solicitudes externas. El correo conserva «FitTrack Gym» en texto para clientes que omiten SVG. La revisión visual del Login actualizado, ADMIN-04 a ADMIN-08 y EMAIL-01 sigue pendiente.
+
 ## P09.A.1 · Aplicación del sistema visual a ADMIN y activación
 
 Especificación objetivo aprobada. Los tokens efectivos inspeccionados en Color.kt son fondo #141414, superficies #202020 y #292929, rojo de marca #DC2626 y acento de texto #FF7777. Mantener tipografía, espaciado, formas, iconografía y uso semántico de color. Reutilizar core/designsystem y ui/theme. ADMIN usa el Scaffold y navegación existente con Inicio, Usuarios y Registrar, y accede a Ajustes desde el encabezado.

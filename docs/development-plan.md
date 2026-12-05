@@ -1,5 +1,11 @@
 # Plan incremental FitTrack · v6.1
 
+## P09.E · Validación de diseño parcial
+
+Se verificaron ADMIN-01 a ADMIN-03 y WEB-01 a WEB-04 y se refinó la presentación web y la plantilla HTML del correo. La [especificación P09.E](design/p09-admin-ui-spec.md) detalla qué datos existen en E35 a E44, los componentes Compose reutilizables y las referencias que faltan. P09.F y el corte P09.G permanecen pendientes.
+
+La selección P09.D se reejecutó en PostgreSQL aislado con SCRAM y SMTP local de prueba. Resultado: 22 aprobadas, sin fallos ni omisiones. Alembic check sin operaciones nuevas, y OpenAPI generó las rutas E35 a E44. El formulario se inspeccionó en Chromium a 320, 390, 768 y 1440 px.
+
 ## P09.D · Activación y correo validados localmente
 
 Se registró el cierre integrado de P09.A.1–C en un commit local del integrante 1 y se transfirió la identidad del worktree al integrante 2. P09.D completa E42–E44, las plantillas WEB-01–04 y EMAIL-01 y el adaptador SMTP configurable. La cadena de migraciones permanece en p09b01_admin.

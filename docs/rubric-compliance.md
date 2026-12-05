@@ -1,5 +1,9 @@
 # Trazabilidad de la rúbrica · FitTrack v6.1
 
+## P09.E · Evidencia de presentación y trazabilidad
+
+C01 y C02 cuentan con el [mapa de vistas, navegación y contratos](design/p09-admin-ui-spec.md). C03 conserva pendiente la validación en Android del registro administrativo y la confirmación docente. C04 conserva pendiente HTTPS público y la entrega externa de correo. La evidencia de C08 se mantiene independiente.
+
 ## P09.D · Evidencia focalizada de C03, C04 y C09
 
 C03 incorpora activación web y posterior Login común comprobados por HTTP aislado. C04 incorpora E42–E44, PostgreSQL, OpenAPI y SMTP local con validación TLS de prueba. C09 incorpora concurrencia, regresiones y separación verificable de los commits locales de ambos integrantes. Se conserva la aceptación docente pendiente para Register ADMIN, la confirmación física de C08 y la evidencia de HTTPS público y de entrega externa. [Cobertura](course-coverage.md)

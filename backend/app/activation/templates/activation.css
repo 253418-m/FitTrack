@@ -10,32 +10,28 @@ body {
   margin: 0;
   padding: clamp(.75rem, 4vw, 2.5rem);
   display: grid;
-  place-items: start center;
+  justify-items: center;
+  align-content: start;
+  gap: clamp(1.125rem, 4vw, 1.5rem);
 }
 .card {
-  inline-size: min(100%, 33rem);
-  margin-block: clamp(.25rem, 3vh, 2rem);
-  padding: clamp(1rem, 5vw, 2.5rem);
-  border-radius: 1rem;
+  inline-size: min(100%, 28.5rem);
+  padding: clamp(1.125rem, 5vw, 1.5rem);
+  border-radius: 1.5rem;
   border: 1px solid #353535;
   background: #202020;
 }
-.brand {
-  display: flex;
-  gap: .65rem;
-  align-items: center;
-  font-weight: 700;
-}
-.brand-icon {
-  border-radius: .65rem;
-  background: #dc2626;
-  color: #fff;
-  padding: .55rem .65rem;
-}
-h1 { font-size: clamp(1.55rem, 5vw, 2.25rem); line-height: 1.18; margin: 1.15rem 0 .35rem; }
+.brand { padding-block-start: .5rem; }
+.brand-mark { display: block; max-inline-size: 100%; }
+.card:not(:has(form)) { padding-block: clamp(1.5rem, 5vw, 2.25rem); }
+h1 { font-size: clamp(1.55rem, 5vw, 1.75rem); line-height: 1.18; margin: 0 0 .5rem; text-align: center; }
 .intro, small, .progress { color: #b3b3b3; }
-.intro { margin: 0 0 1.2rem; }
-form { display: grid; gap: .45rem; }
+.intro { margin: 0 0 1.2rem; text-align: center; }
+.card:not(:has(form)) .intro { margin-block-end: 0; }
+.link-note { text-align: center; }
+.progress:empty { display: none; }
+form { display: grid; gap: .325rem; }
+label, small { font-size: .875rem; }
 label { font-weight: 600; color: #f5f5f5; margin-top: .35rem; }
 input {
   inline-size: 100%;
@@ -48,7 +44,8 @@ input {
   border: 1px solid #777;
   border-radius: .55rem;
 }
-input[readonly] { color: #b3b3b3; }
+input[readonly] { color: #b3b3b3; background: #141414; }
+input::placeholder { color: #b3b3b3; }
 button {
   min-block-size: 3rem;
   border-radius: .6rem;
@@ -63,12 +60,27 @@ button {
   background: #dc2626;
   color: #fff;
 }
-.secondary {
-  justify-self: start;
-  border: 1px solid #777;
-  background: transparent;
-  color: #ff7777;
+.adorned { position: relative; }
+.adorned input { padding-inline-end: 3.25rem; }
+.visibility, .lock {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  color: #b3b3b3;
 }
+.lock { margin-inline-end: .9rem; pointer-events: none; }
+.visibility {
+  display: grid;
+  place-items: center;
+  min-inline-size: 3rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.visibility .eye-slash { visibility: hidden; }
+.visibility[aria-pressed="true"] .eye-slash { visibility: visible; }
+.visibility:focus-visible { outline-offset: -4px; }
 button:disabled { opacity: .65; cursor: wait; }
 :focus-visible { outline: 3px solid #ff7777; outline-offset: 2px; }
 .alert {

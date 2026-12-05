@@ -1,5 +1,9 @@
 # Inventario de mockups aprobados v5.0 y FitTrack v6.1
 
+## P09.E · Referencias actualizadas
+
+Se inspeccionaron 19 PNG nuevos y cinco componentes con exportación solo SVG. La [especificación P09.E](p09-admin-ui-spec.md) contiene las rutas locales y los nodos exactos de ADMIN-01 a ADMIN-03 y WEB-01 a WEB-04. Pendientes de referencia actualizada: AUTH-01, ADMIN-04 a ADMIN-08 y EMAIL-01. El Login histórico conserva su valor como referencia de marca.
+
 ## P09.A.1 · Inventario visual objetivo de PN04
 
 Referencias funcionales aprobadas para diseño en P09.E. Las cuatro imágenes nuevas quedan pendientes de verificación. El ZIP y los frames históricos revisados en P09.0 sirven como referencia de componentes, estilos y estados; la lógica vigente prevalece. Las cifras ilustrativas de los mockups no alimentan datos reales.

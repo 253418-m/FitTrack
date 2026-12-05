@@ -531,7 +531,7 @@ def test_responsive_form_in_chromium(tmp_path):
     markup = re.sub(r"<script[^>]*>.*?</script>", "", markup)
     probe = """<!doctype html><body><script>
     const template = TEMPLATE;
-    for (const width of [320, 1440]) {
+    for (const width of [320, 390, 768, 1440]) {
       const frame = document.createElement('iframe');
       frame.width = width;
       frame.height = '1100';
@@ -539,7 +539,10 @@ def test_responsive_form_in_chromium(tmp_path):
         const d = frame.contentDocument;
         const r = d.querySelector('.card').getBoundingClientRect();
         const button = d.querySelector('.primary').getBoundingClientRect();
-        if (frame.contentWindow.innerWidth === width && r.left >= 0 && r.right <= width
+        const mark = d.querySelector('.brand-mark');
+        const email = d.querySelector('#registered-email');
+        if (mark instanceof frame.contentWindow.SVGElement && mark.getBoundingClientRect().width > 0
+            && email.readOnly && !email.name && frame.contentWindow.innerWidth === width && r.left >= 0 && r.right <= width
             && d.documentElement.scrollWidth === width && button.height >= 48)
           frame.setAttribute('data-layout', 'ok-' + width);
       };
@@ -553,5 +556,5 @@ def test_responsive_form_in_chromium(tmp_path):
          "--dump-dom", "data:text/html;charset=utf-8," + quote(probe)],
         capture_output=True, check=True, timeout=30,
     ).stdout.decode("utf-8")
-    assert 'data-layout="ok-320"' in output
-    assert 'data-layout="ok-1440"' in output
+    for width in (320, 390, 768, 1440):
+        assert f'data-layout="ok-{width}"' in output

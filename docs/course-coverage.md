@@ -1,5 +1,9 @@
 # Cobertura académica FitTrack · v6.1
 
+## P09.E · Evidencia de diseño
+
+La [especificación P09.E](design/p09-admin-ui-spec.md) contrasta los mockups administrativos con los DTO reales y documenta la inspección local del flujo web. Las referencias actualizadas de AUTH-01, ADMIN-04 a ADMIN-08 y EMAIL-01 siguen pendientes. La evidencia corresponde a diseño y web local. La implementación y las pruebas de Android ADMIN son posteriores.
+
 ## P09.D · Evidencia de activación web y correo
 
 - 22 casos únicos de P09.D aprobados. El pase completo registró 21; el pase focalizado posterior probó el error HTML de indisponibilidad y repitió dos controles relacionados. Los 19 casos fuera de esa segunda selección ya estaban aprobados.
