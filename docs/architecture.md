@@ -1,8 +1,14 @@
 # Arquitectura FitTrack · objetivo v6.1
 
+## P09.G · Login único y cierre de altas heredadas
+
+La superficie pública de Android presenta AUTH-01 directamente, sin grafo de registro ni llamada Retrofit de alta heredada. Conserva la recuperación y biometría deportiva y abre el grafo correspondiente al rol devuelto por Login. La invalidación local por 401 sigue asociada a la generación de sesión, y HTTP 403 conserva las credenciales. Una revocación remota no limpia por sí sola los datos de un dispositivo desconectado.
+
+El backend mantiene un endpoint sin dependencias de datos para informar 410 a clientes antiguos. El JWT versionado y `sport_authorizations` se aplican sin fallback. Las transacciones administrativas controlan capacidad por estado y rol. [Contrato](api-contract.md)
+
 ## P09.F · Android ADMIN
 
-El Login conserva los tres roles explícitos. `FitTrackApp` monta un grafo ADMIN independiente con Inicio, Usuarios, Registrar, Detalle y Configuración. Contáctame usa la pantalla y el caso de uso existentes. La sesión ADMIN queda fuera de biometría, registro FCM y grafos deportivos. El registro público por invitación sigue disponible hasta el corte P09.G.
+El Login conserva los tres roles explícitos. `FitTrackApp` monta un grafo ADMIN independiente con Inicio, Usuarios, Registrar, Detalle y Configuración. Contáctame usa la pantalla y el caso de uso existentes. La sesión ADMIN queda fuera de biometría, registro FCM y grafos deportivos. El registro público por invitación se conservó en P09.F hasta el corte de código P09.G.
 
 `AdminViewModel` se comparte dentro del grafo y expone cuatro `StateFlow` para resumen, lista, registro y detalle. Sus casos de uso llaman al repositorio ADMIN, que usa Retrofit y el interceptor común, fijando cada solicitud a la generación y propietario originales. Las claves de idempotencia se mantienen en memoria para reintentos ambiguos dentro del grafo. Los datos administrativos se eliminan al cerrar el grafo y no se guardan en Room.
 

@@ -1,5 +1,11 @@
 # Backend local de FitTrack
 
+## P09.G · Alta pública retirada
+
+`POST /api/v1/auth/register` conserva una respuesta fija HTTP 410 `FEATURE_RETIRED` para APK antiguas, sin interpretar el cuerpo ni abrir una sesión de base de datos. La CLI `invite` falla con el mismo código y sin conexión. `list` conserva la consulta histórica y `regularize-membership` sigue disponible como operación privada y auditada. El alta nueva comienza en E36 y termina con E42–E44.
+
+Para el circuito local, instalar ambos APK debug con `fittrack.debugApiBaseUrl=http://127.0.0.1:8000/`, verificar el clúster PostgreSQL aislado y habilitar temporalmente `adb reverse tcp:8000 tcp:8000` en el emulador. Con `FITTRACK_P09G_ADB` y el serial de prueba, ejecutar `pytest tests/test_p09g_android.py`. La fixture administra el backend HTTP local, SMTP sintético y mensajes en memoria. Retirar el puente y detener el clúster al finalizar. [Procedimiento futuro de corte](../docs/development-plan.md)
+
 ## P09.D · Ensayo local de activación
 
 El backend de la rama P09 requiere el PostgreSQL aislado autorizado de 127.0.0.1:55419, rol fittrack_p09_runner, clúster fittrack_p09c_isolated y revisión p09b01_admin. Usar SCRAM, APP_ENV=test, P09_ISOLATED=true y FCM_ENABLED=false. Los valores de conexión y JWT deben suministrarse temporalmente en el proceso de pruebas. El worktree anterior conserva su propio entorno.
@@ -92,7 +98,7 @@ La revisión inicial `bd7cce2c8602` creó exclusivamente `users` en `fittrack_de
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 ```
 
-Rutas de negocio actuales: `GET /health`, `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/users/me`. Documentación automática: `/docs` y `/openapi.json`. Ver [contrato REST](../docs/api-contract.md).
+Rutas de referencia de la etapa anterior. Consultar arriba el estado de alta y Login en P09.G. Documentación automática: `/docs` y `/openapi.json`. Ver [contrato REST](../docs/api-contract.md).
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
@@ -112,16 +118,14 @@ La evidencia técnica redactada se guardó localmente en el directorio hermano `
 
 La etapa 03 quedó integrada en `develop` mediante [PR #2](https://github.com/253418-m/FitTrack/pull/2), merge `12df7874276bece8e682a5540806238f2145fff1`. El backend implementado conserva solo `GET /health`, `POST /api/v1/auth/register`, `POST /api/v1/auth/login` y `GET /api/v1/users/me`. Las rutas de [contrato futuro](../docs/api-contract.md) están etiquetadas como planificadas o propuestas y no aparecen aún en Swagger. Room será una copia local Android de rutinas, con PostgreSQL como fuente de verdad; no requiere cambios en el backend de autenticación ya validado. Esta actualización documental no ejecutó pruebas nuevas ni despliegue.
 
-## FitTrack Gym v6.0 · invitaciones y operador
+## FitTrack Gym v6.0 · invitaciones y operador (histórico)
 
 Migración nueva a600invites01 sobre bd7cce2c8602. Aplicada solo en fittrack_test; fittrack_dev permanece sin migrar y requiere autorización posterior antes de usar registro v6.0. Mantener copia de seguridad y revisar despliegue antes de migrar desarrollo. No ejecutar downgrade destructivo sobre datos existentes.
 
-Desde backend, CLI privada disponible (no HTTP admin):
+Comandos de consulta y mantenimiento de esa etapa. La documentación vigente de P09.G figura arriba.
 ```powershell
 .\.venv\Scripts\python.exe -m app.gym_admin capacity --role ATHLETE
 .\.venv\Scripts\python.exe -m app.gym_admin capacity --role TRAINER
-.\.venv\Scripts\python.exe -m app.gym_admin invite --role ATHLETE
-.\.venv\Scripts\python.exe -m app.gym_admin invite --role TRAINER
 .\.venv\Scripts\python.exe -m app.gym_admin list
 .\.venv\Scripts\python.exe -m app.gym_admin legacy-users
 .\.venv\Scripts\python.exe -m app.gym_admin revoke <UUID>

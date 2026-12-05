@@ -1,5 +1,9 @@
 # Trazabilidad de la rúbrica · FitTrack v6.1
 
+## P09.G · Cambio de alcance de registro
+
+C01–C04 conservan trazabilidad entre PN04, E36 y E42–E44. El alta pública por invitación queda retirada en el código local. La aceptación docente del alta administrativa, la comprobación operativa HTTPS, la entrega de correo externo y las evidencias físicas siguen pendientes. [Plan y evidencia](development-plan.md)
+
 ## P09.F · Evidencia del módulo administrativo
 
 C01–C03 cuentan con el flujo administrativo Android, el Login de tres roles y Contáctame reutilizado. C04–C06 cuentan con la integración de E35–E41, casos de uso, Retrofit y sesión protegida. C07 excluye ADMIN del registro FCM y conserva los permisos deportivos. La evidencia de hardware C08, HTTPS público, entrega externa de correo y confirmación docente se mantiene como seguimiento independiente. [Arquitectura](architecture.md) · [Plan y evidencia](development-plan.md)

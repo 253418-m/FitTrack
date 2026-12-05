@@ -1,5 +1,9 @@
 # Inventario de mockups aprobados v5.0 y FitTrack v6.1
 
+## P09.G · AUTH-01 sin alta pública
+
+Android conserva el logotipo, los campos de correo y contraseña, visibilidad de contraseña y los estados de Login y recuperación. El flujo público ya no tiene acción Crear cuenta, pantalla de invitación ni ruta de registro. Las antiguas referencias de registro por invitación quedan como historial. [Referencia AUTH-01](p09-admin-ui-spec.md)
+
 ## P09.F · Pantallas Android ADMIN
 
 ADMIN-01 a ADMIN-08 se implementaron con el sistema Material 3 y los componentes FitTrack. Los cupos se muestran por rol y consumen `capacity_by_role`. El listado conserva búsqueda y filtros, con el alta accesible desde Inicio y Registrar. En Detalle, las acciones se derivan del estado devuelto por la API. El Login mantiene la acción pública histórica durante P09.F. [Mapa de pantallas y referencias](p09-admin-ui-spec.md)

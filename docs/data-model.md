@@ -1,5 +1,9 @@
 # Modelo relacional de FitTrack
 
+## P09.G · Historial y capacidad
+
+El corte de código conserva `p09b01_admin`, las once revisiones anteriores y los registros de `gym_invitations`. La ocupación solo cuenta cuentas deportivas ACTIVE y PENDING_ACTIVATION. La evidencia `LEGACY_INVITATION` conserva su referencia histórica. La regularización privada cambia las autorizaciones solo de forma explícita y auditada. El retiro no altera folios ni UUID. [Contratos](api-contract.md)
+
 ## P09.C · Integración transaccional sobre p09b01_admin
 
 Las operaciones E35–E41 reutilizan el esquema de P09.B. El registro administrativo crea cuenta pendiente, autorización deportiva, capacidad inicial de entrenador, digest del enlace, intento de correo y recibo en la misma transacción. El registro por invitaciones crea evidencia histórica al consumir la invitación. La capacidad de ambas rutas cuenta activos, pendientes e invitaciones vigentes como reservas compartidas. La capacidad individual sigue contabilizando vínculos activos.

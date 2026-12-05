@@ -1,5 +1,21 @@
 # Plan incremental FitTrack · v6.1
 
+## P09.G · Retiro en código y corte operativo futuro
+
+Este bloque cambia backend y Android en aislamiento. Las instancias y bases operativas conservan el estado desplegado hasta una ventana autorizada.
+
+1. Verificar versión, capacidad, integridad de folios y autorizaciones y hacer un respaldo verificable de datos y configuración. Probar la restauración en aislamiento.
+2. Bloquear el alta pública en el ingreso y retirar o aislar todas las instancias antiguas que aún escriban altas. Deshabilitar la emisión de invitaciones y conservar su historial.
+3. Aplicar las migraciones pendientes con acceso restringido. Comparar integridad, conteos y evidencia deportiva antes de admitir tráfico. Revisar los prerequisitos de configuración de producción, HTTPS y SMTP.
+4. Verificar 410 en todas las instancias, disponibilidad en E35, alta y activación sintéticas por E36 y E42–E44, y separación de roles. Las sesiones incompatibles requieren Login nuevo.
+5. Distribuir el Android actualizado. Si se necesita recuperación, conservar el bloqueo de alta pública en el ingreso y usar una versión compatible que mantenga el retiro o restaurar con las escrituras bloqueadas. Validar antes de reanudar el flujo administrativo.
+
+En PostgreSQL aislado pasaron 293 pruebas de backend. Se omitieron cuatro circuitos Android históricos de ejecución explícita y un downgrade destructivo en una base poblada. Alembic conservó `p09b01_admin` y no detectó divergencias. El circuito adicional con Android, API real y SMTP local verificó el alta administrativa, el bloqueo de Login antes de activar, el canje único de ambos enlaces y el Login en los grafos de atleta y entrenador. Android aprobó la compilación debug, lint, 240 pruebas unitarias y 29 instrumentadas focalizadas en Pixel 10 Pro XL. El APK debug de prueba se compiló sin el paso Google Services en este worktree aislado.
+
+La evidencia visual está fuera del repositorio en `FitTrack-references/evidence/p09g/`. AUTH-01 es un render de prueba del formulario vacío con la protección de captura activa. Las capturas de ADMIN, ATHLETE y TRAINER muestran sus grafos con datos sintéticos.
+
+P09.H requiere su propia autorización. [Contrato y condiciones](api-contract.md)
+
 ## P09.F · Implementación Android ADMIN
 
 Android incorpora el grafo ADMIN y las ocho vistas acordadas, conectadas a E35–E41 y a Contáctame E19. El alta pública permanece disponible hasta P09.G. El [mapa de arquitectura](architecture.md) relaciona pantallas, casos de uso, endpoints y pruebas.

@@ -1,5 +1,9 @@
 # Procesos de negocio · FitTrack v6.1
 
+## P09.G · Incorporación por PN04
+
+En el código actualizado, ADMIN registra una cuenta deportiva por E36. La persona activa su cuenta en web y luego usa el Login común. Una cuenta pendiente ya ocupa plaza y las invitaciones históricas dejan de reservarla. La autorización para P01, P02 y P03 consulta la evidencia persistida. Los usuarios históricos mantienen su identidad y sus derechos previos. [Historias y trazabilidad](user-stories.md)
+
 ## P09.A.1 · PN04 y matriz de roles aprobada para P09.G
 
 Se incorporará **PN04 · Administración y activación de usuarios**. Los procesos **P01** (selección y vinculación de entrenador), **P02** (gestión de rutinas) y **P03** (seguimiento diario) mantienen sus IDs, actores y reglas deportivas. Hasta P09.G, la matriz v6.1 inferior describe el comportamiento operativo.

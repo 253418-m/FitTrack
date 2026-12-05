@@ -1,5 +1,9 @@
 # Cobertura académica FitTrack · v6.1
 
+## P09.G · Evidencia del corte
+
+AUTH-01 valida credenciales y conserva el Login de los tres roles. El registro entregable corresponde a E36, alta administrativa seguida de activación web. Se mantiene Contáctame. Las suites históricas se cuentan solo cuando se ejecutan en esta etapa. [Plan y evidencia](development-plan.md)
+
 ## P09.F · Aplicación Android ADMIN
 
 El módulo administrativo incorpora Compose y Material 3, ViewModel con StateFlow, casos de uso, repositorio, Retrofit y DTOs serializables, e inyección Hilt. Reutiliza la restauración de sesión y el manejo de 401 del núcleo. El filtro y la paginación se evalúan en el servidor y la información administrativa no se guarda en Room. [Mapa de arquitectura y pruebas](architecture.md)
