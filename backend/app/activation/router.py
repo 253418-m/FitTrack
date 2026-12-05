@@ -48,8 +48,9 @@ def error_page(status, message=None, headers=None):
         503: "El servicio no está disponible por el momento. Vuelve a intentarlo.",
     }
     title = "Enlace no disponible" if status == 404 else "No pudimos continuar"
-    return page(title, render("message", title=title, message=message or default.get(status, default[503])),
-                status=status, headers=headers)
+    icon = render("warning-icon") if status == 404 else ""
+    content = render("message", title=title, message=message or default.get(status, default[503]), icon=icon)
+    return page(title, content, status=status, headers=headers)
 
 
 def form_page(email, token, *, username="", message="", status=200):
@@ -161,6 +162,7 @@ def success(request: Request, settings: Settings = Depends(get_settings)):
         return error_page(404)
     response = page("Cuenta activada", render(
         "message", title="Cuenta activada", message="Ya puedes iniciar sesión desde la aplicación Android de FitTrack Gym.",
+        icon=render("success-icon"),
     ))
     response.delete_cookie(
         security.COOKIE, path=security.SUCCESS_PATH, httponly=True, samesite="lax",

@@ -2,7 +2,7 @@
 
 ## P09.E · ADMIN y activación
 
-La [especificación P09.E](p09-admin-ui-spec.md) enlaza los mockups verificados y asigna componentes, estados y contratos. Android conserva `FitTrackBrandMark`, las formas y la tipografía del tema. La web usa el SVG de marca actualizado de 179 × 60, sin solicitudes externas. El correo conserva «FitTrack Gym» en texto para clientes que omiten SVG. La revisión visual del Login actualizado, ADMIN-04 a ADMIN-08 y EMAIL-01 sigue pendiente.
+La [especificación P09.E](p09-admin-ui-spec.md) enlaza los mockups verificados y asigna componentes, estados y contratos. Android conserva `FitTrackBrandMark`, las formas y la tipografía del tema. La web usa el SVG de marca actualizado de 179 × 60, sin solicitudes externas. El correo conserva «FitTrack Gym» en texto para clientes que omiten SVG. P09.E.1 verificó en Figma el Login actualizado, ADMIN-04 a ADMIN-08 y EMAIL-01. Los pictogramas de activación confirmada y enlace no disponible acompañan sus mensajes textuales.
 
 ## P09.A.1 · Aplicación del sistema visual a ADMIN y activación
 

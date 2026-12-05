@@ -117,9 +117,13 @@ def test_get_is_repeatable_then_form_activates_with_same_uuid(web):
     assert "HttpOnly" in response.headers["set-cookie"] and "Path=/activate/success" in response.headers["set-cookie"]
     success = client.get("/activate/success")
     assert success.status_code == 200 and "Android" in success.text
+    assert 'class="result-icon"' in success.text and "#22C55E" in success.text
     assert_protected(success)
     assert "Max-Age=0" in success.headers["set-cookie"]
-    assert client.get("/activate/success").status_code == 404
+    direct = client.get("/activate/success")
+    assert direct.status_code == 404
+    assert 'class="result-icon"' in direct.text and "#F59E0B" in direct.text
+    assert "#22C55E" not in direct.text
     result = login(client, person["email"], PASSWORD)
     assert result.status_code == 200
     assert client.get(ROOT + "/users/me", headers=headers(result.json())).json()["id"] == str(uid)
@@ -335,6 +339,8 @@ def message_link(mailbox):
     html = message.get_body(preferencelist=("html",)).get_content()
     link = re.search(r"https?://[^\s]+", plain).group()
     assert "FitTrack Gym" in message["Subject"] and link in html
+    assert html.count(f'href="{link}"') == 2
+    assert "FitTrack Gym" in re.sub(r"<svg\b.*?</svg>", "", html, flags=re.DOTALL)
     return link
 
 

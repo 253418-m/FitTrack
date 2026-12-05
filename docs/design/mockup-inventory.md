@@ -2,7 +2,7 @@
 
 ## P09.E · Referencias actualizadas
 
-Se inspeccionaron 19 PNG nuevos y cinco componentes con exportación solo SVG. La [especificación P09.E](p09-admin-ui-spec.md) contiene las rutas locales y los nodos exactos de ADMIN-01 a ADMIN-03 y WEB-01 a WEB-04. Pendientes de referencia actualizada: AUTH-01, ADMIN-04 a ADMIN-08 y EMAIL-01. El Login histórico conserva su valor como referencia de marca.
+Se inspeccionaron 19 PNG nuevos y cinco componentes con exportación solo SVG. La [especificación P09.E](p09-admin-ui-spec.md) contiene las rutas locales y los nodos exactos de ADMIN-01 a ADMIN-03 y WEB-01 a WEB-04. P09.E.1 verificó en Figma AUTH-01, las tres variantes de ADMIN-04, ADMIN-05 a ADMIN-08 y EMAIL-01. La especificación incluye los nueve enlaces directos. El Login histórico conserva su valor como referencia de marca.
 
 ## P09.A.1 · Inventario visual objetivo de PN04
 
