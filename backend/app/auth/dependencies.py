@@ -21,10 +21,9 @@ def unauthenticated(message="Token inválido o expirado.") -> ApiError:
 
 
 def validate_user(user: User | None, claims: SessionClaims) -> User:
-    if user is None or not user.is_active:
-        raise unauthenticated()
-    if claims.version is not None and (
-        user.account_status != AccountStatus.ACTIVE
+    if (
+        user is None
+        or user.account_status != AccountStatus.ACTIVE
         or user.session_version != claims.version
         or time() >= claims.expires_at
         or not user.username
@@ -46,9 +45,7 @@ def get_current_user(
     except (InvalidTokenError, ValueError, TypeError, KeyError):
         raise unauthenticated() from None
     user = validate_user(get_by_id(db, claims.user_id), claims)
-    if settings.p09_isolated:
-        db.info["p09_session"] = claims
-        db.info["p09_membership"] = True
+    db.info["p09_session"] = claims
     return user
 
 

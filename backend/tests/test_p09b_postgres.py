@@ -19,7 +19,6 @@ from sqlalchemy.orm import Session
 
 from app.admin.model import ActivationEmailAttempt, ActivationToken, AdminOperation, SportAuthorization
 from app.admin.repository import authorized_sport_member, find_operation_receipt, lock_available_sport_slot, replace_activation_digest, sport_capacity
-from app.coaching.service import membership
 from app.core.config import Settings
 from app.core.errors import ApiError
 from app.invitations.model import GymInvitation
@@ -204,7 +203,12 @@ def test_historical_upgrade_and_restoration(sandbox, tmp_path):
             migration(target, command.check)
             assert fingerprints(target, meta) == before
             with Session(target) as db:
-                old = dict(db.execute(select(User.id, User.is_active.is_(True) & membership())).all())
+                # The pre-cutover rule is retained only as a baseline for this migration assertion.
+                historical = select(GymInvitation.id).where(
+                    GymInvitation.consumed_by == User.id, GymInvitation.consumed_at.is_not(None),
+                    GymInvitation.revoked_at.is_(None), GymInvitation.role == User.role,
+                ).exists()
+                old = dict(db.execute(select(User.id, User.is_active.is_(True) & historical)).all())
                 new = dict(db.execute(select(User.id, authorized_sport_member())).all())
                 assert new == old == {user_id: index in (0, 1) for index, user_id in enumerate(ids)}
                 evidence = set(db.scalars(select(SportAuthorization.user_id)))
@@ -397,11 +401,9 @@ def test_last_sport_slot_and_conversion(upgraded):
         )
         db.add(invitation)
         db.flush()
-        with pytest.raises(ApiError) as conflict:
-            lock_available_sport_slot(db, UserRole.ATHLETE, settings)
-        assert conflict.value.code == "GYM_CAPACITY_REACHED"
+        lock_available_sport_slot(db, UserRole.ATHLETE, settings)
         assert sport_capacity(db, UserRole.ATHLETE, settings)["available"] == 1
-        invitation.revoked_at = now
+        assert invitation.revoked_at is None and invitation.consumed_at is None
 
     def reserve(db, _):
         lock_available_sport_slot(db, UserRole.ATHLETE, settings)

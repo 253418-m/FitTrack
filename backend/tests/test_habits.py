@@ -12,7 +12,7 @@ from tests.test_coaching_postgres import gym, call
 from app.habits import service as s
 from app.habits.model import DailyHabit, HabitResetGeneration
 from app.habits.schemas import StepsInput
-from app.invitations.service import deactivate_user
+from tests.legacy_accounts import deactivate_user
 
 @pytest.fixture
 def h(gym):

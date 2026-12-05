@@ -74,7 +74,7 @@ def test_failed_change_preserves_routine(assigned,monkeypatch):
 
 def test_capacity_single_statement_and_profile_missing(gym):
     from app.core.errors import ApiError
-    from app.invitations.service import deactivate_user
+    from tests.legacy_accounts import deactivate_user
     statements=[]
     def record(conn,cursor,statement,parameters,context,many):statements.append(statement)
     event.listen(gym[2],"before_cursor_execute",record)

@@ -1,11 +1,10 @@
 from uuid import UUID
-from sqlalchemy import select, exists, func, or_, text
+from sqlalchemy import select, func, or_, text
 from sqlalchemy.orm import Session
 from app.core.errors import ApiError
 from app.admin.repository import authorized_sport_member
 from app.auth.dependencies import revalidate_session
 from app.users.model import User
-from app.invitations.model import GymInvitation
 from app.coaching.model import TrainerRequest, TrainerAthlete
 from app.coaching.schemas import PublicMember, RequestResponse, RelationshipResponse
 
@@ -17,16 +16,8 @@ def lock_coaching(db: Session) -> None:
     revalidate_session(db)
 
 
-def membership(db=None):
-    if db is not None and db.info.get('p09_membership'):
-        return authorized_sport_member()
-    return exists(select(GymInvitation.id).where(
-        GymInvitation.consumed_by == User.id, GymInvitation.consumed_at.is_not(None),
-        GymInvitation.revoked_at.is_(None), GymInvitation.role == User.role))
-
-
 def authorized(db: Session, user_id: UUID) -> User:
-    user = db.scalar(select(User).where(User.id == user_id, User.is_active.is_(True), membership(db))
+    user = db.scalar(select(User).where(User.id == user_id, authorized_sport_member())
                      .execution_options(populate_existing=True))
     if user is None:
         raise ApiError(403, "MEMBERSHIP_REQUIRED", "Membresía no autorizada.")
@@ -35,14 +26,14 @@ def authorized(db: Session, user_id: UUID) -> User:
 
 def trainer(db: Session, trainer_id: UUID) -> User:
     user = db.scalar(select(User).where(User.id == trainer_id, User.role == "TRAINER",
-                                       User.is_active.is_(True), membership(db)))
+                                       authorized_sport_member()))
     if user is None:
         raise ApiError(404, "TRAINER_NOT_FOUND", "Entrenador no disponible.")
     return user
 
 
 def catalog(db: Session, query: str | None):
-    stmt = select(User).where(User.role == "TRAINER", User.is_active.is_(True), membership(db))
+    stmt = select(User).where(User.role == "TRAINER", authorized_sport_member())
     if query and (q := query.strip().removeprefix("@").strip()):
         escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         stmt = stmt.where(or_(User.name.ilike("%"+escaped+"%", escape="\\"),
@@ -101,7 +92,7 @@ def profiles(db, query=None, available_only=False, sort="name", trainer_id=None)
         values.c.capacity_occupied, values.c.capacity_available, ratings.c.rating_average,
         func.coalesce(ratings.c.review_count, 0).label("review_count")).join(
         values, values.c.trainer_id == User.id).outerjoin(ratings, ratings.c.trainer_id == User.id).where(
-        User.role == "TRAINER", User.is_active.is_(True), membership(db))
+        User.role == "TRAINER", authorized_sport_member())
     if trainer_id is not None:
         stmt = stmt.where(User.id == trainer_id)
     if query and (q := query.strip().removeprefix("@").strip()):

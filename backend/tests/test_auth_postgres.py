@@ -18,9 +18,9 @@ from app.db.session import get_db
 from app.main import app
 from app.users.model import User, UserRole
 from app.invitations.model import GymInvitation
-from app.invitations.service import create_invitation, code_hash, revoke_invitation, deactivate_user, capacity
-from app.invitations import service as invitations
-from app.auth.registration_limit import RegistrationLimiter, get_registration_limiter
+from app.admin.service import apply_deactivation
+from app.auth.registration_limit import RegistrationLimiter
+from tests.legacy_accounts import historical_account, historical_invitation
 
 PASSWORD = "contraseña-ficticia-larga"
 
@@ -75,7 +75,7 @@ def test_migration_roundtrip_on_fresh_isolated_database(database):
 
 
 @pytest.fixture
-def api(database):
+def api(database, monkeypatch):
     global _factory, _test_settings
     settings, engine, _ = database
     ids: list[UUID] = []
@@ -87,8 +87,7 @@ def api(database):
         with factory() as session:
             yield session
 
-    limiter = RegistrationLimiter()
-    app.dependency_overrides[get_registration_limiter] = lambda: limiter
+    monkeypatch.setattr('app.auth.registration_limit._login_limiter', RegistrationLimiter(per_peer=60))
     app.dependency_overrides[get_db] = test_db
     app.dependency_overrides[get_settings] = lambda: settings
     try:
@@ -118,97 +117,73 @@ def api(database):
 issued = []
 
 
-def invitation(role="ATHLETE"):
-    with _factory() as db:
-        item, code = create_invitation(db, role, _test_settings)
-        db.commit()
-        issued.append(item.id)
-        return code
-
-
 def payload(username: str, email: str, role: str = "ATHLETE", name: str = "Nombre de prueba"):
-    return {
-        "name": name,
-        "username": username,
-        "email": email,
-        "password": PASSWORD,
-        "password_confirmation": PASSWORD,
-        "invitation_code": invitation(role),
-    }
+    return dict(name=name, username=username, email=email, password=PASSWORD, role=role)
 
 
 def register(client: TestClient, ids: list[UUID], data: dict) -> dict:
-    response = client.post("/api/v1/auth/register", json=data)
-    assert response.status_code == 201, response.json()
-    body = response.json()
-    ids.append(UUID(body["user"]["id"]))
-    assert body["token_type"] == "bearer"
-    assert body["expires_in"] == 86400
+    """Create a historical fixture directly, then authenticate over the production Login route."""
+    with _factory() as db, db.begin():
+        user, invitation = historical_account(db, data["role"], **{k: data[k] for k in ("name", "username", "email", "password")})
+        ids.append(user.id)
+        issued.append(invitation.id)
+    response = client.post("/api/v1/auth/login", json={"email": data["email"], "password": data["password"]})
+    assert response.status_code == 200, response.json()
+    assert response.json()["token_type"] == "bearer"
+    assert response.json()["expires_in"] == 86400
     assert "password_hash" not in response.text
-    return body
+    return response.json()
 
 
-@pytest.mark.parametrize("role", ["ATHLETE", "TRAINER"])
-@pytest.mark.parametrize("form", ["grouped", "plain", "lower_grouped", "lower_plain", "padded"])
-def test_short_invitation_formats(api, role, form, caplog):
+@pytest.mark.parametrize("state", ["pending", "expired", "revoked", "consumed"])
+def test_historical_invitation_cannot_create_or_consume_after_cut(api, state):
     client, ids, engine = api
-    data = payload("short_invite", "short-invite@example.com", role)
-    code = data["invitation_code"]
-    groups = code.split("-")
-    canonical = "".join(groups)
-    assert [len(group) for group in groups] == [4, 4, 4]
-    assert set(canonical) <= set("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+    with _factory() as db, db.begin():
+        owner = None
+        if state == "consumed":
+            suffix = uuid4().hex[:10]
+            owner, evidence = historical_account(db, "ATHLETE", name="Histórico", username=suffix,
+                                                email=f"{suffix}@example.com", password=PASSWORD)
+            ids.append(owner.id)
+            issued.append(evidence.id)
+        invitation, code = historical_invitation(db, "ATHLETE", user=owner, state=state)
+        issued.append(invitation.id)
+        before = (invitation.code_hash, invitation.consumed_at, invitation.consumed_by, invitation.revoked_at)
+    with engine.connect() as db:
+        snapshot = db.execute(text("""
+            SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM gym_invitations),
+                   (SELECT count(*) FROM sport_authorizations), (SELECT count(*) FROM activation_tokens),
+                   (SELECT count(*) FROM activation_email_attempts), (SELECT last_value FROM p09_athlete_folio_seq)
+        """)).one()
+    account = dict(name="Sintético", username="blocked", email="blocked@example.com", password=PASSWORD,
+                   password_confirmation=PASSWORD, invitation_code=code)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda data: client.post("/api/v1/auth/register", json=data), [account, account | {"role": "ADMIN"}]))
+    for response in results:
+        assert response.status_code == 410
+        assert response.json()["error"]["code"] == "FEATURE_RETIRED"
+        assert "access_token" not in response.json()
     with Session(engine) as db:
-        stored = db.get(GymInvitation, issued[-1]).code_hash
-        assert stored == __import__("hashlib").sha256(canonical.encode()).hexdigest()
-        assert len(stored) == 64 and code not in stored and canonical not in stored
-    data["invitation_code"] = {
-        "grouped": code, "plain": canonical, "lower_grouped": code.lower(),
-        "lower_plain": canonical.lower(), "padded": f"  {code.lower()}  ",
-    }[form]
-    assert register(client, ids, data)["user"]["role"] == role
-    assert code not in caplog.text and canonical not in caplog.text
+        item = db.get(GymInvitation, invitation.id)
+        assert (item.code_hash, item.consumed_at, item.consumed_by, item.revoked_at) == before
+        assert db.execute(text("""
+            SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM gym_invitations),
+                   (SELECT count(*) FROM sport_authorizations), (SELECT count(*) FROM activation_tokens),
+                   (SELECT count(*) FROM activation_email_attempts), (SELECT last_value FROM p09_athlete_folio_seq)
+        """)).one() == snapshot
 
 
-def test_old_invitation_uses_exact_hash(api):
-    client, ids, engine = api
-    data = payload("old_invite", "old-invite@example.com")
-    legacy = "Qa-Legacy_Code-" + "aZ" * 14
-    with Session(engine) as db:
-        item = db.get(GymInvitation, issued[-1])
-        item.code_hash = __import__("hashlib").sha256(legacy.encode()).hexdigest()
-        db.commit()
-    for wrong in (legacy.upper(), legacy.replace("-", ""), f" {legacy} "):
-        response = client.post("/api/v1/auth/register", json=data | {"invitation_code": wrong})
-        assert response.status_code == 400
-        assert response.json()["error"]["code"] == "INVALID_INVITATION"
-    assert register(client, ids, data | {"invitation_code": legacy})["user"]["role"] == "ATHLETE"
+def test_private_cli_reports_retired_without_db(monkeypatch, capsys):
+    from app import gym_admin
+    monkeypatch.setattr(gym_admin, "create_engine", lambda *_a, **_kw: pytest.fail("Invite must not open DB"))
+    monkeypatch.setattr("sys.argv", ["gym_admin", "invite", "--role", "ATHLETE"])
+    with pytest.raises(SystemExit) as exit_:
+        gym_admin.main()
+    assert exit_.value.code == 1
+    assert "FEATURE_RETIRED" in capsys.readouterr().err
 
 
-def test_invitation_hash_collision_retries_without_broken_transaction(api, monkeypatch):
-    _, _, engine = api
-    with Session(engine) as db:
-        with monkeypatch.context() as patch:
-            patch.setattr(invitations.secrets, "choice", lambda alphabet: alphabet[0])
-            first, _ = create_invitation(db, "ATHLETE", _test_settings)
-            issued.append(first.id)
-            db.commit()
-        with monkeypatch.context() as patch:
-            choices = iter("A" * 12 + "B" * 12)
-            patch.setattr(invitations.secrets, "choice", lambda _: next(choices))
-            second, _ = create_invitation(db, "TRAINER", _test_settings)
-            issued.append(second.id)
-            db.commit()
-            assert first.id != second.id and first.code_hash != second.code_hash
-        with monkeypatch.context() as patch:
-            patch.setattr(invitations.secrets, "choice", lambda alphabet: alphabet[0])
-            with pytest.raises(ApiError, match="No se pudo generar"):
-                create_invitation(db, "TRAINER", _test_settings)
-            assert db.scalar(text("SELECT 1")) == 1
-            db.rollback()
-
-
-def test_register_both_roles_and_duplicate_personal_name(api):
+def test_historical_accounts_of_both_roles_can_login(api):
     client, ids, engine = api
     suffix = uuid4().hex[:10]
     athlete = register(client, ids, payload("athlete_" + suffix, "a" + suffix + "@example.com"))
@@ -224,26 +199,6 @@ def test_register_both_roles_and_duplicate_personal_name(api):
         assert user.password_hash.startswith("$argon2id$")
         assert user.password_hash != PASSWORD
         assert user.created_at.tzinfo is not None
-
-
-def test_duplicate_username_and_email_are_case_insensitive(api):
-    client, ids, _ = api
-    suffix = uuid4().hex[:10]
-    register(client, ids, payload("name_" + suffix, "mail" + suffix + "@example.com"))
-    username_conflict = client.post(
-        "/api/v1/auth/register",
-        json=payload(("NAME_" + suffix).upper(), "other" + suffix + "@example.com"),
-    )
-    email_conflict = client.post(
-        "/api/v1/auth/register",
-        json=payload("other_" + suffix, ("MAIL" + suffix + "@EXAMPLE.COM").upper()),
-    )
-    assert username_conflict.status_code == 409
-    assert username_conflict.json()["error"]["code"] == "USERNAME_CONFLICT"
-    assert email_conflict.status_code == 409
-    assert email_conflict.json()["error"]["code"] == "EMAIL_CONFLICT"
-    # Una transacción fallida no contamina la siguiente solicitud.
-    register(client, ids, payload("next_" + suffix, "next" + suffix + "@example.com"))
 
 
 def test_login_and_me_use_persisted_identity(api):
@@ -343,136 +298,13 @@ def test_role_dependency_rejects_other_role(api):
         assert require_roles(UserRole.TRAINER)(user) is user
 
 
-@pytest.mark.parametrize("duplicate_field", ["username", "email"])
-def test_concurrent_duplicate_registration_allows_one(api, duplicate_field):
-    _, ids, engine = api
-    suffix = uuid4().hex[:10]
-    data = payload("race_" + suffix, "race" + suffix + "@example.com")
-    second = data.copy()
-    second['invitation_code'] = invitation()
-    if duplicate_field == "username":
-        second["email"] = "race_other" + suffix + "@example.com"
-    else:
-        second["username"] = "race_other_" + suffix
-
-    def submit(item):
-        with TestClient(app) as client:
-            response = client.post("/api/v1/auth/register", json=item)
-            return response.status_code, response.json()
-
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        results = list(pool.map(submit, [data, second]))
-    assert sorted(status for status, _ in results) == [201, 409]
-    ids.extend(UUID(body["user"]["id"]) for status, body in results if status == 201)
-    conflict_code = "USERNAME_CONFLICT" if duplicate_field == "username" else "EMAIL_CONFLICT"
-    assert next(body for status, body in results if status == 409)["error"]["code"] == conflict_code
-
-
-@pytest.mark.parametrize("role", ["ATHLETE", "TRAINER"])
-def test_invitation_reused_and_arbitrary_role(api, role):
-    client, ids, _ = api
-    suffix = uuid4().hex[:10]
-    data = payload("invite_" + suffix, suffix + "@example.com", role)
-    extra = dict(data, role="TRAINER")
-    assert client.post("/api/v1/auth/register", json=extra).status_code == 422
-    body = register(client, ids, data)
-    assert body["user"]["role"] == role
-    again = dict(data, username="again_" + suffix, email="again" + suffix + "@example.com")
-    response = client.post("/api/v1/auth/register", json=again)
-    assert response.status_code == 400
-    assert response.json()["error"]["code"] == "INVALID_INVITATION"
-
-
-@pytest.mark.parametrize("kind", ["missing", "wrong", "expired", "revoked"])
-def test_invalid_invitations(api, kind):
-    from datetime import timedelta
-    from app.users.model import utc_now
-    client, _, _ = api
-    suffix = uuid4().hex[:10]
-    data = payload("invalid_" + suffix, suffix + "@example.com")
-    if kind == "missing":
-        data.pop("invitation_code")
-    elif kind == "wrong":
-        data["invitation_code"] = "invalid-code-no-match"
-    else:
-        with _factory() as db:
-            item = db.scalar(__import__("sqlalchemy").select(GymInvitation).where(GymInvitation.code_hash == code_hash(data["invitation_code"])))
-            if kind == "expired":
-                item.created_at = utc_now() - timedelta(days=3)
-                item.expires_at = utc_now() - timedelta(days=1)
-            else:
-                revoke_invitation(db, item.id)
-            db.commit()
-    response = client.post("/api/v1/auth/register", json=data)
-    assert response.status_code == (422 if kind == "missing" else 400)
-    if kind != "missing":
-        assert response.json()["error"]["code"] == "INVALID_INVITATION"
-
-
-def test_same_invitation_concurrent_consumption(api):
-    client, ids, _ = api
-    suffix = uuid4().hex[:10]
-    first = payload("one_" + suffix, "one" + suffix + "@example.com")
-    second = dict(first, username="two_" + suffix, email="two" + suffix + "@example.com")
-    def submit(data):
-        with TestClient(app) as c:
-            r = c.post("/api/v1/auth/register", json=data)
-            return r.status_code, r.json()
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        results = list(pool.map(submit, [first, second]))
-    ids.extend(UUID(body["user"]["id"]) for status, body in results if status == 201)
-    assert sorted(status for status, _ in results) == [201, 400]
-
-
-def test_capacity_concurrent_issue_and_reservation_release(api):
-    _, _, engine = api
-    from app.invitations.service import lock_role
-    with _factory() as db:
-        base = capacity(db, "ATHLETE", _test_settings)
-    settings = _test_settings.model_copy(update={"gym_athlete_limit": base["active"] + base["reserved"] + 1})
-    def issue(_):
-        with Session(engine, expire_on_commit=False) as db:
-            try:
-                item, code = create_invitation(db, "ATHLETE", settings)
-                db.commit()
-                return item.id
-            except ApiError as e:
-                db.rollback()
-                assert e.code == "GYM_CAPACITY_REACHED"
-                return None
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        results = list(pool.map(issue, [1, 2]))
-    created = [x for x in results if x is not None]
-    issued.extend(created)
-    assert len(created) == 1
-    with _factory() as db:
-        revoke_invitation(db, created[0])
-        db.commit()
-        lock_role(db, "ATHLETE")
-        assert capacity(db, "ATHLETE", settings)["available"] == 1
-        item, _ = create_invitation(db, "ATHLETE", settings)
-        db.commit()
-        issued.append(item.id)
-
-
-def test_registration_failure_keeps_invitation_available(api):
-    client, ids, _ = api
-    suffix = uuid4().hex[:10]
-    existing = payload("original_" + suffix, suffix + "@example.com")
-    register(client, ids, existing)
-    failed = payload(existing["username"], "other" + suffix + "@example.com")
-    assert client.post("/api/v1/auth/register", json=failed).status_code == 409
-    failed["username"] = "recovered_" + suffix
-    register(client, ids, failed)
-
-
 def test_deactivated_user_cannot_login_or_use_old_jwt(api):
     client, ids, _ = api
     suffix = uuid4().hex[:10]
     data = payload("inactive_" + suffix, suffix + "@example.com")
     body = register(client, ids, data)
     with _factory() as db:
-        deactivate_user(db, UUID(body["user"]["id"]))
+        apply_deactivation(db, db.get(User, UUID(body["user"]["id"])))
         db.commit()
     assert client.post("/api/v1/auth/login", json={"email": data["email"], "password": PASSWORD}).status_code == 401
     assert client.get("/api/v1/users/me", headers={"Authorization": "Bearer " + body["access_token"]}).status_code == 401
@@ -505,57 +337,3 @@ def test_incremental_migration_preserves_existing_users(database):
             assert connection.scalar(text("SELECT folio FROM users WHERE id=:id"), {"id": user_id}) == "MEM-0001"
         finally:
             tx.rollback()
-
-
-def test_expired_invitation_releases_capacity(api):
-    from datetime import timedelta
-    from app.users.model import utc_now
-    _, _, _ = api
-    code = invitation()
-    with _factory() as db:
-        before = capacity(db, "ATHLETE", _test_settings)["available"]
-        item = db.scalar(__import__("sqlalchemy").select(GymInvitation).where(GymInvitation.code_hash == code_hash(code)))
-        item.created_at = utc_now() - timedelta(days=3)
-        item.expires_at = utc_now() - timedelta(days=1)
-        db.commit()
-        assert capacity(db, "ATHLETE", _test_settings)["available"] == before + 1
-
-
-def test_capacity_reduction_rejects_registration_without_consuming(api):
-    client, _, _ = api
-    suffix = uuid4().hex[:10]
-    data = payload("cap_" + suffix, suffix + "@example.com")
-    invitation()  # Ensure lowering the limit is observable even on an empty database.
-    with _factory() as db:
-        current = capacity(db, "ATHLETE", _test_settings)
-    restricted = _test_settings.model_copy(update={"gym_athlete_limit": max(1, current["active"] + current["reserved"] - 1)})
-    app.dependency_overrides[get_settings] = lambda: restricted
-    try:
-        response = client.post("/api/v1/auth/register", json=data)
-        assert response.status_code == 409
-        assert response.json()["error"]["code"] == "GYM_CAPACITY_REACHED"
-        with _factory() as db:
-            item = db.scalar(__import__("sqlalchemy").select(GymInvitation).where(GymInvitation.code_hash == code_hash(data["invitation_code"])))
-            assert item.consumed_at is None
-    finally:
-        app.dependency_overrides[get_settings] = lambda: _test_settings
-
-
-def test_private_cli_capacity_issue_list_revoke(api, monkeypatch, capsys):
-    from app import gym_admin
-    settings = _test_settings.model_copy(update={"database_url": _test_settings.test_database_url})
-    monkeypatch.setattr(gym_admin, "Settings", lambda: settings)
-    def run(*args):
-        monkeypatch.setattr("sys.argv", ["gym_admin", *args])
-        gym_admin.main()
-        return capsys.readouterr().out
-    assert "available" in run("capacity", "--role", "ATHLETE")
-    output = run("invite", "--role", "ATHLETE")
-    identifier, code = output.strip().split(": ", 1)
-    invitation_id = UUID(identifier.split()[-1])
-    issued.append(invitation_id)
-    listing = run("list")
-    assert str(invitation_id) in listing and "PENDING" in listing
-    assert code not in listing and code_hash(code) not in listing
-    run("revoke", str(invitation_id))
-    assert "REVOKED" in run("list")

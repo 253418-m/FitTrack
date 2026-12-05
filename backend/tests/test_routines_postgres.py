@@ -12,7 +12,7 @@ from tests.test_auth_postgres import database, api
 from tests.test_coaching_postgres import gym, call, link, send
 from app.routines.model import Routine, Exercise, RoutineCompletion
 from app.routines import service as s
-from app.invitations.service import deactivate_user
+from tests.legacy_accounts import deactivate_user
 
 @pytest.fixture
 def assigned(gym):

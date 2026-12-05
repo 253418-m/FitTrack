@@ -8,7 +8,7 @@ from alembic import command
 from alembic.config import Config
 from tests.test_auth_postgres import database, api, payload, register
 from app.coaching.model import TrainerRequest, TrainerAthlete
-from app.invitations.service import deactivate_user
+from tests.legacy_accounts import deactivate_user
 from app.users.model import User
 
 

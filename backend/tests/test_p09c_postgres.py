@@ -27,7 +27,7 @@ from app.coaching.model import TrainerAthlete, TrainerCapacity
 from app.core.config import get_settings
 from app.core.security import hash_password
 from app.db.session import get_db
-from app.invitations.service import create_invitation
+from tests.legacy_accounts import historical_account, historical_invitation
 from app.main import app
 from app.push.model import Device
 from app.routines.model import Routine
@@ -110,14 +110,11 @@ def data(role="ATHLETE", name="Persona sintética"):
 def legacy(qa, role, payload=None):
     client, engine, _, settings = qa
     payload = data(role) if payload is None else payload
-    payload = {k: v for k, v in payload.items() if k != "role"}
     with Session(engine) as db, db.begin():
-        _, code = create_invitation(db, role, settings)
-    result = client.post(ROOT + "/auth/register", json=(
-        payload | {"username": "u" + uuid4().hex[:12], "password": SECRET,
-                   "password_confirmation": SECRET, "invitation_code": code}
-    ))
-    assert result.status_code == 201, result.json()
+        historical_account(db, role, name=payload["name"], username="u" + uuid4().hex[:12],
+                           email=payload["email"], password=SECRET)
+    result = login(client, payload["email"])
+    assert result.status_code == 200, result.json()
     return result.json()
 
 
@@ -189,8 +186,8 @@ def test_role_matrix_and_contact(qa):
 
 @pytest.mark.parametrize(
     ("athlete_limit", "trainer_limit", "athlete_available", "trainer_available"),
-    [(5, 4, (2, 3), (2, 3)), (3, 2, (0, 1), (0, 1)), (1, 1, (0, 0), (0, 0))],
-    ids=["normal", "exhausted-by-reservations", "reduced"],
+    [(5, 4, (3, 3), (3, 3)), (2, 1, (0, 0), (0, 0)), (1, 1, (0, 0), (0, 0))],
+    ids=["normal", "exhausted", "reduced"],
 )
 def test_summary_capacity_by_role(qa, monkeypatch, athlete_limit, trainer_limit,
                                   athlete_available, trainer_available):
@@ -203,7 +200,7 @@ def test_summary_capacity_by_role(qa, monkeypatch, athlete_limit, trainer_limit,
     for role in ("ATHLETE", "TRAINER"):
         assert client.post(ADMIN + "/users", headers=with_key(auth), json=data(role)).status_code == 201
         with Session(engine) as db, db.begin():
-            create_invitation(db, role, settings)
+            historical_invitation(db, role)
 
     reduced = settings.model_copy(update={"gym_athlete_limit": athlete_limit, "gym_trainer_limit": trainer_limit})
     monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: reduced)
@@ -219,12 +216,12 @@ def test_summary_capacity_by_role(qa, monkeypatch, athlete_limit, trainer_limit,
         ("TRAINER", trainer_limit, 1, trainer_available),
     ):
         assert summary["capacity_by_role"][role] == {
-            "limit": limit, "occupied": occupied, "legacy_reserved": 1,
+            "limit": limit, "occupied": occupied, "legacy_reserved": 0,
             "operational_available": operational, "target_available": target,
         }
         assert summary["operational_available_by_role"][role] == operational
         assert summary["available_by_role"][role] == target
-        assert summary["legacy_reserved_by_role"][role] == 1
+        assert summary["legacy_reserved_by_role"][role] == 0
 
 
 def test_registration_summary_search_replay_and_mail(qa):
@@ -337,24 +334,24 @@ def test_deactivate_rollback_history_and_revocation(qa, monkeypatch):
         assert db.scalar(select(func.count()).select_from(Device)) == 0
 
 
-def test_same_key_race_and_legacy_combined_capacity(qa, monkeypatch):
+def test_same_key_race_and_retired_legacy_capacity(qa, monkeypatch):
     client, engine, mail, settings = qa
     _, auth = admin(qa)
     tight = settings.model_copy(update={"gym_athlete_limit": 2})
     monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: tight)
     with Session(engine) as db, db.begin():
-        _, code = create_invitation(db, "ATHLETE", tight)
+        _, code = historical_invitation(db, "ATHLETE")
     key, payload = uuid4(), data()
     with ThreadPoolExecutor(2) as pool:
         results = list(pool.map(lambda _: client.post(ADMIN + "/users", headers=with_key(auth, key), json=payload), range(2)))
     assert all(r.status_code == 201 for r in results)
     assert len({r.json()["user_id"] for r in results}) == len(mail.digests) == 1
+    assert client.post(ADMIN + "/users", headers=with_key(auth), json=data()).status_code == 201
     assert client.post(ADMIN + "/users", headers=with_key(auth), json=data()).json()["error"]["code"] == "GYM_CAPACITY_REACHED"
     old = client.post(ROOT + "/auth/register", json={"name": "Histórico", "email": f"{uuid4().hex}@example.com",
         "username": "historical_qa", "password": SECRET, "password_confirmation": SECRET, "invitation_code": code,
     })
-    assert old.status_code == 201, old.json()
-    assert client.get(ROOT + "/trainers", headers=headers(old.json())).status_code == 200
+    assert old.status_code == 410 and old.json()["error"]["code"] == "FEATURE_RETIRED"
     summary = client.get(ADMIN + "/summary", headers=auth).json()
     assert summary["available_by_role"]["ATHLETE"] == summary["operational_available_by_role"]["ATHLETE"] == 0
 
@@ -428,13 +425,14 @@ def test_timeout_before_mail_replays_pending_receipt(qa, monkeypatch):
         assert db.scalar(select(func.count()).select_from(User).where(User.email == payload["email"])) == 1
 
 
-def test_last_seat_races_for_creation_and_reactivation(qa, monkeypatch):
+@pytest.mark.parametrize(("role", "limit_setting"), [("ATHLETE", "gym_athlete_limit"), ("TRAINER", "gym_trainer_limit")])
+def test_last_seat_races_for_creation_and_reactivation(qa, monkeypatch, role, limit_setting):
     client, _, _, settings = qa
     _, auth = admin(qa)
-    monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: settings.model_copy(update={"gym_athlete_limit": 1}))
+    monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: settings.model_copy(update={limit_setting: 1}))
 
     def create(_):
-        return client.post(ADMIN + "/users", headers=with_key(auth), json=data())
+        return client.post(ADMIN + "/users", headers=with_key(auth), json=data(role))
 
     def statuses(work, inputs):
         with ThreadPoolExecutor(2) as pool:

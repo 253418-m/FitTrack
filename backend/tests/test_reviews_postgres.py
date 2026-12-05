@@ -99,7 +99,7 @@ def test_parallel_put_and_sql_constraints(assigned):
 
 @pytest.mark.parametrize("operation",["end","change","deactivate","complete"])
 def test_review_races(assigned,operation):
-    from app.invitations.service import deactivate_user
+    from tests.legacy_accounts import deactivate_user
     g,rel=assigned
     if operation=="complete":r=create(assigned)
     else:complete(assigned)
@@ -163,7 +163,7 @@ def test_authorization_and_foreign_experience(assigned):
     from datetime import datetime,timedelta,timezone
     from app.core.config import Settings
     from app.invitations.model import GymInvitation
-    from app.invitations.service import deactivate_user
+    from tests.legacy_accounts import deactivate_user
     g,rel=assigned;complete(assigned)
     # Own completion cannot authorize a different athlete or trainer.
     assert call(g,"get",path(g)+"/me","b").json()["eligible"] is False

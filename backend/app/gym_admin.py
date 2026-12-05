@@ -6,6 +6,7 @@ from os import getlogin
 
 from app.admin import operator as p09_operator
 from app.admin.model import SportAuthorization
+from app.admin.repository import sport_capacity
 from app.admin.schemas import PrivateCredentials, ReasonInput
 from app.db.session import isolated_url, verify_isolation
 from uuid import UUID
@@ -15,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.errors import ApiError
 from app.invitations.model import GymInvitation
-from app.invitations.service import capacity, create_invitation, lock_role, revoke_invitation
+from app.invitations.service import lock_role, revoke_invitation
 from app.users.model import User, utc_now
 
 
@@ -44,6 +45,8 @@ def main():
     regularize.add_argument("id", type=UUID)
     regularize.add_argument("--reason", required=True)
     args = parser.parse_args()
+    if args.command == "invite":
+        parser.exit(1, "FEATURE_RETIRED: la emisión de invitaciones ya no está disponible.\n")
     try:
         settings = Settings()
         url = isolated_url(settings)
@@ -67,7 +70,6 @@ def main():
             credentials = PrivateCredentials(name=name, email=email, username=username, password=password)
             del password
         with Session(engine, expire_on_commit=False) as db, db.begin():
-            db.info["p09_membership"] = True
             if args.command == "provision-admin":
                 result_id = p09_operator.provision(db, credentials, getlogin())
             elif args.command == "recover-admin":
@@ -90,12 +92,7 @@ def main():
                 admin_end(db, args.id, getlogin(), args.reason)
             elif args.command == "capacity":
                 lock_role(db, args.role)
-                print(capacity(db, args.role, settings))
-            elif args.command == "invite":
-                item, code = create_invitation(db, args.role, settings)
-                # Commit before exposing the only plaintext copy to the authorized terminal.
-                db.commit()
-                print(f"Invitación {item.id}: {code}")
+                print({"role": args.role, **sport_capacity(db, args.role, settings)})
             elif args.command == "list":
                 for item in db.scalars(select(GymInvitation).order_by(GymInvitation.created_at)):
                     state = "CONSUMED" if item.consumed_at else "REVOKED" if item.revoked_at else "EXPIRED" if item.expires_at <= utc_now() else "PENDING"

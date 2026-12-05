@@ -48,7 +48,7 @@ def create_access_token(user_id: UUID, settings: Settings, session_version: int 
             "exp": now + timedelta(seconds=seconds),
             "iss": ISSUER,
             "aud": AUDIENCE,
-            **({"session_version": session_version} if settings.p09_isolated else {}),
+            "session_version": session_version,
         },
         settings.jwt_secret_key.get_secret_value(),
         algorithm=ALGORITHM,
@@ -59,7 +59,7 @@ def create_access_token(user_id: UUID, settings: Settings, session_version: int 
 @dataclass(frozen=True)
 class SessionClaims:
     user_id: UUID
-    version: int | None
+    version: int
     expires_at: int
 
 
@@ -72,8 +72,8 @@ def decode_session(token: str, settings: Settings) -> SessionClaims:
         audience=AUDIENCE,
         options={"require": ["sub", "iat", "exp", "iss", "aud"]},
     )
-    version = claims.get("session_version") if settings.p09_isolated else None
-    if settings.p09_isolated and (type(version) is not int or version < 0):
+    version = claims.get("session_version")
+    if type(version) is not int or version < 0:
         raise InvalidTokenError("Invalid session version")
     return SessionClaims(UUID(claims["sub"]), version, int(claims["exp"]))
 

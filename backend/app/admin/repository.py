@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.admin.model import ActivationEmailAttempt, ActivationToken, AdminOperation, SportAuthorization
 from app.core.config import Settings
 from app.core.errors import ApiError
-from app.invitations.service import invitation_reservations, lock_role
+from app.invitations.service import lock_role
 from app.users.model import AccountStatus, User, UserRole
 
 
@@ -25,35 +25,38 @@ def authorized_sport_member():
     return (User.account_status == AccountStatus.ACTIVE) & evidence
 
 
-def sport_capacity(db: Session, role: UserRole, settings: Settings, *, include_legacy_reservations=False):
+def role_limit(role: UserRole, settings: Settings) -> int:
     if role not in (UserRole.ATHLETE, UserRole.TRAINER):
         raise ValueError("El rol no consume cupos deportivos")
-    limit = settings.gym_athlete_limit if role == UserRole.ATHLETE else settings.gym_trainer_limit
+    return settings.gym_athlete_limit if role == UserRole.ATHLETE else settings.gym_trainer_limit
+
+
+def available_slots(limit: int, occupied: int) -> int:
+    return max(0, limit - occupied)
+
+
+def sport_capacity(db: Session, role: UserRole, settings: Settings):
+    limit = role_limit(role, settings)
     active, pending = db.execute(
         select(
             func.count().filter(User.account_status == AccountStatus.ACTIVE),
             func.count().filter(User.account_status == AccountStatus.PENDING_ACTIVATION),
         ).where(User.role == role)
     ).one()
-    reserved = pending
-    if include_legacy_reservations:
-        reserved += invitation_reservations(db, role)
-    return {"limit": limit, "active": active, "reserved": reserved, "available": max(0, limit - active - reserved)}
+    return {"limit": limit, "active": active, "reserved": pending, "available": available_slots(limit, active + pending)}
 
 
-def lock_available_sport_slot(
-    db: Session, role: UserRole, settings: Settings, *, include_legacy_reservations=True
-) -> None:
+def lock_available_sport_slot(db: Session, role: UserRole, settings: Settings) -> None:
     """Acquire before coaching/user locks and hold until the caller commits its reservation."""
     if role not in (UserRole.ATHLETE, UserRole.TRAINER):
         raise ValueError("El rol no consume cupos deportivos")
     lock_role(db, role)
-    require_sport_slot(db, role, settings, include_legacy_reservations=include_legacy_reservations)
+    require_sport_slot(db, role, settings)
 
 
-def require_sport_slot(db: Session, role: UserRole, settings: Settings, *, include_legacy_reservations=True):
+def require_sport_slot(db: Session, role: UserRole, settings: Settings):
     """Require a slot after the caller has acquired the role lock."""
-    if not sport_capacity(db, role, settings, include_legacy_reservations=include_legacy_reservations)["available"]:
+    if not sport_capacity(db, role, settings)["available"]:
         raise ApiError(409, "GYM_CAPACITY_REACHED", "No hay cupo disponible.")
 
 

@@ -4,7 +4,7 @@ from math import ceil
 from threading import Lock
 from time import monotonic
 
-from fastapi import Depends, Request
+from fastapi import Request
 
 from app.core.errors import ApiError
 
@@ -13,7 +13,7 @@ class RegistrationLimiter:
     def __init__(
         self, clock: Callable[[], float] = monotonic, *, per_peer: int = 12,
         total: int = 240, window_seconds: int = 60,
-        operation: str = "registro",
+        operation: str = "inicio de sesión",
     ) -> None:
         self.clock = clock
         self.per_peer = per_peer
@@ -51,21 +51,9 @@ class RegistrationLimiter:
             self.counts.update(keys)
 
 
-_registration_limiter = RegistrationLimiter()
 _login_limiter = RegistrationLimiter(per_peer=60, total=600, operation="inicio de sesión")
 
 
 def limit_login(request: Request) -> None:
     peer = request.client.host if request.client else "unknown-peer"
     _login_limiter.check(peer, forwarded="x-forwarded-for" in request.headers or "forwarded" in request.headers)
-
-
-def get_registration_limiter() -> RegistrationLimiter:
-    return _registration_limiter
-
-
-def limit_registration(request: Request, limiter: RegistrationLimiter = Depends(get_registration_limiter)) -> None:
-    # Even if a proxy adapter rewrites request.client, forwarded headers cannot mint buckets.
-    peer = request.client.host if request.client else "unknown-peer"
-    forwarded = "x-forwarded-for" in request.headers or "forwarded" in request.headers
-    limiter.check(peer, forwarded=forwarded)

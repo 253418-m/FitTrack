@@ -3,10 +3,10 @@ from sqlalchemy.orm import Session
 
 from app.admin.mail import observable_status
 from app.admin.model import ActivationEmailAttempt, ActivationToken
+from app.admin.repository import available_slots, role_limit
 from app.admin.schemas import AdminPage, AdminRoleCapacity, AdminSummary, AdminUser, AdminUserDetail, MailReceipt, RecentUser
 from app.core.config import Settings
 from app.core.errors import ApiError
-from app.invitations.model import GymInvitation
 from app.users.model import AccountStatus as Status
 from app.users.model import User
 
@@ -27,31 +27,25 @@ def summary(db: Session, settings: Settings) -> AdminSummary:
         *(func.count().filter(User.role == role, User.account_status != Status.INACTIVE).label("used_" + role)
           for role in SPORT_ROLES),
     ).where(SPORT_USERS).subquery()
-    reservations = select(
-        *(func.count().filter(GymInvitation.role == role).label("legacy_" + role) for role in SPORT_ROLES),
-    ).where(GymInvitation.expires_at > func.statement_timestamp(),
-            GymInvitation.revoked_at.is_(None), GymInvitation.consumed_at.is_(None)).subquery()
     recent = select(User.id, User.name, User.role, User.account_status, User.created_at).where(
         SPORT_USERS
     ).order_by(*USER_ORDER).limit(5).subquery()
     rows = db.execute(
-        select(*totals.c, *reservations.c, *recent.c)
-        .select_from(totals.join(reservations, true()).outerjoin(recent, true()))
+        select(*totals.c, *recent.c)
+        .select_from(totals.outerjoin(recent, true()))
         .order_by(recent.c.created_at.desc(), recent.c.id.asc())
     ).mappings().all()
     first = rows[0]
-    limits = {"ATHLETE": settings.gym_athlete_limit, "TRAINER": settings.gym_trainer_limit}
-    available = {role: max(0, limits[role] - first["used_" + role]) for role in SPORT_ROLES}
-    legacy = {role: first["legacy_" + role] for role in SPORT_ROLES}
-    operational = {role: max(0, available[role] - legacy[role]) for role in SPORT_ROLES}
+    limits = {role: role_limit(role, settings) for role in SPORT_ROLES}
+    available = {role: available_slots(limits[role], first["used_" + role]) for role in SPORT_ROLES}
     return AdminSummary(
         **{key: first[key] for key in ("registered_athletes", "registered_trainers", "active", "pending_activation", "inactive")},
-        available_by_role=available, legacy_reserved_by_role=legacy,
-        operational_available_by_role=operational,
+        available_by_role=available, legacy_reserved_by_role={role: 0 for role in SPORT_ROLES},
+        operational_available_by_role=available,
         capacity_by_role={
             role: AdminRoleCapacity(
-                limit=limits[role], occupied=first["used_" + role], legacy_reserved=legacy[role],
-                operational_available=operational[role], target_available=available[role],
+                limit=limits[role], occupied=first["used_" + role], legacy_reserved=0,
+                operational_available=available[role], target_available=available[role],
             )
             for role in SPORT_ROLES
         },
