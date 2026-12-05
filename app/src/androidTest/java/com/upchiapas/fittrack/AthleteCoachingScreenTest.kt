@@ -40,7 +40,7 @@ class AthleteCoachingScreenTest {
   compose.setContent{FitTrackTheme{
    com.upchiapas.fittrack.features.auth.presentation.AuthScreen(
     com.upchiapas.fittrack.features.auth.presentation.AuthUiState(login=com.upchiapas.fittrack.features.auth.domain.LoginInput("qa@example.com","test-password")),
-    false,{},{},{},{},com.upchiapas.fittrack.features.auth.domain.AuthError.Expired)
+    {},{},com.upchiapas.fittrack.features.auth.domain.AuthError.Expired)
   }}
   compose.onNodeWithText("Iniciar sesión").assertIsEnabled()
  }

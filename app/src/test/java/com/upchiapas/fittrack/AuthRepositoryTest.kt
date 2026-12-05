@@ -21,7 +21,6 @@ class AuthRepositoryTest {
         var failure: AuthError? = null
         var validate: suspend () -> Unit = {}
         override suspend fun login(body: LoginDto): SessionDto { gate?.await(); return response }
-        override suspend fun register(body: RegisterDto) = response
         override suspend fun validateRemembered(validation: SessionValidation): UserDto { validate(); return me() }
         override suspend fun me(): UserDto { failure?.let { throw AuthFailure(it) }; return response.user }
     }

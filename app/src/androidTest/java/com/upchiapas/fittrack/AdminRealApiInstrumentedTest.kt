@@ -92,7 +92,7 @@ class AdminRealApiInstrumentedTest {
         click("Cerrar sesión", last = true)
         waitText("Iniciar sesión")
         assertTrue(root.state.value is SessionState.SignedOut)
-        compose.onNodeWithText("Crear cuenta", substring = true).assertExists()
+        compose.onNodeWithText("Crear cuenta", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Cupos por rol").assertDoesNotExist()
     }
 

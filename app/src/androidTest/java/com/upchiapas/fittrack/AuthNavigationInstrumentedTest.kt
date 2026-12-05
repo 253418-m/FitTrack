@@ -31,11 +31,10 @@ class AuthNavigationInstrumentedTest {
     private fun show(fake: Fake) {
         val auth = object : AuthRepository {
             override suspend fun login(input: LoginInput) = Unit
-            override suspend fun register(input: RegisterInput) = Unit
         }
         val factory = androidx.lifecycle.viewmodel.viewModelFactory {
             initializer { RootViewModel(ObserveSession(fake), RestoreSession(fake), Logout(fake)) }
-            initializer { AuthViewModel(LoginUseCase(auth), RegisterUseCase(auth)) }
+            initializer { AuthViewModel(LoginUseCase(auth)) }
             initializer {
                 BiometricViewModel(fake, BiometricAccess(object : BiometricRepository {
                     override fun availability() = BiometricAvailability.NoHardware
@@ -83,6 +82,18 @@ class AuthNavigationInstrumentedTest {
         show(fake)
         compose.onAllNodesWithText(destination).onFirst().assertIsDisplayed()
         compose.onNodeWithText("Acceder con biometría").assertDoesNotExist()
+    }
+
+    @Test fun loginRootAndBackDoNotExposeRetiredRegister() {
+        val fake = Fake(Role.ATHLETE)
+        show(fake)
+        compose.runOnIdle { fake.state.value = SessionState.SignedOut() }
+        compose.onNodeWithText("Iniciar sesión").assertExists()
+        compose.activityRule.scenario.recreate()
+        show(fake)
+        compose.onNodeWithText("Iniciar sesión").assertExists()
+        compose.onNodeWithText("Crear cuenta", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Código de invitación").assertDoesNotExist()
     }
 
     @Test fun logoutRemovesPrivateGraph() {

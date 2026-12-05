@@ -61,7 +61,6 @@ object AuthModule {
     @Provides fun auth(repository: AuthRepositoryImpl): AuthRepository = repository
     @Provides fun session(repository: AuthRepositoryImpl): SessionRepository = repository
     @Provides fun login(repository: AuthRepository) = LoginUseCase(repository)
-    @Provides fun register(repository: AuthRepository) = RegisterUseCase(repository)
     @Provides fun observe(repository: SessionRepository) = ObserveSession(repository)
     @Provides fun restore(repository: SessionRepository) = RestoreSession(repository)
     @Provides fun closeAccess(repository: SessionRepository) = CloseAccess(repository)

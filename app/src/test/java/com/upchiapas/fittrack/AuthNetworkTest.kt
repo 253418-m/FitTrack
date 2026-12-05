@@ -31,19 +31,14 @@ class AuthNetworkTest {
             api.me()
             val me = server.takeRequest()
             assertEquals("/api/v1/users/me", me.path); assertEquals("Bearer fake-token", me.getHeader("Authorization"))
-            server.enqueue(MockResponse().setResponseCode(201).setBody("""{"access_token":"fake-token","token_type":"bearer","expires_in":120,"user":$user}"""))
-            api.register(RegisterDto("Ana","ana","ana@example.com","password","password","test-invitation-code"))
-            val register = server.takeRequest()
-            assertEquals("/api/v1/auth/register", register.path); assertNull(register.getHeader("Authorization"))
-            val jsonBody = Json.parseToJsonElement(register.body.readUtf8()) as kotlinx.serialization.json.JsonObject
-            assertTrue(jsonBody.containsKey("invitation_code")); assertFalse(jsonBody.containsKey("role"))
+            assertEquals(2, server.requestCount)
         }
     }
     @Test fun mapsHttpErrorsWithoutExposingServerMessage() = runTest {
         MockWebServer().use { server ->
             server.start()
             val api = Retrofit.Builder().baseUrl(server.url("/")).addConverterFactory(Json.asConverterFactory("application/json".toMediaType())).build().create(AuthApi::class.java)
-            for ((status, code, expected) in listOf(Triple(400,"INVALID_INVITATION",AuthError.InvalidInvitation),Triple(409,"GYM_CAPACITY_REACHED",AuthError.CapacityReached),Triple(401,"INVALID_CREDENTIALS",AuthError.InvalidCredentials),Triple(409,"USERNAME_CONFLICT",AuthError.UsernameConflict),Triple(409,"EMAIL_CONFLICT",AuthError.EmailConflict),Triple(429,"RATE_LIMITED",AuthError.RateLimited),Triple(422,"VALIDATION_ERROR",AuthError.Validation),Triple(403,"FORBIDDEN",AuthError.Forbidden))) {
+            for ((status, code, expected) in listOf(Triple(409,"GYM_CAPACITY_REACHED",AuthError.CapacityReached),Triple(401,"INVALID_CREDENTIALS",AuthError.InvalidCredentials),Triple(409,"USERNAME_CONFLICT",AuthError.UsernameConflict),Triple(409,"EMAIL_CONFLICT",AuthError.EmailConflict),Triple(429,"RATE_LIMITED",AuthError.RateLimited),Triple(422,"VALIDATION_ERROR",AuthError.Validation),Triple(403,"FORBIDDEN",AuthError.Forbidden))) {
                 server.enqueue(MockResponse().setResponseCode(status).setBody("""{"error":{"code":"$code","message":"private detail","details":[]}}"""))
                 try { safeApi(Json, login = true) { api.login(LoginDto("a@example.com","password")) }; fail() }
                 catch(e: AuthFailure) { assertEquals(expected,e.reason); assertFalse(e.message.orEmpty().contains("private detail")) }

@@ -270,9 +270,6 @@ class AuthRepositoryImpl(
         schedule(validation.expiresAt, generation)
     }
     override suspend fun login(input: LoginInput) = authenticate { api.login(LoginDto(input.email, input.password)) }
-    override suspend fun register(input: RegisterInput) = authenticate {
-        api.register(RegisterDto(input.name, input.username, input.email, input.password, input.confirmation, input.invitationCode))
-    }
     private suspend fun authenticate(call: suspend () -> SessionDto) {
         val id = mutex.withLock { generation }
         val started = now()

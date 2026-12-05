@@ -23,8 +23,6 @@ import com.upchiapas.fittrack.features.biometrics.domain.BiometricPurpose
 import com.upchiapas.fittrack.features.biometrics.domain.BiometricAvailability
 import com.upchiapas.fittrack.features.contact.presentation.ContactScreen
 
-@Serializable data object LoginDestination
-@Serializable data object RegisterDestination
 @Serializable data object AthleteCoachingDestination
 @Serializable data object StepDestination
 @Serializable data object AthleteHome
@@ -96,23 +94,11 @@ private fun PublicNavigation(
     forget: () -> Unit
 ) {
     val access by biometrics.state.collectAsStateWithLifecycle()
-    val nav = rememberNavController()
-    NavHost(nav, LoginDestination) {
-        composable<LoginDestination> {
-            val vm = authViewModel()
-            val state by vm.state.collectAsStateWithLifecycle()
-            DisposableEffect(Unit) { onDispose { vm.clear() } }
-            AuthScreen(state, false, vm::editLogin, vm::editRegister, { vm.submit(false) },
-                { vm.clear(); nav.navigate(RegisterDestination) }, error, biometricBusy = access.busy) {
-                if (remembered) BiometricLoginActions(access, { biometrics.request(BiometricPurpose.Unlock) }, forget, state.loading)
-            }
-        }
-        composable<RegisterDestination> {
-            val vm = authViewModel()
-            val state by vm.state.collectAsStateWithLifecycle()
-            DisposableEffect(Unit) { onDispose { vm.clear() } }
-            AuthScreen(state, true, vm::editLogin, vm::editRegister, { vm.submit(true) }, { vm.clear(); nav.popBackStack() })
-        }
+    val vm = authViewModel()
+    val state by vm.state.collectAsStateWithLifecycle()
+    DisposableEffect(vm) { onDispose { vm.clear() } }
+    AuthScreen(state, vm::editLogin, vm::submit, error, biometricBusy = access.busy) {
+        if (remembered) BiometricLoginActions(access, { biometrics.request(BiometricPurpose.Unlock) }, forget, state.loading)
     }
 }
 @Composable

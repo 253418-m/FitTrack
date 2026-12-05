@@ -56,7 +56,7 @@ suspend fun <T> safeApi(
     val code = try { json.decodeFromString<ErrorBody>(e.response()?.errorBody()?.string().orEmpty()).error.code } catch (_: Exception) { "" }
     httpFailure(e, code)?.let { throw it }
     throw AuthFailure(when (e.code()) {
-        400 -> if (code == "INVALID_INVITATION") AuthError.InvalidInvitation else AuthError.Validation
+        400 -> AuthError.Validation
         401 -> if (login) AuthError.InvalidCredentials else AuthError.Expired
         403 -> AuthError.Forbidden
         429 -> AuthError.RateLimited

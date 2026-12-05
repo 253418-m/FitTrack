@@ -15,15 +15,14 @@ class AuthViewModelTest {
         var gate = CompletableDeferred<Unit>()
         var error: AuthError? = null
         override suspend fun login(input: LoginInput) { calls++; gate.await(); error?.let { throw AuthFailure(it) } }
-        override suspend fun register(input: RegisterInput) = login(LoginInput(input.email, input.password))
     }
     @Test fun loadingPreventsDoubleSubmitAndClearCancels() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val fake = Fake()
-            val vm = AuthViewModel(LoginUseCase(fake), RegisterUseCase(fake))
+            val vm = AuthViewModel(LoginUseCase(fake))
             vm.editLogin(LoginInput("a@example.com", "password"))
-            vm.submit(false); vm.submit(false); runCurrent()
+            vm.submit(); vm.submit(); runCurrent()
             assertEquals(1, fake.calls); assertTrue(vm.state.value.loading)
             vm.clear(); fake.gate.complete(Unit); runCurrent()
             assertEquals(AuthUiState(), vm.state.value)
@@ -34,8 +33,8 @@ class AuthViewModelTest {
         try {
             for (error in listOf(AuthError.InvalidCredentials, AuthError.UsernameConflict, AuthError.EmailConflict, AuthError.Validation)) {
                 val fake = Fake().apply { this.error = error; gate.complete(Unit) }
-                val vm = AuthViewModel(LoginUseCase(fake), RegisterUseCase(fake))
-                vm.editLogin(LoginInput("a@example.com", "password")); vm.submit(false); runCurrent()
+                val vm = AuthViewModel(LoginUseCase(fake))
+                vm.editLogin(LoginInput("a@example.com", "password")); vm.submit(); runCurrent()
                 assertEquals(error, vm.state.value.error); assertFalse(vm.state.value.loading)
                 vm.clear()
             }
