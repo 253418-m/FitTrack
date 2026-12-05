@@ -43,12 +43,18 @@ class AuthInterceptor(private val origin: HttpUrl, private val session: SessionS
         return response
     }
 }
-suspend fun <T> safeApi(json: Json, login: Boolean = false, block: suspend () -> T): T = try {
+suspend fun <T> safeApi(
+    json: Json,
+    login: Boolean = false,
+    httpFailure: (HttpException, String) -> Exception? = { _, _ -> null },
+    block: suspend () -> T
+): T = try {
     block()
 } catch (e: CancellationException) { throw e
 } catch (e: AuthFailure) { throw e
 } catch (e: HttpException) {
     val code = try { json.decodeFromString<ErrorBody>(e.response()?.errorBody()?.string().orEmpty()).error.code } catch (_: Exception) { "" }
+    httpFailure(e, code)?.let { throw it }
     throw AuthFailure(when (e.code()) {
         400 -> if (code == "INVALID_INVITATION") AuthError.InvalidInvitation else AuthError.Validation
         401 -> if (login) AuthError.InvalidCredentials else AuthError.Expired

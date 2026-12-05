@@ -55,6 +55,7 @@ class AuthRepositoryImpl(
     override suspend fun logout() { mutex.withLock { unlinkBeforeExit(); clear() } }
 
     private suspend fun unlinkBeforeExit() {
+        if ((mutable.value as? SessionState.Authenticated)?.user?.role == Role.ADMIN) return
         val active = snapshot.current ?: return
         if (active.expiresAt > now()) withContext(NonCancellable) {
             runCatching { beforeExplicitExit(active) }
@@ -108,7 +109,7 @@ class AuthRepositoryImpl(
 
     override suspend fun enableBiometrics(session: SessionState.Authenticated, operation: BiometricOperation) {
         mutex.withLock {
-            check(mutable.value === session && protectedGeneration != generation && session.expiresAt > now())
+            check(session.user.role != Role.ADMIN && mutable.value === session && protectedGeneration != generation && session.expiresAt > now())
             val active = checkNotNull(snapshot.current)
             check(active.generation == session.generation && active.ownerId == session.user.id)
             val bio = checkNotNull(biometrics)
@@ -156,7 +157,7 @@ class AuthRepositoryImpl(
             mutex.withLock {
                 if (generation != session.generation || snapshot.validation !== validation) return
                 if (session.account.expiresAt <= now()) clear(AuthError.Expired)
-                else if (user.id != session.account.accountId) clear(AuthError.InvalidResponse)
+                else if (user.id != session.account.accountId || user.role == Role.ADMIN) clear(AuthError.InvalidResponse)
                 else {
                     withContext(NonCancellable) {
                         try {
@@ -243,6 +244,7 @@ class AuthRepositoryImpl(
                 when {
                     saved.expiresAt <= now() -> clear(AuthError.Expired)
                     saved.ownerId != null && saved.ownerId != user.id -> clear(AuthError.InvalidResponse)
+                    biometricEnabled && user.role == Role.ADMIN -> clear(AuthError.InvalidResponse)
                     else -> publishActive(user, validation, biometricEnabled)
                 }
             }

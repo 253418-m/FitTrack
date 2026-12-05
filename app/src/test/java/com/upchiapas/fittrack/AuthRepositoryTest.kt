@@ -72,8 +72,8 @@ class AuthRepositoryTest {
         override fun forget() { record = null; corrupt = false }
     }
 
-    @Test fun bothRolesRestoreActiveAcrossRecreationAndRequireBiometricsOnlyAfterClose() = runTest {
-        for (role in Role.entries) {
+    @Test fun sportsRolesRestoreActiveAcrossRecreationAndRequireBiometricsOnlyAfterClose() = runTest {
+        for (role in listOf(Role.ATHLETE, Role.TRAINER)) {
             val store = Store()
             val vault = Vault()
             val api = Api().apply { response = response.copy(user = user.copy(role = role.name)) }
@@ -297,10 +297,31 @@ class AuthRepositoryTest {
         repo.logout()
         assertEquals(SessionState.Recovery(AuthError.Storage), repo.state.value)
     }
+    @Test fun adminLoginAndColdRestoreDoNotUseBiometricsOrSportsUnlink() = runTest {
+        val api = Api().apply { response = response.copy(user = user.copy(role = "ADMIN")) }
+        val store = Store()
+        val original = AuthRepositoryImpl(api, store, SessionSnapshot(), Json, backgroundScope) { 0 }
+        original.login(LoginInput("ana@example.com", "password"))
+        assertEquals(Role.ADMIN, (original.state.value as SessionState.Authenticated).user.role)
+        val snapshot = SessionSnapshot()
+        var sportsUnlink = false
+        val restored = AuthRepositoryImpl(api, store, snapshot, Json, backgroundScope,
+            beforeExplicitExit = { sportsUnlink = true }) { 0 }
+        restored.restore()
+        val state = restored.state.value as SessionState.Authenticated
+        assertEquals(Role.ADMIN, state.user.role)
+        assertTrue(runCatching { restored.enableBiometrics(state, Proof) }.isFailure)
+        restored.logout()
+        assertTrue(restored.state.value is SessionState.SignedOut)
+        assertNull(snapshot.current)
+        assertNull(store.saved)
+        assertFalse(sportsUnlink)
+    }
+
     @Test fun rejectsInvalidTokenOrRole() = runTest {
         val api = Api()
         val repo = AuthRepositoryImpl(api, Store(), SessionSnapshot(), Json, backgroundScope) { 0 }
-        for (response in listOf(api.response.copy(access_token = ""), api.response.copy(user = user.copy(role = "ADMIN")), api.response.copy(expires_in = 0))) {
+        for (response in listOf(api.response.copy(access_token = ""), api.response.copy(user = user.copy(role = "UNKNOWN_ROLE")), api.response.copy(expires_in = 0))) {
             api.response = response
             try { repo.login(LoginInput("a@example.com", "password")); fail() } catch (e: AuthFailure) { assertEquals(AuthError.InvalidResponse, e.reason) }
         }

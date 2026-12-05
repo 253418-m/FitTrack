@@ -41,7 +41,7 @@ class PushRuntime @Inject constructor(
         scope.launch {
             var previous: TokenSnapshot? = null
             sessions.state.collect { state ->
-                val next = (state as? SessionState.Authenticated)?.let { snapshot.current }
+                val next = (state as? SessionState.Authenticated)?.takeIf { it.user.role != Role.ADMIN }?.let { snapshot.current }
                 if (previous != next) {
                     previous?.let {
                         publisher.close(it)
@@ -60,7 +60,7 @@ class PushRuntime @Inject constructor(
             combine(sessions.state, ConnectivityMonitor(context).available, tokens) { state, online, token ->
                 Triple(state, online, token)
             }.collectLatest { (state, online, token) ->
-                if (state !is SessionState.Authenticated || !online) return@collectLatest
+                if (state !is SessionState.Authenticated || state.user.role == Role.ADMIN || !online) return@collectLatest
                 val active = snapshot.current?.takeIf { it.ownerId == state.user.id && it.generation == state.generation }
                     ?: return@collectLatest
                 repeat(3) { attempt ->

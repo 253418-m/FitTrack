@@ -13,6 +13,7 @@ import com.upchiapas.fittrack.features.auth.domain.*
 import com.upchiapas.fittrack.features.auth.presentation.*
 import kotlinx.serialization.Serializable
 import com.upchiapas.fittrack.features.coaching.presentation.*
+import com.upchiapas.fittrack.features.admin.presentation.AdminNavigation
 import com.upchiapas.fittrack.features.biometrics.presentation.BiometricSettings
 import com.upchiapas.fittrack.features.biometrics.presentation.BiometricViewModel
 import com.upchiapas.fittrack.features.biometrics.presentation.BiometricHost
@@ -43,8 +44,19 @@ internal fun FitTrackApp(
     biometricViewModel: @Composable () -> BiometricViewModel = { hiltViewModel() }
 ) {
     val session by root.state.collectAsStateWithLifecycle()
-    val biometrics = biometricViewModel()
     val ready by root.ready.collectAsStateWithLifecycle()
+    val admin = (session as? SessionState.Authenticated)?.takeIf { it.user.role == Role.ADMIN }
+    if (ready && admin != null) {
+        key(admin.user.id, admin.generation) {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Box(Modifier.safeDrawingPadding()) {
+                    AdminNavigation(admin.user, admin.generation, root::signOut)
+                }
+            }
+        }
+        return
+    }
+    val biometrics = biometricViewModel()
     BiometricHost(biometrics, initializing = !ready, authenticated = session is SessionState.Authenticated)
     Surface(Modifier.fillMaxSize().safeDrawingPadding(), color = MaterialTheme.colorScheme.background) {
         if (!ready) SessionScreen(true) else when (val current = session) {
@@ -57,7 +69,10 @@ internal fun FitTrackApp(
                 PublicNavigation(current.error, authViewModel, biometrics, true, root::signOut)
             }
             is SessionState.Authenticated -> key(current.user.id, current.generation) {
-                PrivateNavigation(current.user, root::closeSession, root::signOut, biometrics)
+                when (current.user.role) {
+                    Role.ATHLETE, Role.TRAINER -> PrivateNavigation(current.user, root::closeSession, root::signOut, biometrics)
+                    Role.ADMIN -> SessionScreen(true)
+                }
             }
         }
     }
@@ -190,7 +205,12 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Un
                 { trainerTab = 2; nav.popBackStack<TrainerHome>(false) })
         }
     }) { padding ->
-    NavHost(nav, if (user.role == Role.ATHLETE) AthleteHome else TrainerHome,
+    val start = when (user.role) {
+        Role.ATHLETE -> AthleteHome
+        Role.TRAINER -> TrainerHome
+        Role.ADMIN -> error("Administrative sessions require their own graph")
+    }
+    NavHost(nav, start,
         modifier = Modifier.fillMaxSize().padding(padding)) {
         if (user.role == Role.ATHLETE) composable<AthleteHome> {
             val routineVm: com.upchiapas.fittrack.features.routines.presentation.AthleteRoutineViewModel = hiltViewModel(viewModelStoreOwner = coachingOwner)

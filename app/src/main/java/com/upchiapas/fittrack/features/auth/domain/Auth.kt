@@ -3,7 +3,7 @@ package com.upchiapas.fittrack.features.auth.domain
 import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
 
-enum class Role { ATHLETE, TRAINER }
+enum class Role { ATHLETE, TRAINER, ADMIN }
 data class User(val id: String, val name: String, val username: String, val email: String, val role: Role)
 enum class AuthError { InvalidInvitation, CapacityReached, InvalidCredentials, Expired, UsernameConflict, EmailConflict, Validation, Forbidden, RateLimited, Offline, Timeout, Unavailable, InvalidResponse, Storage, Unexpected }
 class AuthFailure(val reason: AuthError) : Exception(reason.name)
