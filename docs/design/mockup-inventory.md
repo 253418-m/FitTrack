@@ -1,5 +1,9 @@
 # Inventario de mockups aprobados v5.0 y FitTrack v6.1
 
+## P09.F · Pantallas Android ADMIN
+
+ADMIN-01 a ADMIN-08 se implementaron con el sistema Material 3 y los componentes FitTrack. Los cupos se muestran por rol y consumen `capacity_by_role`. El listado conserva búsqueda y filtros, con el alta accesible desde Inicio y Registrar. En Detalle, las acciones se derivan del estado devuelto por la API. El Login mantiene la acción pública histórica durante P09.F. [Mapa de pantallas y referencias](p09-admin-ui-spec.md)
+
 ## P09.E · Referencias actualizadas
 
 Se inspeccionaron 19 PNG nuevos y cinco componentes con exportación solo SVG. La [especificación P09.E](p09-admin-ui-spec.md) contiene las rutas locales y los nodos exactos de ADMIN-01 a ADMIN-03 y WEB-01 a WEB-04. P09.E.1 verificó en Figma AUTH-01, las tres variantes de ADMIN-04, ADMIN-05 a ADMIN-08 y EMAIL-01. La especificación incluye los nueve enlaces directos. El Login histórico conserva su valor como referencia de marca.

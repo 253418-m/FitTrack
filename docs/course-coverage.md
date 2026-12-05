@@ -1,5 +1,9 @@
 # Cobertura académica FitTrack · v6.1
 
+## P09.F · Aplicación Android ADMIN
+
+El módulo administrativo incorpora Compose y Material 3, ViewModel con StateFlow, casos de uso, repositorio, Retrofit y DTOs serializables, e inyección Hilt. Reutiliza la restauración de sesión y el manejo de 401 del núcleo. El filtro y la paginación se evalúan en el servidor y la información administrativa no se guarda en Room. [Mapa de arquitectura y pruebas](architecture.md)
+
 ## P09.E · Evidencia de diseño
 
 La [especificación P09.E](design/p09-admin-ui-spec.md) contrasta los mockups administrativos con los DTO reales y documenta la inspección local del flujo web. Las referencias actualizadas de AUTH-01, ADMIN-04 a ADMIN-08 y EMAIL-01 siguen pendientes. La evidencia corresponde a diseño y web local. La implementación y las pruebas de Android ADMIN son posteriores.

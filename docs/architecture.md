@@ -1,5 +1,22 @@
 # Arquitectura FitTrack · objetivo v6.1
 
+## P09.F · Android ADMIN
+
+El Login conserva los tres roles explícitos. `FitTrackApp` monta un grafo ADMIN independiente con Inicio, Usuarios, Registrar, Detalle y Configuración. Contáctame usa la pantalla y el caso de uso existentes. La sesión ADMIN queda fuera de biometría, registro FCM y grafos deportivos. El registro público por invitación sigue disponible hasta el corte P09.G.
+
+`AdminViewModel` se comparte dentro del grafo y expone cuatro `StateFlow` para resumen, lista, registro y detalle. Sus casos de uso llaman al repositorio ADMIN, que usa Retrofit y el interceptor común, fijando cada solicitud a la generación y propietario originales. Las claves de idempotencia se mantienen en memoria para reintentos ambiguos dentro del grafo. Los datos administrativos se eliminan al cerrar el grafo y no se guardan en Room.
+
+| Pantalla | Caso de uso | Endpoint | Prueba |
+| --- | --- | --- | --- |
+| ADMIN-01 | GetAdminSummary | E35 | AdminNetworkTest, AdminScreensTest, AdminRealApiInstrumentedTest |
+| ADMIN-02 | ListAdminUsers | E37 | AdminWorkflowTest, AdminNetworkTest, AdminScreensTest |
+| ADMIN-03 | RegisterAdminUser | E36 | AdminWorkflowTest, AdminNetworkTest, AdminRealApiInstrumentedTest |
+| ADMIN-04 | GetAdminUser | E38 | AdminWorkflowTest, AdminScreensTest, AdminRealApiInstrumentedTest |
+| ADMIN-05 | ResendAdminActivation | E39 | AdminWorkflowTest, AdminRealApiInstrumentedTest |
+| ADMIN-06 | DeactivateAdminUser | E40 | AdminWorkflowTest, AdminRealApiInstrumentedTest |
+| ADMIN-07 | ReactivateAdminUser | E41 | AdminWorkflowTest, AdminRealApiInstrumentedTest |
+| ADMIN-08 | Contáctame y cierre de sesión existentes | E19 y cierre local | ContactTest, AdminRealApiInstrumentedTest |
+
 ## P09.D · Activación y SMTP
 
 Las plantillas propias de FastAPI escapan toda interpolación externa. Los recursos CSS y JavaScript salen del mismo origen. La interfaz conserva etiquetas, foco, controles de contraseña y formato responsive. Sin SPA ni dependencias nuevas.

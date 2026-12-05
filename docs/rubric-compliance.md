@@ -1,5 +1,9 @@
 # Trazabilidad de la rúbrica · FitTrack v6.1
 
+## P09.F · Evidencia del módulo administrativo
+
+C01–C03 cuentan con el flujo administrativo Android, el Login de tres roles y Contáctame reutilizado. C04–C06 cuentan con la integración de E35–E41, casos de uso, Retrofit y sesión protegida. C07 excluye ADMIN del registro FCM y conserva los permisos deportivos. La evidencia de hardware C08, HTTPS público, entrega externa de correo y confirmación docente se mantiene como seguimiento independiente. [Arquitectura](architecture.md) · [Plan y evidencia](development-plan.md)
+
 ## P09.E · Evidencia de presentación y trazabilidad
 
 C01 y C02 cuentan con el [mapa de vistas, navegación y contratos](design/p09-admin-ui-spec.md). C03 conserva pendiente la validación en Android del registro administrativo y la confirmación docente. C04 conserva pendiente HTTPS público y la entrega externa de correo. La evidencia de C08 se mantiene independiente.

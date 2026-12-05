@@ -1,5 +1,15 @@
 # Plan incremental FitTrack · v6.1
 
+## P09.F · Implementación Android ADMIN
+
+Android incorpora el grafo ADMIN y las ocho vistas acordadas, conectadas a E35–E41 y a Contáctame E19. El alta pública permanece disponible hasta P09.G. El [mapa de arquitectura](architecture.md) relaciona pantallas, casos de uso, endpoints y pruebas.
+
+La compilación debug, las pruebas unitarias (242 aprobadas, sin omisiones) y lint se ejecutaron con referencias locales CDC/OMS, enlazadas mediante un script Gradle temporal. La configuración de prueba omitió el paso Google Services porque el worktree aislado carece de archivo Firebase. El código y las configuraciones versionadas de ambas integraciones se conservan.
+
+En el Pixel 10 Pro XL virtual pasaron las 14 pruebas de la selección Compose, navegación, sesión y Contáctame. Las pruebas instrumentadas históricas fuera de esa selección no se ejecutaron en esta ronda. Las tres pruebas Compose ADMIN volvieron a pasar con la fuente del emulador al 130 %.
+
+El circuito instrumentado con API real completó Login ADMIN, resumen, alta sintética de atleta y entrenador, búsqueda y filtro, detalle, reenvío, desactivación, reactivación a pendiente, actualización de ambos cupos y cierre de sesión. Se verificó PostgreSQL aislado `fittrack_p09_test` en 127.0.0.1:55419, revisión `p09b01_admin` y cero dispositivos FCM asociados a ADMIN. Se usó ADB reverse y el origen debug local permitido, con correo y FCM deshabilitados. La API, el clúster y el puente temporal se detuvieron al finalizar. [Capturas ADMIN-01 a ADMIN-08](<C:/Users/migue/AndroidStudioProjects/FitTrack-references/evidence/p09f/verified-overview.png>).
+
 ## P09.E · Validación de diseño parcial
 
 Se verificaron ADMIN-01 a ADMIN-03 y WEB-01 a WEB-04 y se refinó la presentación web y la plantilla HTML del correo. La [especificación P09.E](design/p09-admin-ui-spec.md) detalla qué datos existen en E35 a E44, los componentes Compose reutilizables y las referencias que faltan. P09.F y el corte P09.G permanecen pendientes.
