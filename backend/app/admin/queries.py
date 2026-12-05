@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.admin.mail import observable_status
 from app.admin.model import ActivationEmailAttempt, ActivationToken
-from app.admin.schemas import AdminPage, AdminSummary, AdminUser, AdminUserDetail, MailReceipt, RecentUser
+from app.admin.schemas import AdminPage, AdminRoleCapacity, AdminSummary, AdminUser, AdminUserDetail, MailReceipt, RecentUser
 from app.core.config import Settings
 from app.core.errors import ApiError
 from app.invitations.model import GymInvitation
@@ -43,10 +43,18 @@ def summary(db: Session, settings: Settings) -> AdminSummary:
     limits = {"ATHLETE": settings.gym_athlete_limit, "TRAINER": settings.gym_trainer_limit}
     available = {role: max(0, limits[role] - first["used_" + role]) for role in SPORT_ROLES}
     legacy = {role: first["legacy_" + role] for role in SPORT_ROLES}
+    operational = {role: max(0, available[role] - legacy[role]) for role in SPORT_ROLES}
     return AdminSummary(
         **{key: first[key] for key in ("registered_athletes", "registered_trainers", "active", "pending_activation", "inactive")},
         available_by_role=available, legacy_reserved_by_role=legacy,
-        operational_available_by_role={role: max(0, available[role] - legacy[role]) for role in SPORT_ROLES},
+        operational_available_by_role=operational,
+        capacity_by_role={
+            role: AdminRoleCapacity(
+                limit=limits[role], occupied=first["used_" + role], legacy_reserved=legacy[role],
+                operational_available=operational[role], target_available=available[role],
+            )
+            for role in SPORT_ROLES
+        },
         recent_users=[RecentUser.model_validate(row) for row in rows if row["id"] is not None],
     )
 

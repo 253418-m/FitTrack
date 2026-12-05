@@ -72,6 +72,14 @@ class RecentUser(BaseModel):
     account_status: AccountStatus
 
 
+class AdminRoleCapacity(BaseModel):
+    limit: int = Field(ge=1, description="Configured capacity for the role.")
+    occupied: int = Field(ge=0, description="ACTIVE and PENDING_ACTIVATION accounts.")
+    legacy_reserved: int = Field(ge=0, description="Reserved slots from valid unused legacy invitations.")
+    operational_available: int = Field(ge=0, description="Free slots after account occupancy and legacy reservations.")
+    target_available: int = Field(ge=0, description="Free slots after account occupancy only.")
+
+
 class AdminSummary(BaseModel):
     registered_athletes: int
     registered_trainers: int
@@ -82,6 +90,7 @@ class AdminSummary(BaseModel):
     legacy_reserved_by_role: dict[SportRole, int]
     operational_available_by_role: dict[SportRole, int]
     recent_users: list[RecentUser]
+    capacity_by_role: dict[SportRole, AdminRoleCapacity]
 
 
 class AdminUser(RecentUser):

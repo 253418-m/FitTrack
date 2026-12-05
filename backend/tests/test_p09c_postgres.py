@@ -33,7 +33,7 @@ from app.push.model import Device
 from app.routines.model import Routine
 from app.routines.service import gym_today
 from app.users.model import User
-from tests.test_p09b_postgres import HEAD, migration, sandbox
+from tests.test_p09b_postgres import HEAD, migration, new_user, sandbox
 
 ROOT = "/api/v1"
 ADMIN = ROOT + "/admin"
@@ -185,6 +185,46 @@ def test_role_matrix_and_contact(qa):
     assert client.get(ADMIN + f"/users/{admin_id}", headers=auth).status_code == 404
     assert post_action(client, auth, admin_id, "deactivate").status_code == 404
     assert client.get(ROOT + "/trainers", headers=headers(athlete)).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("athlete_limit", "trainer_limit", "athlete_available", "trainer_available"),
+    [(5, 4, (2, 3), (2, 3)), (3, 2, (0, 1), (0, 1)), (1, 1, (0, 0), (0, 0))],
+    ids=["normal", "exhausted-by-reservations", "reduced"],
+)
+def test_summary_capacity_by_role(qa, monkeypatch, athlete_limit, trainer_limit,
+                                  athlete_available, trainer_available):
+    client, engine, _, settings = qa
+    _, auth = admin(qa)
+    with Session(engine) as db, db.begin():
+        athlete_id = str(new_user(db, role="ATHLETE").id)
+        new_user(db, role="TRAINER", status="INACTIVE")
+
+    for role in ("ATHLETE", "TRAINER"):
+        assert client.post(ADMIN + "/users", headers=with_key(auth), json=data(role)).status_code == 201
+        with Session(engine) as db, db.begin():
+            create_invitation(db, role, settings)
+
+    reduced = settings.model_copy(update={"gym_athlete_limit": athlete_limit, "gym_trainer_limit": trainer_limit})
+    monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: reduced)
+    response = client.get(ADMIN + "/summary", headers=auth)
+    assert response.status_code == 200
+    summary = response.json()
+    assert (summary["registered_athletes"], summary["registered_trainers"]) == (2, 2)
+    assert (summary["active"], summary["pending_activation"], summary["inactive"]) == (1, 2, 1)
+    assert athlete_id in {user["id"] for user in summary["recent_users"]}
+
+    for role, limit, occupied, (operational, target) in (
+        ("ATHLETE", athlete_limit, 2, athlete_available),
+        ("TRAINER", trainer_limit, 1, trainer_available),
+    ):
+        assert summary["capacity_by_role"][role] == {
+            "limit": limit, "occupied": occupied, "legacy_reserved": 1,
+            "operational_available": operational, "target_available": target,
+        }
+        assert summary["operational_available_by_role"][role] == operational
+        assert summary["available_by_role"][role] == target
+        assert summary["legacy_reserved_by_role"][role] == 1
 
 
 def test_registration_summary_search_replay_and_mail(qa):
