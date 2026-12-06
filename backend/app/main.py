@@ -23,9 +23,11 @@ async def lifespan(_app):
     install_access_filter()
     try:
         get_settings()
-    except ValidationError:
-        # An unconfigured process can serve health and OpenAPI, without database access.
-        pass
+    except ValidationError as error:
+        # Keep health and OpenAPI available only in an unconfigured process.
+        missing = {(item["loc"], item["type"]) for item in error.errors(include_input=False)}
+        if missing != {(("database_url",), "missing"), (("jwt_secret_key",), "missing")}:
+            raise RuntimeError("Configuración de FitTrack inválida.") from None
     else:
         get_engine()
     yield

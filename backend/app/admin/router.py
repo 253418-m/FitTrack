@@ -10,7 +10,6 @@ from app.admin.mail import ActivationTransport, get_activation_transport
 from app.admin.schemas import AdminPage, AdminSummary, AdminUserDetail, MutationReceipt, ReasonInput, RegistrationInput, SportRole
 from app.auth.dependencies import require_roles
 from app.core.config import Settings, get_settings
-from app.core.errors import ApiError
 from app.db.session import get_db
 from app.users.model import AccountStatus, User, UserRole
 
@@ -35,16 +34,7 @@ router = APIRouter(prefix="/api/v1/admin", tags=["admin"], responses=responses)
 admin_role = require_roles(UserRole.ADMIN)
 
 
-def isolated_admin(
-    actor: Annotated[User, Depends(admin_role)],
-    settings: Annotated[Settings, Depends(get_settings)],
-) -> User:
-    if not settings.p09_isolated:
-        raise ApiError(404, "NOT_FOUND", "Recurso no disponible.")
-    return actor
-
-
-Admin = Annotated[User, Depends(isolated_admin)]
+Admin = Annotated[User, Depends(admin_role)]
 Database = Annotated[Session, Depends(get_db)]
 Configuration = Annotated[Settings, Depends(get_settings)]
 Key = Annotated[UUID, Header(alias="Idempotency-Key")]

@@ -16,7 +16,7 @@ Para el circuito local, instalar ambos APK debug con `fittrack.debugApiBaseUrl=h
 
 ## P09.D · Ensayo local de activación
 
-El backend de la rama P09 requiere el PostgreSQL aislado autorizado de 127.0.0.1:55419, rol fittrack_p09_runner, clúster fittrack_p09c_isolated y revisión p09b01_admin. Usar SCRAM, APP_ENV=test, P09_ISOLATED=true y FCM_ENABLED=false. Los valores de conexión y JWT deben suministrarse temporalmente en el proceso de pruebas. El worktree anterior conserva su propio entorno.
+Las restricciones de clúster, rol, puerto y bases de P09 se aplican al perfil `APP_ENV=test` con `P09_ISOLATED=true`. El runtime operativo usa `DATABASE_URL` con el esquema actualizado; producción exige TLS PostgreSQL con `sslmode=verify-full`. Consulta [los comandos de pruebas manuales y la configuración operativa](../docs/runtime-environments.md).
 
 Para ensayar: aprovisionar un ADMIN sintético con `python -m app.gym_admin provision-admin`, iniciar Uvicorn con `python -m uvicorn app.main:app --host 127.0.0.1 --port 8119 --no-proxy-headers`, entrar con Login, registrar mediante E36 y usar un buzón SMTP local sintético. Configurar como origen de pruebas `http://127.0.0.1:8119` con ACTIVATION_ALLOW_HTTP_LOOPBACK=true. E42 presenta la página, E43 activa y E44 confirma. La persona inicia sesión manualmente después.
 
