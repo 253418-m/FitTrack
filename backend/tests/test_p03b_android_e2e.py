@@ -23,7 +23,7 @@ def test_real_android_habits(api):
     client, ids, engine = api
     with engine.connect() as c:
         assert c.scalar(text("select current_database()")) == "fittrack_test"
-        assert c.scalar(text("select version_num from alembic_version")) == "h608push01"
+        assert c.scalar(text("select version_num from alembic_version")) == "p09b01_admin"
     adb = str(Path(os.environ["LOCALAPPDATA"]) / "Android/Sdk/platform-tools/adb.exe")
     serial = os.getenv("FITTRACK_QA_EMULATOR", "emulator-5554")
     assert serial.startswith("emulator-")

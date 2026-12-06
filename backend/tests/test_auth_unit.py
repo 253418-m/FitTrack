@@ -192,6 +192,15 @@ def test_missing_bearer_token_returns_uniform_401() -> None:
 
 def test_openapi_has_only_current_business_routes() -> None:
     paths = app.openapi()["paths"]
+    assert set(paths["/api/v1/devices/{installation_id}"]) == {"put", "delete"}
+    assert set(paths["/api/v1/contact"]) == {"post"}
+    assert set(paths["/api/v1/admin/summary"]) == {"get"}
+    assert set(paths["/api/v1/admin/users"]) == {"get", "post"}
+    assert set(paths["/api/v1/admin/users/{id}"]) == {"get"}
+    for suffix in ("activation/resend", "deactivate", "reactivate"):
+        assert set(paths[f"/api/v1/admin/users/{{id}}/{suffix}"]) == {"post"}
+    assert set(paths["/activate"]) == {"get", "post"}
+    assert set(paths["/activate/success"]) == {"get"}
     retired = paths["/api/v1/auth/register"]["post"]
     assert retired["deprecated"] and "410" in retired["responses"]
     assert "requestBody" not in retired and "201" not in retired["responses"]

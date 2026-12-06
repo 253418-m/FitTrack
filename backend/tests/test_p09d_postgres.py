@@ -359,7 +359,7 @@ def test_smtp_negative_outcomes_do_not_revert_creation(web, monkeypatch, outcome
 
 
 def test_http_admin_smtp_web_login_both_roles(web, monkeypatch, caplog):
-    _, _, _, settings = web
+    _, engine, _, settings = web
     _, auth = admin(web)
     with smtp_server() as mailbox, socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
@@ -380,6 +380,7 @@ def test_http_admin_smtp_web_login_both_roles(web, monkeypatch, caplog):
                 schema = client.get("/openapi.json").json()["paths"]
                 assert set(schema["/activate"]) == {"get", "post"}
                 assert "get" in schema["/activate/success"]
+                people = {}
                 for role in ("ATHLETE", "TRAINER"):
                     person = data(role)
                     response = client.post(ADMIN + "/users", headers=with_key(auth) | {
@@ -397,6 +398,7 @@ def test_http_admin_smtp_web_login_both_roles(web, monkeypatch, caplog):
                     signed_in = login(client, person["email"], PASSWORD).json()
                     assert signed_in["user"]["id"] == created["user_id"]
                     assert signed_in["user"]["role"] == role
+                    people[role] = (person, signed_in)
                     detail = client.get(ADMIN + "/users/" + created["user_id"], headers=auth).json()
                     assert detail["account_status"] == "ACTIVE" and detail["folio"] == created["folio"]
                     sport_path = "/trainers" if role == "ATHLETE" else "/coaching/capacity"
@@ -407,6 +409,43 @@ def test_http_admin_smtp_web_login_both_roles(web, monkeypatch, caplog):
                     assert client.get(link).status_code == 404
                     assert token not in caplog.text and PASSWORD not in caplog.text
                 assert client.get(ROOT + "/users/me", headers=auth).json()["role"] == "ADMIN"
+
+                athlete, signed_in = people["ATHLETE"]
+                athlete_id = signed_in["user"]["id"]
+                trainer_id = people["TRAINER"][1]["user"]["id"]
+                athlete_auth = headers(signed_in)
+                assert client.get(ADMIN + "/summary", headers=athlete_auth).status_code == 403
+                assert client.get(ROOT + "/users/me", headers=athlete_auth).status_code == 200
+                assert client.post(ROOT + "/coaching/relationships", headers=athlete_auth,
+                                   json={"trainer_id": trainer_id}).status_code == 201
+                installation = ROOT + f"/devices/{uuid4()}"
+                assert client.put(installation, headers=athlete_auth,
+                                  json={"platform": "ANDROID", "fcm_token": "synthetic-p09h"}).status_code == 200
+
+                target = ADMIN + "/users/" + athlete_id
+                request = with_key(auth)
+                excluded = client.post(target + "/deactivate", headers=request, json=REASON)
+                assert excluded.status_code == 200 and excluded.json()["account_status"] == "INACTIVE"
+                assert client.get(ROOT + "/users/me", headers=athlete_auth).status_code == 401
+                assert client.get(ADMIN + "/summary", headers=auth).json()["capacity_by_role"]["ATHLETE"]["occupied"] == 0
+
+                restored = client.post(target + "/reactivate", headers=with_key(auth), json=REASON)
+                assert restored.status_code == 200 and restored.json()["account_status"] == "ACTIVE"
+                replay = client.post(target + "/deactivate", headers=request, json=REASON)
+                assert replay.status_code == 200 and replay.json() == excluded.json()
+                assert client.get(ROOT + "/users/me", headers=athlete_auth).status_code == 401
+                assert client.get(ADMIN + "/summary", headers=auth).json()["capacity_by_role"]["ATHLETE"]["occupied"] == 1
+                fresh = login(client, athlete["email"], PASSWORD)
+                assert fresh.status_code == 200
+                assert client.get(ROOT + "/users/me", headers=headers(fresh.json())).status_code == 200
+
+                from app.coaching.model import TrainerAthlete
+                from app.push.model import Device
+
+                with Session(engine) as db:
+                    ended = db.scalar(select(TrainerAthlete).where(TrainerAthlete.athlete_id == UUID(athlete_id)))
+                    assert ended is not None and ended.end_reason == "ACCOUNT_DEACTIVATED"
+                    assert db.scalar(select(Device).where(Device.user_id == UUID(athlete_id))) is None
         finally:
             server.should_exit = True
             thread.join(8)
