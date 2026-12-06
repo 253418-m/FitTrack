@@ -1,8 +1,18 @@
 plugins {
+    alias(libs.plugins.google.services)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.ksp)
+}
+
+val debugApiBaseUrl = providers.gradleProperty("fittrack.debugApiBaseUrl")
+    .orElse("http://10.0.2.2:8000/")
+    .get()
+val allowedDebugApiUrls = setOf("http://10.0.2.2:8000/", "http://127.0.0.1:8000/")
+require(debugApiBaseUrl in allowedDebugApiUrls) {
+    "fittrack.debugApiBaseUrl must be one of: ${allowedDebugApiUrls.joinToString()}"
 }
 
 android {
@@ -22,7 +32,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "API_BASE_URL", "\"$debugApiBaseUrl\"")
+        }
         release {
+            buildConfigField("String", "API_BASE_URL", "\"\"")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -35,10 +49,33 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
 dependencies {
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
+    implementation(libs.androidx.work)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
+    androidTestImplementation(libs.room.testing)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.serialization)
+    implementation(libs.okhttp)
+    implementation(libs.serialization.json)
+    implementation(libs.datastore)
+    implementation(libs.navigation)
+    implementation(libs.lifecycle.compose)
+    implementation(libs.androidx.biometric)
+    implementation(libs.lifecycle.viewmodel)
+    implementation(libs.hilt.compose)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.mockwebserver)
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
