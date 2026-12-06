@@ -39,7 +39,7 @@ def test_android_offline_workflow(p04a_api):
     client, ids, engine = p04a_api
     with engine.connect() as c:
         assert c.scalar(text("select current_database()")) == "fittrack_test"
-        assert c.scalar(text("select version_num from alembic_version")) == "p09b01_admin"
+        assert c.scalar(text("select version_num from alembic_version")) == "p10b1_exercises"
     adb = str(Path(os.environ["LOCALAPPDATA"]) / "Android/Sdk/platform-tools/adb.exe")
     def device(*args):
         return subprocess.run([adb, "-s", "emulator-5554", *args], capture_output=True, timeout=30)

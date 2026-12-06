@@ -110,6 +110,42 @@ def test_completion_idempotent_and_immutable(assigned):
     assert call(g,"delete",path,"t",params={"expected_revision":2}).json()["error"]["code"]=="ROUTINE_NOT_DELETABLE"
     with Session(g[2]) as db: assert len(list(db.scalars(select(RoutineCompletion).where(RoutineCompletion.routine_id==UUID(r["id"])))))==1
 
+def test_individual_exercise_progress_is_idempotent_and_preserves_history(assigned):
+    gym, _ = assigned
+    item = create(assigned)
+    path = "/routines/" + item["id"]
+    first, last = item["exercises"]
+    def mark(exercise, who="a"):
+        return call(gym, "put", f"{path}/exercises/{exercise}/complete", who)
+    assert mark(first["id"], "t").status_code == 403
+    assert mark(first["id"], "b").status_code == 404
+    assert mark(uuid4()).status_code == 404
+    partial = mark(first["id"])
+    assert partial.status_code == 200 and partial.headers["X-Routine-Completion-Created"] == "false"
+    assert partial.json()["status"] == "PENDING" and partial.json()["completed_at"] is None
+    assert partial.json()["exercises"][0]["completed_at"]
+    assert partial.json()["exercises"][1]["completed_at"] is None
+    assert mark(first["id"]).json() == partial.json()
+    edited = call(gym, "put", path, "t", json=update_body(partial.json()) | {"name": "Título actualizado"})
+    assert edited.status_code == 200 and edited.json()["exercises"][0] == partial.json()["exercises"][0]
+    other = edited.json()["exercises"][1]["id"]
+    with ThreadPoolExecutor(2) as executor:
+        replies = list(executor.map(lambda _: mark(other), range(2)))
+    assert all(reply.status_code == 200 and reply.json()["status"] == "COMPLETED" for reply in replies)
+    assert sorted(reply.headers["X-Routine-Completion-Created"] for reply in replies) == ["false", "true"]
+    assert all(exercise["completed_at"] for exercise in replies[0].json()["exercises"])
+
+
+def test_future_or_cancelled_routine_does_not_accept_exercises(assigned):
+    gym, relationship = assigned
+    future = create(assigned, days=1)
+    path = f"/routines/{future['id']}/exercises/{future['exercises'][0]['id']}/complete"
+    assert call(gym, "put", path).status_code == 409
+    assert call(gym, "post", f"/coaching/relationships/{relationship['id']}/end").status_code == 200
+    assert call(gym, "put", path).status_code == 404
+    assert call(gym, "get", "/routines/" + future["id"], "t").json()["status"] == "CANCELLED"
+
+
 @pytest.mark.parametrize("days",[-1,1])
 def test_completion_dates(assigned,days,monkeypatch):
     g,_=assigned
@@ -246,7 +282,7 @@ def test_migration_roundtrip_schema(database):
             cfg=Config("alembic.ini");cfg.attributes["connection"]=c
             command.upgrade(cfg,"b601coaching01")
             command.upgrade(cfg,"head")
-            assert c.scalar(text("select version_num from alembic_version"))=="p09b01_admin"
+            assert c.scalar(text("select version_num from alembic_version"))=="p10b1_exercises"
             command.check(cfg)
             with pytest.raises(RuntimeError,match="Downgrade bloqueado"):
                 command.downgrade(cfg,"b601coaching01")

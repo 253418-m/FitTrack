@@ -1,5 +1,9 @@
 # Contrato REST de FitTrack
 
+## P10.B.1 · Confirmaciones por ejercicio
+
+`PUT /api/v1/routines/{id}/exercises/{exercise_id}/complete` confirma un ejercicio de la rutina vigente del atleta autenticado para la fecha de negocio. Devuelve 200 con la representación de rutina y el campo aditivo `exercises[].completed_at`. Una solicitud repetida conserva el resultado. La última confirmación crea el cumplimiento global en la misma transacción y marca `X-Routine-Completion-Created: true`. Se mantienen los permisos y el POST E26 para clientes anteriores. Los ejercicios ya confirmados mantienen su identidad y fecha de confirmación frente a ediciones. Las reasignaciones incompatibles se rechazan con el conflicto de edición existente.
+
 ## P09.G · Corte implementado en el código
 
 - `POST /api/v1/auth/register` está marcado como obsoleto en OpenAPI. Devuelve HTTP 410 `FEATURE_RETIRED` para cuerpos válidos, vacíos o inválidos. Carece de esquema de entrada y de efectos secundarios.

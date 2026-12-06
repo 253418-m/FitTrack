@@ -1,5 +1,9 @@
 # Backend local de FitTrack
 
+## P10.B.1 · Progreso de ejercicios
+
+En el clúster aislado autorizado, aplicar `alembic upgrade head` antes de iniciar la API. La verificación de arranque exige `p10b1_exercises`, posterior a `p09b01_admin`. Con ambos APK y ADB reverse en el emulador de pruebas, `FITTRACK_ANDROID_QA=1` habilita `tests/test_p02d_android_e2e.py`, que comprueba el progreso de Hoy y los efectos persistidos. [Contrato](../docs/api-contract.md)
+
 ## Validación P09.H
 
 Ejecutar `pytest -q -ra` con PostgreSQL aislado y las variables de conexión de pruebas. Para repetir los recorridos UI, reservar HTTP 8000, abrir ADB reverse solo para el emulador y habilitar `FITTRACK_ANDROID_QA`, `FITTRACK_ANDROID_HABITS_QA`, `FITTRACK_ANDROID_OFFLINE_QA` y `FITTRACK_ANDROID_STEPS_QA` con valor `1`. `FITTRACK_P09G_ADB` habilita activación y ADMIN con los APK de prueba. Los circuitos administran sus propios servidores secuencialmente. El ensayo de restauración requiere `FITTRACK_P09_RESTORE_URL` hacia la base aislada de restauración y `FITTRACK_P09_PG_BIN` hacia las utilidades PostgreSQL. La prueba de downgrade se omite en una base poblada. [Resultados y límites](../docs/p09-final-validation.md)

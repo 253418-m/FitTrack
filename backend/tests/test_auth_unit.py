@@ -207,6 +207,7 @@ def test_openapi_has_only_current_business_routes() -> None:
     assert set(paths) == {
         "/api/v1/habits/daily/{date}", "/api/v1/habits/history", "/api/v1/habits/daily/{date}/steps",
         "/api/v1/routines", "/api/v1/routines/{id}", "/api/v1/routines/{id}/complete",
+        "/api/v1/routines/{id}/exercises/{exercise_id}/complete",
         "/health",
         "/api/v1/auth/register",
         "/api/v1/auth/login",

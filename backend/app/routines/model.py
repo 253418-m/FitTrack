@@ -48,6 +48,7 @@ class Exercise(Base):
     sets: Mapped[int] = mapped_column(Integer)
     repetitions: Mapped[int] = mapped_column(Integer)
     position: Mapped[int] = mapped_column(Integer)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 class RoutineCompletion(Base):
     __tablename__ = "routine_completions"

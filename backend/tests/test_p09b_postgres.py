@@ -25,7 +25,7 @@ from app.invitations.model import GymInvitation
 from app.users.model import User, UserRole
 
 BASE = "h608push01"
-HEAD = "p09b01_admin"
+HEAD = "p10b1_exercises"
 NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
 

@@ -31,8 +31,8 @@ def verify_isolation(connection: Connection, database: str) -> None:
     """)).one()
     if identity != (database, "fittrack_p09_runner", "127.0.0.1", 55419, "fittrack_p09c_isolated", True, False):
         raise RuntimeError("Identidad inesperada del clúster PostgreSQL de P09.")
-    if connection.scalar(text("SELECT version_num FROM alembic_version")) != "p09b01_admin":
-        raise RuntimeError("P09 requiere la revisión p09b01_admin.")
+    if connection.scalar(text("SELECT version_num FROM alembic_version")) != "p10b1_exercises":
+        raise RuntimeError("P09 requiere la revisión p10b1_exercises.")
 
 
 @lru_cache
