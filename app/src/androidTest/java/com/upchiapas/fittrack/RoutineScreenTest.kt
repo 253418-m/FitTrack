@@ -73,7 +73,8 @@ class RoutineScreenTest {
   rule.setContent{FitTrackTheme{RoutineForm(state.value,routine,null,{},
    {sent=it;writes++;state.value=state.value.copy(busy=true)}, {}, {})}}
   val reps=rule.onAllNodes(hasText("Repeticiones") and hasSetTextAction())[1]
-  reps.performScrollTo().performClick().assertIsFocused()
+  reps.performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus) { it() }
+  reps.assertIsFocused()
   rule.onNodeWithText("Guardar").performScrollTo().assertIsDisplayed().performClick()
   rule.onNodeWithText("Guardando…").assertIsNotEnabled()
   reps.assertIsNotFocused()

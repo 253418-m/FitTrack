@@ -30,12 +30,14 @@ class WorkflowE2ETest {
   runCatching{node.performScrollTo()}
   node.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick){it()}
  }
- private fun field(label:String,value:String){rule.onAllNodesWithText(label).onLast().performScrollTo().performTextReplacement(value)}
+ private fun fields(label:String)=rule.onAllNodes((hasText(label) or hasContentDescription(label)) and hasSetTextAction())
+ private fun field(label:String,value:String){fields(label).onLast().performScrollTo().performTextReplacement(value)}
+ private fun clickIcon(label:String){rule.onNode(hasContentDescription(label) and hasClickAction()).performClick()}
  private fun login(data:JSONObject,role:String){
   waitText("Iniciar sesión");field("Correo electrónico",data.getJSONObject(role).getString("email"));field("Contraseña",data.getString("password"));click("Iniciar sesión")
   waitText(if(role=="athlete")"Hoy" else "Nueva rutina")
  }
- private fun logout(){click("Configuración");click("Cerrar sesión");rule.onAllNodesWithText("Cerrar sesión").onLast().performClick();waitText("Iniciar sesión")}
+ private fun logout(){clickIcon("Configuración");click("Cerrar sesión");rule.onAllNodesWithText("Cerrar sesión").onLast().performClick();waitText("Iniciar sesión")}
  @Test fun authenticatedCoachingRoutineAndReview(){
   val args=InstrumentationRegistry.getArguments()
   Assume.assumeTrue("Requires isolated QA owner",args.getString("p02d")=="true")
@@ -53,13 +55,14 @@ class WorkflowE2ETest {
   click("Rutinas");waitText("Mis rutinas")
   click("Hoy");click("Entrenador");click("Buscar entrenador")
   assertCoachingTab()
-  field("Nombre o usuario",data.getJSONObject("trainer").getString("username"));waitText("Ver perfil →");click("Ver perfil →")
+  val trainerHandle="@"+data.getJSONObject("trainer").getString("username")
+  field("Buscar por nombre o @usuario",trainerHandle.drop(1))
+  waitText(trainerHandle);click(trainerHandle)
   assertCoachingTab();waitText("Opiniones de atletas")
-  click("Volver");waitText("Catálogo de entrenadores");assertCoachingTab()
-  click("Ver perfil →");click("Elegir entrenador");click("Confirmar")
+  clickIcon("Volver");waitText("Catálogo de entrenadores");assertCoachingTab()
+  click(trainerHandle);click("Elegir entrenador");click("Confirmar")
   waitText("Vínculo activo")
-  // Home of coaching -> authenticated athlete home.
-  click("Volver");logout()
+  click("Hoy");logout()
   login(data,"trainer");click("Atletas");waitText(data.getJSONObject("athlete").getString("name"))
   click("Rutinas");click("Nueva rutina");click("Seleccionar atleta")
   click(data.getJSONObject("athlete").getString("name")+" · @"+data.getJSONObject("athlete").getString("username"))
@@ -67,14 +70,14 @@ class WorkflowE2ETest {
   click("Nivel de dificultad");click("Intermedio");field("Duración en minutos","45")
   field("Nombre del ejercicio","Sentadillas");field("Series","3");field("Repeticiones","12")
   click("Agregar ejercicio");field("Nombre del ejercicio","Zancadas");field("Series","3");field("Repeticiones","10")
-  rule.onAllNodesWithText("Nombre del ejercicio").onFirst().assertTextContains("Sentadillas")
-  rule.onAllNodesWithText("Nombre del ejercicio").onLast().assertTextContains("Zancadas")
-  rule.onAllNodesWithText("Series").onFirst().assertTextContains("3")
-  rule.onAllNodesWithText("Series").onLast().assertTextContains("3")
-  rule.onAllNodesWithText("Repeticiones").onFirst().assertTextContains("12")
-  rule.onAllNodesWithText("Repeticiones").onLast().assertTextContains("10")
+  fields("Nombre del ejercicio").onFirst().assertTextContains("Sentadillas")
+  fields("Nombre del ejercicio").onLast().assertTextContains("Zancadas")
+  fields("Series").onFirst().assertTextContains("3")
+  fields("Series").onLast().assertTextContains("3")
+  fields("Repeticiones").onFirst().assertTextContains("12")
+  fields("Repeticiones").onLast().assertTextContains("10")
   rule.onNodeWithText("Guardar").assertIsEnabled()
-  click("Guardar");waitText("Detalle de rutina");logout()
+  click("Guardar");waitText("Detalle de rutina");clickIcon("Volver");logout()
   login(data,"athlete");waitText("QA Rutina de integracion")
   saveCoachingEvidence(rule.onRoot(),"p02d-real-today")
   click("Rutinas");waitText("QA Rutina de integracion");click("QA Rutina de integracion")
@@ -82,11 +85,11 @@ class WorkflowE2ETest {
   saveCoachingEvidence(rule.onRoot(),"p02d-real-completed")
   // Leave detail through Android Back; visit active trainer and fresh eligibility.
   InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
-  click("Entrenador");click("Valorar entrenador");waitText("Selecciona tu valoración")
+  click("Entrenador");click("Valorar entrenador");click("Escribir opinión");waitText("Selecciona tu valoración")
   rule.onNodeWithContentDescription("4 de 5 estrellas").performScrollTo().performClick()
-  field("Comentario opcional","Opinion QA de integracion");click("Publicar opinión");waitText("Guardar cambios")
+  field("Comentario opcional","Opinion QA de integracion");click("Publicar opinión");waitText("Editar opinión");waitText("Opinion QA de integracion")
   saveCoachingEvidence(rule.onRoot(),"p02d-real-review")
-  click("Volver");click("Volver");logout()
+  clickIcon("Volver");click("Hoy");logout()
   login(data,"trainer");click("Rutinas");click("QA Rutina de integracion");waitText("Completada")
   click("Opiniones");waitText("Opinion QA de integracion")
   saveCoachingEvidence(rule.onRoot(),"p02d-real-received-review")

@@ -2,7 +2,8 @@ package com.upchiapas.fittrack.features.biometrics.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.upchiapas.fittrack.features.auth.domain.SessionRepository
+import com.upchiapas.fittrack.features.auth.domain.ObserveSession
+import com.upchiapas.fittrack.features.auth.domain.Role
 import com.upchiapas.fittrack.features.auth.domain.SessionState
 import com.upchiapas.fittrack.features.biometrics.domain.*
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,10 +33,11 @@ internal data class BiometricUiState(
 
 @HiltViewModel
 internal class BiometricViewModel @Inject constructor(
-    private val repository: SessionRepository,
+    observeSession: ObserveSession,
+    private val manageSession: ManageBiometricSession,
     private val access: BiometricAccess
 ) : ViewModel() {
-    private val sessions = repository.state
+    private val sessions = observeSession()
     private val mutable = MutableStateFlow(BiometricUiState())
     val state = mutable.asStateFlow()
 
@@ -43,7 +45,7 @@ internal class BiometricViewModel @Inject constructor(
         viewModelScope.launch {
             sessions.collect { session ->
                 val active = session as? SessionState.Authenticated
-                val enabled = active?.let {
+                val enabled = active?.takeIf { it.user.role != Role.ADMIN }?.let {
                     runCatching { access.enabled(it.user.id, it.expiresAt) }.getOrDefault(false)
                 } ?: false
                 val previous = mutable.value
@@ -66,7 +68,7 @@ internal class BiometricViewModel @Inject constructor(
         val now = System.currentTimeMillis()
         val account = when (purpose) {
             BiometricPurpose.Enable -> (session as? SessionState.Authenticated)
-                ?.takeIf { !ui.enabled && it.expiresAt > now }?.user?.id
+                ?.takeIf { it.user.role != Role.ADMIN && !ui.enabled && it.expiresAt > now }?.user?.id
             BiometricPurpose.Unlock -> (session as? SessionState.Remembered)
                 ?.takeIf { it.account.expiresAt > now }?.account?.accountId
         } ?: return
@@ -89,10 +91,10 @@ internal class BiometricViewModel @Inject constructor(
             try {
                 when (request.purpose) {
                     BiometricPurpose.Enable -> {
-                        repository.enableBiometrics(request.session as SessionState.Authenticated, request.operation)
+                        manageSession.enable(request.session as SessionState.Authenticated, request.operation)
                         if (sessions.value === request.session) mutable.value = mutable.value.copy(enabled = true)
                     }
-                    BiometricPurpose.Unlock -> repository.recoverBiometrically(request.session as SessionState.Remembered, request.operation)
+                    BiometricPurpose.Unlock -> manageSession.unlock(request.session as SessionState.Remembered, request.operation)
                 }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
@@ -122,7 +124,7 @@ internal class BiometricViewModel @Inject constructor(
         mutable.value = ui.copy(working = true, failure = null)
         viewModelScope.launch {
             try {
-                repository.disableBiometrics(session)
+                manageSession.disable(session)
                 if (sessions.value === session) mutable.value = mutable.value.copy(enabled = false)
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {

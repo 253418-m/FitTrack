@@ -55,7 +55,9 @@ class HabitWorkflowE2ETest {
   rule.waitUntil(30000){rule.onAllNodesWithText("Consultando hábitos…").fetchSemanticsNodes().isEmpty()}
   waitText("3 de 4 hábitos completados · 75%")
   rule.onNodeWithText("Restablecer progreso de hoy").assertDoesNotExist()
-  click("Configuración");click("Cerrar sesión")
+  rule.onNodeWithContentDescription("Configuración").performScrollTo().assertHasClickAction().performClick()
+  waitText("Configuración")
+  click("Cerrar sesión")
   rule.onAllNodesWithText("Cerrar sesión").onLast().performClick()
   waitText("Iniciar sesión")
  }

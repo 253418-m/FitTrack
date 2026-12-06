@@ -1,5 +1,7 @@
 package com.upchiapas.fittrack.features.biometrics.domain
 
+import com.upchiapas.fittrack.features.auth.domain.SessionRepository
+import com.upchiapas.fittrack.features.auth.domain.SessionState
 import javax.inject.Inject
 
 enum class BiometricAvailability { Ready, NoHardware, Unavailable, NotEnrolled, Unsupported, SecurityUpdate, Unknown }
@@ -28,4 +30,14 @@ class BiometricAccess @Inject constructor(private val repository: BiometricRepos
         it.accountId == account && it.expiresAt == expiresAt
     } == true
     fun prepare(account: String, purpose: BiometricPurpose) = repository.prepare(account, purpose)
+}
+
+class ManageBiometricSession @Inject constructor(private val sessions: SessionRepository) {
+    suspend fun enable(session: SessionState.Authenticated, operation: BiometricOperation) =
+        sessions.enableBiometrics(session, operation)
+
+    suspend fun unlock(session: SessionState.Remembered, operation: BiometricOperation) =
+        sessions.recoverBiometrically(session, operation)
+
+    suspend fun disable(session: SessionState.Authenticated) = sessions.disableBiometrics(session)
 }

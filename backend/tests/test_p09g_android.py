@@ -86,3 +86,41 @@ def test_android_registration_cutover(android_adb, web, monkeypatch):
             server.should_exit = True
             worker.join(8)
             assert not worker.is_alive()
+
+
+def test_android_admin_management_views(android_adb, qa, monkeypatch):
+    """Exercise ADMIN screens through TCP without sending any mail outside QA."""
+    _, engine, _, settings = qa
+    config = settings.model_copy(update={"activation_resend_seconds": 1})
+    monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: config)
+    admin(qa)
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 8000))
+        server = uvicorn.Server(uvicorn.Config(app, log_level="warning", access_log=False))
+        worker = Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
+        worker.start()
+        try:
+            deadline = monotonic() + 8
+            while not server.started and worker.is_alive() and monotonic() < deadline:
+                sleep(.03)
+            assert server.started
+            result = subprocess.run([
+                android_adb, "-s", os.environ.get("FITTRACK_P09G_SERIAL", "emulator-5554"),
+                "shell", "am", "instrument", "-w", "-r", "-e", "class",
+                "com.upchiapas.fittrack.AdminRealApiInstrumentedTest",
+                "-e", "p09f", "true", "-e", "adminEmail", "admin@example.com",
+                "-e", "adminPassword", SECRET, "com.upchiapas.fittrack.test/androidx.test.runner.AndroidJUnitRunner",
+            ], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=210)
+            output = result.stdout.replace(SECRET, "[redacted]")
+            assert result.returncode == 0 and "OK (1 test)" in output, output
+            from app.push.model import Device
+
+            with Session(engine) as db:
+                assert db.scalar(select(func.count()).select_from(Device)) == 0
+                assert db.scalar(select(func.count()).select_from(User).where(
+                    User.account_status == "PENDING_ACTIVATION",
+                )) == 2
+        finally:
+            server.should_exit = True
+            worker.join(8)
+            assert not worker.is_alive()

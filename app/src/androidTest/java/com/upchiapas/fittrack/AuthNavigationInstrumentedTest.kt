@@ -36,7 +36,7 @@ class AuthNavigationInstrumentedTest {
             initializer { RootViewModel(ObserveSession(fake), RestoreSession(fake), Logout(fake)) }
             initializer { AuthViewModel(LoginUseCase(auth)) }
             initializer {
-                BiometricViewModel(fake, BiometricAccess(object : BiometricRepository {
+                BiometricViewModel(ObserveSession(fake), ManageBiometricSession(fake), BiometricAccess(object : BiometricRepository {
                     override fun availability() = BiometricAvailability.NoHardware
                     override fun remembered() = null
                     override fun prepare(account: String, purpose: BiometricPurpose): BiometricOperation =
