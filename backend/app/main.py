@@ -46,7 +46,9 @@ async def activation_headers(request: Request, call_next):
         return response
     if response.status_code >= 400 and not response.headers.get("content-type", "").startswith("text/html"):
         return error_page(response.status_code, headers=HEADERS)
-    response.headers.update(HEADERS)
+    response.headers.update(HEADERS | {
+        "Referrer-Policy": response.headers.get("referrer-policy", HEADERS["Referrer-Policy"]),
+    })
     return response
 
 

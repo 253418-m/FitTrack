@@ -110,12 +110,28 @@ def test_runtime_admin_activation_and_auth(monkeypatch):
         assert mutate(user + "/reactivate", {"reason": "Smoke test"}).status_code == 200
         sleep(1.05)
         assert mutate(user + "/activation/resend").status_code == 200
-        assert client.get("/activate", params={"token": links[-1]}).status_code == 200
+        form = client.get("/activate", params={"token": links[-1]})
+        assert form.status_code == 200
+        assert form.headers["referrer-policy"] == "origin"
+        assert form.headers["cache-control"] == "no-store"
+        assert "frame-ancestors 'none'" in form.headers["content-security-policy"]
+        assert '<meta name="referrer"' not in form.text
+        fields = {"token": links[-1], "username": "athlete", "password": password,
+                  "password_confirmation": password}
+        for rejected in ({"Origin": "null", "Sec-Fetch-Site": "same-origin"},
+                         {"Origin": "https://external.example"},
+                         {"Origin": "https://fittrack.example", "Sec-Fetch-Site": "cross-site"}):
+            assert client.post("/activate", data=fields, headers=rejected).status_code == 403
+        invalid = client.post("/activate", data=fields | {"password_confirmation": "mismatch"},
+                              headers={"Origin": "https://fittrack.example"})
+        assert invalid.status_code == 422
+        assert invalid.headers["referrer-policy"] == "origin"
         assert client.get("http://fittrack.example/activate", params={"token": links[-1]}).status_code == 503
         confirmed = client.post("/activate", data={"token": links[-1], "username": "athlete",
                                 "password": password, "password_confirmation": password},
                                 headers={"Origin": "https://fittrack.example"}, follow_redirects=False)
         assert confirmed.status_code == 303
+        assert confirmed.headers["referrer-policy"] == "no-referrer"
         assert client.get(confirmed.headers["location"]).status_code == 200
         assert client.get("/activate", params={"token": links[-1]}).status_code == 404
         athlete = client.post("/api/v1/auth/login",

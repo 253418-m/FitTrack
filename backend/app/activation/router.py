@@ -57,7 +57,7 @@ def form_page(email, token, *, username="", message="", status=200):
     alert = render("alert", message=message) if message else ""
     return page("Activa tu cuenta", render(
         "form", email=email, token=token, username=username, alert=alert,
-    ), status=status)
+    ), status=status, headers={"Referrer-Policy": "origin"})
 
 
 async def read_form(request: Request) -> dict[str, str]:
