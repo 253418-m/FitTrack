@@ -31,7 +31,8 @@ class PushRuntime @Inject constructor(
     private val snapshot: SessionSnapshot,
     private val registration: DeviceRegistration,
     private val publisher: NoticePublisher,
-    private val reminders: ReminderWork
+    private val reminders: ReminderWork,
+    private val routineAssignments: com.upchiapas.fittrack.features.routines.domain.RoutineAssignments
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val tokens = MutableStateFlow<String?>(null)
@@ -102,6 +103,7 @@ class PushRuntime @Inject constructor(
         val state = sessions.state.value as? SessionState.Authenticated ?: return
         if (state.generation != active.generation || state.user.id != active.ownerId) return
         val notice = Notice.remote(data, state.user.id, state.user.role) ?: return
+        if (notice == Notice.ROUTINE_ASSIGNED) routineAssignments.notify(state.user.id, state.generation)
         publisher.show(active, notice, data.getValue("event_id"))
     }
 

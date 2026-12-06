@@ -296,7 +296,7 @@ class AuthRepositoryTest {
         repo.logout()
         assertEquals(SessionState.Recovery(AuthError.Storage), repo.state.value)
     }
-    @Test fun adminLoginAndColdRestoreDoNotUseBiometricsOrSportsUnlink() = runTest {
+    @Test fun adminBiometricsValidateOnlineAndForgettingClearsOnlyLocalAccess() = runTest {
         val api = Api().apply { response = response.copy(user = user.copy(role = "ADMIN")) }
         val store = Store()
         val original = AuthRepositoryImpl(api, store, SessionSnapshot(), Json, backgroundScope) { 0 }
@@ -304,17 +304,41 @@ class AuthRepositoryTest {
         assertEquals(Role.ADMIN, (original.state.value as SessionState.Authenticated).user.role)
         val snapshot = SessionSnapshot()
         var sportsUnlink = false
+        val vault = Vault()
         val restored = AuthRepositoryImpl(api, store, snapshot, Json, backgroundScope,
-            beforeExplicitExit = { sportsUnlink = true }) { 0 }
+            biometrics = vault, beforeExplicitExit = { sportsUnlink = true }) { 0 }
         restored.restore()
         val state = restored.state.value as SessionState.Authenticated
         assertEquals(Role.ADMIN, state.user.role)
-        assertTrue(runCatching { restored.enableBiometrics(state, Proof) }.isFailure)
+        restored.enableBiometrics(state, Proof)
+        restored.closeAccess()
+        val remembered = restored.state.value as SessionState.Remembered
+        assertNull(snapshot.current)
+        restored.recoverBiometrically(remembered, Proof)
+        assertEquals(Role.ADMIN, (restored.state.value as SessionState.Authenticated).user.role)
+        restored.closeAccess()
+        val forgotten = restored.state.value as SessionState.Remembered
         restored.logout()
+        assertNull(vault.record)
+        assertNull(store.marker)
+        restored.recoverBiometrically(forgotten, Proof)
         assertTrue(restored.state.value is SessionState.SignedOut)
         assertNull(snapshot.current)
         assertNull(store.saved)
         assertFalse(sportsUnlink)
+    }
+
+    @Test fun revokedAdminBiometricsRequirePasswordAgain() = runTest {
+        val api = Api().apply { response = response.copy(user = user.copy(role = "ADMIN")) }
+        val vault = Vault()
+        val repo = AuthRepositoryImpl(api, Store(), SessionSnapshot(), Json, backgroundScope, biometrics = vault) { 0 }
+        repo.login(LoginInput("ana@example.com", "password"))
+        repo.enableBiometrics(repo.state.value as SessionState.Authenticated, Proof)
+        repo.closeAccess()
+        api.failure = AuthError.Expired
+        repo.recoverBiometrically(repo.state.value as SessionState.Remembered, Proof)
+        assertEquals(SessionState.SignedOut(AuthError.Expired), repo.state.value)
+        assertNull(vault.record)
     }
 
     @Test fun rejectsInvalidTokenOrRole() = runTest {

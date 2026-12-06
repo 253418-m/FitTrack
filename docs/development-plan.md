@@ -1,5 +1,15 @@
 # Plan incremental FitTrack · v6.1
 
+## P10.B.1 · Seguridad y registro ADMIN
+
+ADMIN puede activar biometría después de autenticarse y volver a entrar tras validación del servidor. Desde Ajustes puede olvidar el acceso local sin alterar su cuenta. El alta confirmada de un atleta o entrenador emite una única confirmación háptica por cuenta creada y respeta la preferencia local. La aceptación de correo es independiente. ADMIN conserva el aislamiento deportivo y de FCM.
+
+## P10.B.1 · Progreso diario con rutina
+
+La revisión Alembic `p10b1_exercises` añade la confirmación a los ejercicios existentes y completa ese dato para rutinas ya finalizadas. El downgrade rechaza perder avances parciales. Room conserva la representación descargada sin una tabla adicional. Hoy combina los hábitos confirmados y las rutinas del mismo usuario, generación de sesión y fecha. La interfaz distingue el último estado guardado de una consulta que aún no ha podido verificar la disponibilidad de rutina. Las capturas de pruebas se guardan fuera del repositorio.
+
+Validación aislada: 244 unitarias Android, 48 instrumentadas focalizadas, compilación debug y lint aprobados. PostgreSQL confirmó `p10b1_exercises` sin divergencias. Pasaron 121 regresiones backend y dos circuitos con Android, API y PostgreSQL, uno de rutinas y progreso diario y otro de Room offline. El circuito de Hoy comprobó 4/4 sin rutina, 4/5 pendiente y parcial, y 5/5 tras confirmar el último ejercicio. Usó un emulador y datos sintéticos con FCM deshabilitado. Evidencia local en `FitTrack-references/evidence/p10b1/`.
+
 ## P09.H · Auditoría final
 
 La [auditoría de cierre](p09-final-validation.md) registra los circuitos repetidos, correcciones, evidencias de la rúbrica y plan de contribuciones por tramos. La integración se propone hacia `develop` tras verificar el estado remoto. El corte operativo, HTTPS público, correo externo, comprobaciones físicas y aceptación docente conservan sus propios requisitos.

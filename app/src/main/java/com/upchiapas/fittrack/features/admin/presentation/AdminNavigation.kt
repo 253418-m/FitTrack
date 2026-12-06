@@ -30,10 +30,14 @@ private const val USERS = "admin/users"
 private const val REGISTER = "admin/register"
 private const val DETAIL = "admin/users/{id}"
 private const val SETTINGS = "admin/settings"
+private const val BIOMETRICS = "admin/biometrics"
 private const val CONTACT = "admin/contact"
 
 @Composable
-internal fun AdminNavigation(user: User, generation: Long, logout: () -> Unit) {
+internal fun AdminNavigation(user: User, generation: Long, logout: () -> Unit, forget: () -> Unit,
+    biometrics: com.upchiapas.fittrack.features.biometrics.presentation.BiometricViewModel) {
+    val access by biometrics.state.collectAsStateWithLifecycle()
+    var confirmForget by remember { mutableStateOf(false) }
     val activity = LocalActivity.current
     val session = remember(user.id, generation) { AdminSession(user.id, generation) }
     val nav = rememberNavController()
@@ -104,16 +108,34 @@ internal fun AdminNavigation(user: User, generation: Long, logout: () -> Unit) {
                     { vm.loadDetail(session, id) }, vm::showAction, vm::reason, { vm.confirmAction(session) }, vm::dismissAction)
             }
             composable(SETTINGS) {
-                AdminSettingsScreen(user, { nav.navigate(CONTACT) { launchSingleTop = true } }) {
-                    confirmLogout = true
-                }
+                AdminSettingsScreen(user, { nav.navigate(CONTACT) { launchSingleTop = true } }, security = {
+                    com.upchiapas.fittrack.core.designsystem.components.FitTrackPreferenceCard {
+                        com.upchiapas.fittrack.features.haptics.presentation.VibrationSettings(user.id, athlete = false)
+                        com.upchiapas.fittrack.core.designsystem.components.FitTrackPreferenceRow(
+                            "Configuración biométrica", "Desbloqueo en este dispositivo", R.drawable.ic_biometric,
+                            { nav.navigate(BIOMETRICS) { launchSingleTop = true } }
+                        )
+                    }
+                    androidx.compose.material3.TextButton({ confirmForget = true }, enabled = !access.busy) {
+                        Text("Olvidar cuenta en este dispositivo")
+                    }
+                }) { if (!access.busy) confirmLogout = true }
+            }
+            composable(BIOMETRICS) {
+                com.upchiapas.fittrack.features.biometrics.presentation.BiometricSettings(biometrics, back)
             }
             composable(CONTACT) { ContactScreen(user, hiltViewModel(), back) }
         }
     }
+    if (confirmForget) com.upchiapas.fittrack.features.biometrics.presentation.ForgetAccountDialog(
+        { confirmForget = false; forget() }, { confirmForget = false }
+    )
     if (confirmLogout) {
-        FitTrackDialog("¿Cerrar sesión?", "Volverás a la pantalla de inicio de sesión.", "Cerrar sesión",
-            "Cancelar", { confirmLogout = false; logout() }, { confirmLogout = false })
+        com.upchiapas.fittrack.core.presentation.SignOutDialog(
+            canUnlock = access.enabled && access.availability ==
+                com.upchiapas.fittrack.features.biometrics.domain.BiometricAvailability.Ready,
+            confirm = { confirmLogout = false; logout() }, cancel = { confirmLogout = false }
+        )
     }
 }
 

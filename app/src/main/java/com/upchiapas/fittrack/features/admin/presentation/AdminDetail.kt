@@ -102,7 +102,7 @@ private fun AccountActionDialog(
 }
 
 @Composable
-internal fun AdminSettingsScreen(user: User, contact: () -> Unit, logout: () -> Unit) = AdminColumn {
+internal fun AdminSettingsScreen(user: User, contact: () -> Unit, security: @Composable () -> Unit = {}, logout: () -> Unit) = AdminColumn {
     FitTrackPreferenceCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             FitTrackAvatar(initialsOf(user.name), size = 44.dp)
@@ -113,6 +113,7 @@ internal fun AdminSettingsScreen(user: User, contact: () -> Unit, logout: () -> 
         }
         FitTrackChip("Administrador", variant = FitTrackChipVariant.Information)
     }
+    security()
     Secondary("SOPORTE")
     FitTrackPreferenceCard {
         FitTrackPreferenceRow("Contáctame", "Envía una duda, sugerencia o reporte", R.drawable.ic_settings_mail, contact)

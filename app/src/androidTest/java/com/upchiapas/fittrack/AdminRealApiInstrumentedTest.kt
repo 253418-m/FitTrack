@@ -94,6 +94,27 @@ class AdminRealApiInstrumentedTest {
         assertTrue(root.state.value is SessionState.SignedOut)
         compose.onNodeWithText("Crear cuenta", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Cupos por rol").assertDoesNotExist()
+
+        fun loginAgain() {
+            field("Correo electrónico", requireNotNull(args.getString("adminEmail")))
+            field("Contraseña", requireNotNull(args.getString("adminPassword")))
+            click("Iniciar sesión")
+            waitText("Cupos por rol")
+        }
+        loginAgain()
+        compose.onNodeWithContentDescription("Ajustes").performClick()
+        click("Configuración biométrica")
+        waitText("Biometría")
+        compose.onNodeWithContentDescription("Volver").performClick()
+        click("Olvidar cuenta en este dispositivo")
+        click("Olvidar cuenta")
+        waitText("Iniciar sesión")
+        assertTrue(root.state.value is SessionState.SignedOut)
+        compose.onNodeWithText("Acceder con biometría").assertDoesNotExist()
+        loginAgain()
+        assertEquals(Role.ADMIN, (root.state.value as SessionState.Authenticated).user.role)
+        compose.runOnIdle { root.signOut() }
+        waitText("Iniciar sesión")
     }
 
     private fun occupiedSlots(): List<Int> =

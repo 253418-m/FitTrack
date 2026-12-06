@@ -12,7 +12,7 @@ El backend mantiene un endpoint sin dependencias de datos para informar 410 a cl
 
 ## P09.F · Android ADMIN
 
-El Login conserva los tres roles explícitos. `FitTrackApp` monta un grafo ADMIN independiente con Inicio, Usuarios, Registrar, Detalle y Configuración. Contáctame usa la pantalla y el caso de uso existentes. La sesión ADMIN queda fuera de biometría, registro FCM y grafos deportivos. El registro público por invitación se conservó en P09.F hasta el corte de código P09.G.
+El Login conserva los tres roles explícitos. `FitTrackApp` monta un grafo ADMIN independiente con Inicio, Usuarios, Registrar, Detalle y Configuración. Contáctame usa la pantalla y el caso de uso existentes. P10.B.1 habilita biometría ADMIN de forma voluntaria mediante los casos de uso compartidos. El desbloqueo requiere validación remota; olvidar la cuenta limpia el acceso local. ADMIN permanece fuera del registro FCM y de los grafos deportivos. El registro público por invitación se conservó en P09.F hasta el corte de código P09.G.
 
 `AdminViewModel` se comparte dentro del grafo y expone cuatro `StateFlow` para resumen, lista, registro y detalle. Sus casos de uso llaman al repositorio ADMIN, que usa Retrofit y el interceptor común, fijando cada solicitud a la generación y propietario originales. Las claves de idempotencia se mantienen en memoria para reintentos ambiguos dentro del grafo. Los datos administrativos se eliminan al cerrar el grafo y no se guardan en Room.
 

@@ -1,5 +1,9 @@
 # Procesos de negocio · FitTrack v6.1
 
+## P10.B.1 · Rutinas en Hoy
+
+Los procesos deportivos de rutinas y hábitos comparten la vista Hoy. Desde el detalle, el atleta confirma ejercicios. El servicio completa la rutina al confirmar el último y registra un solo cumplimiento. La rutina cancelada o eliminada queda fuera de Hoy según la visibilidad vigente. La meta de hábitos y su seguimiento semanal conservan las reglas actuales.
+
 ## P09.G · Incorporación por PN04
 
 En el código actualizado, ADMIN registra una cuenta deportiva por E36. La persona activa su cuenta en web y luego usa el Login común. Una cuenta pendiente ya ocupa plaza y las invitaciones históricas dejan de reservarla. La autorización para P01, P02 y P03 consulta la evidencia persistida. Los usuarios históricos mantienen su identidad y sus derechos previos. [Historias y trazabilidad](user-stories.md)

@@ -1,5 +1,9 @@
 # Requisitos de FitTrack · v6.1
 
+## P10.B.1 · Progreso diario del atleta
+
+El total de Hoy es cuatro sin rutina aplicable y cinco con rutina vigente para la fecha de negocio en America/Merida. El progreso parcial no suma una tarea. La última confirmación de ejercicio completa la rutina y suma la categoría. Se conservan las metas de hábitos, incluida la racha de tres de cuatro hábitos. Si falta un estado autorizado para rutinas, el porcentaje diario queda pendiente de verificación. El modo offline identifica el último estado guardado.
+
 ## P09.A.1 · Requisitos aprobados para el corte P09.G
 
 Este bloque define el objetivo aprobado, todavía sin implementar. Hasta el corte aplican las reglas operativas v6.1. Se conservan los IDs y los resultados históricos. [Decisiones P09-D01–P09-D13](decisions.md) · [Procesos y permisos](business-processes.md) · [Historias](user-stories.md)
@@ -7,7 +11,7 @@ Este bloque define el objetivo aprobado, todavía sin implementar. Hasta el cort
 | ID | Alcance objetivo y trazabilidad |
 |---|---|
 | RF-01 | **Must.** Register Android exclusivo de ADMIN y conectado a la API. Solicita nombre completo, correo y rol deportivo. El backend asigna UUID y folio y crea pendiente sin credenciales ni sesión propia. Validaciones en ViewModel, errores visibles y conservación de sesión ADMIN. HU01, PN04. |
-| RF-02–RF-05 | **Must.** Login común sin selector de rol, rol devuelto por servidor, sesión validada, logout y navegación aislada para tres roles. Mantener biometría deportiva. ADMIN requiere conexión y autorización confirmada para la gestión. HU02–HU05. |
+| RF-02–RF-05 | **Must.** Login común sin selector de rol, rol devuelto por servidor, sesión validada, logout y navegación aislada para tres roles. Los tres roles pueden usar biometría opcional y olvidar el acceso local. ADMIN requiere conexión y autorización confirmada para la gestión. HU02–HU05. |
 | RF-47–RF-48 | **Must.** Reutilizar Contáctame, formulario/API e Intents también para ADMIN desde Ajustes. E19 admite explícitamente tres roles activos. HU06–HU07. |
 | RF-57 | **Sustituido al corte.** El alta pública por invitación pasa a RF-01, RF-78, RF-79 y RF-81. Conservar la evidencia histórica. |
 | RF-58 | **Must, adaptado.** Conservar consulta operativa de capacidad, límites y serialización por rol. Cuenta pendiente sustituye a la invitación como reserva tras el corte. Conservar capacidad individual y sus controles; retirar emisión de invitaciones y conservar revocación histórica privada cuando proceda. HU34, HU37. |

@@ -22,13 +22,15 @@ from app.main import app
 from app.coaching.model import TrainerAthlete, TrainerRequest
 from app.coaching.reviews import TrainerReview
 from app.routines.model import Routine, Exercise, RoutineCompletion
+from app.habits.model import DailyHabit
+from app.routines.service import gym_today
 
 @pytest.mark.skipif(os.getenv("FITTRACK_ANDROID_QA") != "1", reason="Opt-in Android QA, exclusive port 8000")
 def test_authenticated_android_workflow(api):
     client, ids, engine = api
     with engine.connect() as connection:
         assert connection.scalar(text("select current_database()")) == "fittrack_test"
-        assert connection.scalar(text("select version_num from alembic_version")) == "p09b01_admin"
+        assert connection.scalar(text("select version_num from alembic_version")) == "p10b1_exercises"
     adb = str(Path(os.environ["LOCALAPPDATA"]) / "Android/Sdk/platform-tools/adb.exe")
     password = secrets.token_urlsafe(24)
     members = {}
@@ -37,6 +39,21 @@ def test_authenticated_android_workflow(api):
         data = payload("qa_"+suffix, suffix+"@example.com", role, "P02D QA "+key)
         data.update(password=password, password_confirmation=password)
         members[key] = register(client, ids, data)["user"]
+    login = client.post("/api/v1/auth/login", json={"email": members["athlete"]["email"], "password": password})
+    assert login.status_code == 200
+    auth = {"Authorization": "Bearer " + login.json()["access_token"]}
+    habit_path = f"/api/v1/habits/daily/{gym_today()}"
+    saved = client.put(habit_path, headers=auth, json=dict(
+        expected_reset_generation=0, expected_id=None, expected_revision=None,
+        water_completed=True, sleep_completed=True, stretching_completed=True,
+    ))
+    assert saved.status_code == 201
+    habit = saved.json()
+    steps = client.put(habit_path + "/steps", headers=auth, json=dict(
+        expected_reset_generation=0, expected_id=habit["id"], expected_revision=habit["revision"], steps=8000,
+    ))
+    assert steps.status_code == 200 and steps.json()["completed_count"] == 4
+
     sock = socket.socket()
     server = None
     worker = None
@@ -49,7 +66,7 @@ def test_authenticated_android_workflow(api):
                 completion_receipts.append(values.get(b"x-routine-completion-created"))
             await send(message)
 
-        if scope["type"] == "http" and scope["method"] == "POST" and scope["path"].endswith("/complete"):
+        if scope["type"] == "http" and scope["method"] in {"POST", "PUT"} and scope["path"].endswith("/complete"):
             await app(scope, receive, capture)
         else:
             await app(scope, receive, send)
@@ -79,7 +96,7 @@ def test_authenticated_android_workflow(api):
                     if line.startswith(("Error in", "java.lang.", "Reason:", "INSTRUMENTATION_RESULT")):
                         print(line.replace(password, "[REDACTED]"))
                 pytest.fail("Android UI workflow failed; see sanitized diagnostics", pytrace=False)
-        assert completion_receipts == [b"true"]
+        assert completion_receipts == [b"false", b"true"]
         with Session(engine) as db:
             rows=list(db.scalars(select(Routine).where(Routine.athlete_id==UUID(members["athlete"]["id"]))))
             assert len(rows)==1 and rows[0].name=="QA Rutina de integracion"
@@ -92,7 +109,6 @@ def test_authenticated_android_workflow(api):
         from urllib.request import Request, urlopen
         from urllib.error import HTTPError
         from datetime import timedelta
-        from app.routines.service import gym_today
         from app.coaching.service import set_capacity
         tokens={}
         def http(method,path,key=None,data=None,invalid=False):
@@ -125,7 +141,7 @@ def test_authenticated_android_workflow(api):
         item=http("GET","/routines","athlete")[1][0]; rid=item["id"]
         assert item["status"]=="COMPLETED" and item["completed_at"]
         assert http("POST","/routines/"+rid+"/complete","athlete")==(200,item)
-        assert completion_receipts == [b"true", b"false"]
+        assert completion_receipts == [b"false", b"true", b"false"]
         assert http("GET","/routines/"+rid,"other")[0] in (403,404)
         assert http("POST","/routines/"+rid+"/complete","trainer")[0]==403
         assert http("DELETE","/routines/"+rid+"?expected_revision="+str(item["revision"]),"trainer")[0]==409
@@ -173,6 +189,7 @@ def test_authenticated_android_workflow(api):
         sock.close()
         with Session(engine) as db:
             owned=list(db.scalars(select(Routine.id).where(Routine.athlete_id.in_(ids))))
+            db.execute(delete(DailyHabit).where(DailyHabit.athlete_id.in_(ids)))
             db.execute(delete(RoutineCompletion).where(RoutineCompletion.routine_id.in_(owned)))
             db.execute(delete(Exercise).where(Exercise.routine_id.in_(owned)))
             db.execute(delete(Routine).where(Routine.id.in_(owned)))

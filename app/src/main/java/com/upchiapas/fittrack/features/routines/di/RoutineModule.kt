@@ -24,4 +24,5 @@ import kotlinx.serialization.json.Json
  @Provides fun update(r:RoutineRepository)=UpdateRoutine(r)
  @Provides fun delete(r:RoutineRepository)=DeleteRoutine(r)
  @Provides fun complete(r:RoutineRepository)=CompleteRoutine(r)
+ @Provides fun completeExercise(r:RoutineRepository)=CompleteRoutineExercise(r)
 }

@@ -3,7 +3,6 @@ package com.upchiapas.fittrack.features.biometrics.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.upchiapas.fittrack.features.auth.domain.ObserveSession
-import com.upchiapas.fittrack.features.auth.domain.Role
 import com.upchiapas.fittrack.features.auth.domain.SessionState
 import com.upchiapas.fittrack.features.biometrics.domain.*
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -45,7 +44,7 @@ internal class BiometricViewModel @Inject constructor(
         viewModelScope.launch {
             sessions.collect { session ->
                 val active = session as? SessionState.Authenticated
-                val enabled = active?.takeIf { it.user.role != Role.ADMIN }?.let {
+                val enabled = active?.let {
                     runCatching { access.enabled(it.user.id, it.expiresAt) }.getOrDefault(false)
                 } ?: false
                 val previous = mutable.value
@@ -68,7 +67,7 @@ internal class BiometricViewModel @Inject constructor(
         val now = System.currentTimeMillis()
         val account = when (purpose) {
             BiometricPurpose.Enable -> (session as? SessionState.Authenticated)
-                ?.takeIf { it.user.role != Role.ADMIN && !ui.enabled && it.expiresAt > now }?.user?.id
+                ?.takeIf { !ui.enabled && it.expiresAt > now }?.user?.id
             BiometricPurpose.Unlock -> (session as? SessionState.Remembered)
                 ?.takeIf { it.account.expiresAt > now }?.account?.accountId
         } ?: return

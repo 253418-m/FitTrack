@@ -43,19 +43,19 @@ internal fun FitTrackApp(
 ) {
     val session by root.state.collectAsStateWithLifecycle()
     val ready by root.ready.collectAsStateWithLifecycle()
+    val biometrics = biometricViewModel()
+    BiometricHost(biometrics, initializing = !ready, authenticated = session is SessionState.Authenticated)
     val admin = (session as? SessionState.Authenticated)?.takeIf { it.user.role == Role.ADMIN }
     if (ready && admin != null) {
         key(admin.user.id, admin.generation) {
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 Box(Modifier.safeDrawingPadding()) {
-                    AdminNavigation(admin.user, admin.generation, root::signOut)
+                    AdminNavigation(admin.user, admin.generation, root::closeSession, root::signOut, biometrics)
                 }
             }
         }
         return
     }
-    val biometrics = biometricViewModel()
-    BiometricHost(biometrics, initializing = !ready, authenticated = session is SessionState.Authenticated)
     Surface(Modifier.fillMaxSize().safeDrawingPadding(), color = MaterialTheme.colorScheme.background) {
         if (!ready) SessionScreen(true) else when (val current = session) {
             SessionState.Restoring -> SessionScreen(true)
@@ -68,7 +68,7 @@ internal fun FitTrackApp(
             }
             is SessionState.Authenticated -> key(current.user.id, current.generation) {
                 when (current.user.role) {
-                    Role.ATHLETE, Role.TRAINER -> PrivateNavigation(current.user, root::closeSession, root::signOut, biometrics)
+                    Role.ATHLETE, Role.TRAINER -> PrivateNavigation(current.user, current.generation, root::closeSession, root::signOut, biometrics)
                     Role.ADMIN -> SessionScreen(true)
                 }
             }
@@ -102,7 +102,7 @@ private fun PublicNavigation(
     }
 }
 @Composable
-private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Unit, biometrics: BiometricViewModel) {
+private fun PrivateNavigation(user: User, generation: Long, onLogout: () -> Unit, forget: () -> Unit, biometrics: BiometricViewModel) {
     com.upchiapas.fittrack.features.notifications.presentation.NotificationPermissionPrompt()
     val biometricState by biometrics.state.collectAsStateWithLifecycle()
     var confirmForget by remember { mutableStateOf(false) }
@@ -207,11 +207,16 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Un
                     routineVm, athleteTab == 0, user.name, { nav.navigate(SettingsDestination) },
                     refreshHabits = habitVm::refresh,
                     viewTrainer = ::openCoaching,
-                    todayContent = { routineContent ->
+                    accountId = user.id,
+                    generation = generation,
+                    todayContent = { routineState, routineContent ->
                         com.upchiapas.fittrack.features.habits.presentation.HabitRoute(
                             habitVm, user.id, stepVm,
                             openSteps = { nav.navigate(StepDestination) { launchSingleTop = true } },
-                            routineContent = routineContent
+                            routineContent = routineContent,
+                            routineState = routineState,
+                            sessionGeneration = generation,
+                            onBusinessDate = { if (it != routineState.todayDate) routineVm.refresh(force = true) }
                         )
                     }
                 )

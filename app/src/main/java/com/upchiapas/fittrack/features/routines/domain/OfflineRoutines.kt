@@ -8,7 +8,8 @@ interface RoutineConnectivity { val available: kotlinx.coroutines.flow.Flow<Bool
 enum class RoutineAccess { Online, OfflineCached, OfflineCachedEmpty, OfflineNoCache, Revoked }
 data class AthleteSnapshot(
     val access: RoutineAccess, val relationship: CoachingRelationship?,
-    val routines: List<Routine>, val syncedAt: Instant?, val error: String? = null
+    val routines: List<Routine>, val syncedAt: Instant?, val error: String? = null,
+    val noActiveRelationship: Boolean = false
 )
 interface AthleteRoutineStore {
     suspend fun refresh(owner: String): AthleteSnapshot

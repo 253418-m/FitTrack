@@ -41,7 +41,8 @@ class AdminViewModel @Inject constructor(
     private val getSummary: GetAdminSummary, private val listUsers: ListAdminUsers,
     private val getUser: GetAdminUser, private val registerUser: RegisterAdminUser,
     private val resend: ResendAdminActivation, private val deactivate: DeactivateAdminUser,
-    private val reactivate: ReactivateAdminUser
+    private val reactivate: ReactivateAdminUser,
+    private val confirmHaptic: com.upchiapas.fittrack.features.haptics.domain.ConfirmHaptic? = null
 ) : ViewModel() {
     private val _summary = MutableStateFlow(SummaryState())
     private val _users = MutableStateFlow(UsersState())
@@ -59,6 +60,7 @@ class AdminViewModel @Inject constructor(
 
     // Kept for the life of this authenticated graph, including navigation between tabs.
     private data class ActionRequest(val id: UUID, val action: AccountAction, val reason: String)
+    private val acknowledgedRegistrations = mutableSetOf<UUID>()
     private val registrationKeys = mutableMapOf<Registration, UUID>()
     private val actionKeys = mutableMapOf<ActionRequest, UUID>()
 
@@ -135,6 +137,8 @@ class AdminViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val result = registerUser(session, input, key)
+                ensureActive()
+                if (acknowledgedRegistrations.add(result.userId)) confirmHaptic?.invoke(session.ownerId)
                 registrationKeys.remove(input)
                 _registration.value = RegistrationState(receipt = result)
                 refreshAccounts(session)

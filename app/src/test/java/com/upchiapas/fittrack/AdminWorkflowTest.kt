@@ -78,6 +78,35 @@ class AdminWorkflowTest {
         assertEquals(AccountStatus.PENDING_ACTIVATION, vm.registration.value.receipt?.status)
     }
 
+    @Test fun registrationPulsesOnceAfterConfirmedCreationForEachRole() = runTest {
+        for (role in SportRole.entries) {
+            val played = mutableListOf<String>()
+            val haptics = object : com.upchiapas.fittrack.features.haptics.domain.Haptics {
+                override val preference = kotlinx.coroutines.flow.MutableStateFlow(
+                    com.upchiapas.fittrack.features.haptics.domain.VibrationPreference())
+                override suspend fun setEnabled(owner: String, enabled: Boolean) = Unit
+                override fun confirm(owner: String) { played.add(owner) }
+            }
+            val repo = SpyRepository().apply { registeredId = UUID.randomUUID() }
+            val vm = viewModel(repo, com.upchiapas.fittrack.features.haptics.domain.ConfirmHaptic(haptics))
+            vm.register(session)
+            assertTrue(played.isEmpty())
+            val data = Registration("Ana", "ana@example.com", role)
+            vm.editRegistration(data)
+            vm.register(session)
+            runCurrent()
+            assertTrue(played.isEmpty())
+            vm.register(session)
+            vm.register(session)
+            runCurrent()
+            assertEquals(listOf(session.ownerId), played)
+            vm.editRegistration(data)
+            vm.register(session)
+            runCurrent()
+            assertEquals(listOf(session.ownerId), played)
+        }
+    }
+
     @Test fun stateActionsValidateReasonAndDisplayBothReactivationOutcomes() = runTest {
         val repo = SpyRepository()
         val vm = viewModel(repo)
@@ -117,10 +146,10 @@ class AdminWorkflowTest {
         assertEquals(listOf(AccountAction.Deactivate), repo.status.actions())
     }
 
-    private fun TestScope.viewModel(repo: SpyRepository): AdminViewModel {
+    private fun TestScope.viewModel(repo: SpyRepository, haptic: com.upchiapas.fittrack.features.haptics.domain.ConfirmHaptic? = null): AdminViewModel {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         return AdminViewModel(GetAdminSummary(repo), ListAdminUsers(repo), GetAdminUser(repo),
-            RegisterAdminUser(repo), ResendAdminActivation(repo), DeactivateAdminUser(repo), ReactivateAdminUser(repo))
+            RegisterAdminUser(repo), ResendAdminActivation(repo), DeactivateAdminUser(repo), ReactivateAdminUser(repo), haptic)
     }
 
     private class SpyRepository : AdminRepository {
@@ -129,6 +158,7 @@ class AdminWorkflowTest {
         var actionCalls = 0
         var reason: String? = null
         val registrationKeys = mutableListOf<UUID>()
+        var registeredId: UUID? = null
         var lastRegistration: Registration? = null
         var query: suspend (UserFilter, Int) -> UserPage = { _, _ -> UserPage(emptyList(), 0) }
         var summaryAvailable = true
@@ -145,7 +175,7 @@ class AdminWorkflowTest {
             registrationKeys.add(key)
             lastRegistration = input
             if (registrationKeys.size == 1) throw AuthFailure(AuthError.Timeout)
-            return AccountReceipt(UUID.randomUUID(), "MEM-01", AccountStatus.PENDING_ACTIVATION, MailStatus.FAILED)
+            return AccountReceipt(registeredId ?: UUID.randomUUID(), "MEM-01", AccountStatus.PENDING_ACTIVATION, MailStatus.FAILED)
         }
         override suspend fun resend(session: AdminSession, id: UUID, key: UUID): AccountReceipt =
             throw AdminFailure(AdminError.RateLimited, 12)

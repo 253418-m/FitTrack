@@ -106,15 +106,15 @@ class BiometricAccessTest {
         }
     }
 
-    @Test fun adminCannotStartBiometricEnrollment() = exercise { repo, vm ->
-        val admin = active(role = Role.ADMIN)
-        repo.stored = RememberedAccount(admin.user.id, admin.expiresAt, "record")
-        repo.state.value = admin
+    @Test fun adminCanEnrollAfterLogin() = exercise { repo, vm ->
+        repo.state.value = active(role = Role.ADMIN)
         runCurrent()
         assertFalse(vm.state.value.enabled)
         vm.request(BiometricPurpose.Enable)
-        assertNull(vm.state.value.request)
-        assertEquals(0, repo.seals)
+        vm.complete(checkNotNull(vm.state.value.request))
+        runCurrent()
+        assertTrue(vm.state.value.enabled)
+        assertEquals(1, repo.seals)
     }
 
     @Test fun staleAndDuplicateCallbacksCannotRestoreAnotherSession() = exercise { repo, vm ->

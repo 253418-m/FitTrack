@@ -1,5 +1,9 @@
 # Historias de usuario · FitTrack v6.1
 
+## P10.B.1 · Aceptación de rutinas y hábitos
+
+Desde Hoy, el atleta consulta cuatro hábitos y la rutina asignada solo en la fecha que le corresponde. Abre el detalle existente para confirmar cada ejercicio. Con cuatro hábitos completos y una rutina pendiente o parcial ve 80 %. Al confirmar el último ejercicio ve 100 %. Sin rutina, los cuatro hábitos bastan para el 100 %. Esta ampliación conserva los identificadores de las historias de rutinas y hábitos.
+
 ## P09.A.1 · Historias objetivo aprobadas para P09.G
 
 HU01 conserva Register y sustituye su variante de alta pública. HU33 queda **sustituida al corte**: describe exclusivamente un alta pública por invitación. HU34 sigue **Must** con control privado de capacidad, aprovisionamiento y recuperación ADMIN, revisión/regularización histórica y controles operativos de baja auditada. La emisión de invitaciones se retira y su historial se conserva. Las bajas ordinarias de cuentas deportivas pasan a ADMIN por PN04. HU02–HU05 se amplían a ADMIN. HU06–HU07 se extienden a ADMIN desde Ajustes con los mismos casos de uso, E19 e Intents. Se preservan las historias deportivas y la sustitución previa de HU09–HU11.
@@ -20,7 +24,7 @@ HU01 conserva Register y sustituye su variante de alta pública. HU33 queda **su
 | HU53 · destinatario · PN04 · Must | Como persona registrada quiero activar mi cuenta para entrar en Android. Con token vigente, GET no cambia estado y POST confirma una sola activación con credenciales válidas. WEB-02 exige prueba de éxito poscommit. | WEB-01/02 · E42–E44 · E2E, escáner GET y doble POST |
 | HU54 · destinatario · PN04 · Must | Como persona registrada quiero saber cómo continuar si falla mi enlace para activar sin duplicar la cuenta. El rechazo genérico preserva privacidad y los errores corregibles muestran acciones claras. | WEB-03/04 · E42/E43 · expiración, validación y privacidad |
 
-**Inventario objetivo al corte.** 54 IDs, cuatro sustituidos (HU09–HU11 y HU33), **50 vigentes**: 44 Must, 5 Should (HU24–HU27 y HU29), 1 Could (HU28). Base de cálculo: 43 vigentes menos HU33 más ocho Must. Should/Could heredados se conservan. Fuera del MVP quedan biometría ADMIN, panel web administrativo, pagos, contratos, datos bancarios, vencimientos de membresía, chat, varios gimnasios y deep links de activación. [Requisitos](requirements.md) · [Contratos](api-contract.md) · [Inventario visual](design/mockup-inventory.md)
+**Inventario objetivo al corte.** 54 IDs, cuatro sustituidos (HU09–HU11 y HU33), **50 vigentes**: 44 Must, 5 Should (HU24–HU27 y HU29), 1 Could (HU28). Base de cálculo: 43 vigentes menos HU33 más ocho Must. Should/Could heredados se conservan. Fuera del MVP quedan panel web administrativo, pagos, contratos, datos bancarios, vencimientos de membresía, chat, varios gimnasios y deep links de activación. [Requisitos](requirements.md) · [Contratos](api-contract.md) · [Inventario visual](design/mockup-inventory.md)
 
 La calculadora integrada y sus referencias locales se describen en [HU24](user-stories.md#hu24--calculadora-corporal) y [growth](../app/src/main/resources/growth/README.md).
 
