@@ -1,5 +1,9 @@
 # Backend local de FitTrack
 
+## Validación P09.H
+
+Ejecutar `pytest -q -ra` con PostgreSQL aislado y las variables de conexión de pruebas. Para repetir los recorridos UI, reservar HTTP 8000, abrir ADB reverse solo para el emulador y habilitar `FITTRACK_ANDROID_QA`, `FITTRACK_ANDROID_HABITS_QA`, `FITTRACK_ANDROID_OFFLINE_QA` y `FITTRACK_ANDROID_STEPS_QA` con valor `1`. `FITTRACK_P09G_ADB` habilita activación y ADMIN con los APK de prueba. Los circuitos administran sus propios servidores secuencialmente. El ensayo de restauración requiere `FITTRACK_P09_RESTORE_URL` hacia la base aislada de restauración y `FITTRACK_P09_PG_BIN` hacia las utilidades PostgreSQL. La prueba de downgrade se omite en una base poblada. [Resultados y límites](../docs/p09-final-validation.md)
+
 ## P09.G · Alta pública retirada
 
 `POST /api/v1/auth/register` conserva una respuesta fija HTTP 410 `FEATURE_RETIRED` para APK antiguas, sin interpretar el cuerpo ni abrir una sesión de base de datos. La CLI `invite` falla con el mismo código y sin conexión. `list` conserva la consulta histórica y `regularize-membership` sigue disponible como operación privada y auditada. El alta nueva comienza en E36 y termina con E42–E44.

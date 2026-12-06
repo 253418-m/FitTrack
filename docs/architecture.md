@@ -1,5 +1,9 @@
 # Arquitectura FitTrack · objetivo v6.1
 
+## P09.H · Límite de sesión biométrica
+
+`BiometricViewModel` observa la sesión mediante `ObserveSession` y usa `ManageBiometricSession` para habilitar, desbloquear o revocar el acceso biométrico. Los casos de uso delegan al repositorio protegido, que conserva el control de generación y de persistencia. El flujo biométrico no inicia el enrolamiento para ADMIN. Se mantienen el cifrado con Android Keystore y la protección de captura del Login. [Auditoría final](p09-final-validation.md)
+
 ## P09.G · Login único y cierre de altas heredadas
 
 La superficie pública de Android presenta AUTH-01 directamente, sin grafo de registro ni llamada Retrofit de alta heredada. Conserva la recuperación y biometría deportiva y abre el grafo correspondiente al rol devuelto por Login. La invalidación local por 401 sigue asociada a la generación de sesión, y HTTP 403 conserva las credenciales. Una revocación remota no limpia por sí sola los datos de un dispositivo desconectado.

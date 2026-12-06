@@ -1,5 +1,9 @@
 # Trazabilidad de la rúbrica · FitTrack v6.1
 
+## P09.H · Evaluación final de evidencia
+
+La [matriz C01–C09](p09-final-validation.md#matriz-de-unidad-4) conserva los pesos de la rúbrica oficial y separa pruebas aisladas, condiciones de integración y evidencia académica pendiente. P09.H corrige la dependencia directa de sesión de `BiometricViewModel` registrada anteriormente en C05.
+
 ## P09.G · Cambio de alcance de registro
 
 C01–C04 conservan trazabilidad entre PN04, E36 y E42–E44. El alta pública por invitación queda retirada en el código local. La aceptación docente del alta administrativa, la comprobación operativa HTTPS, la entrega de correo externo y las evidencias físicas siguen pendientes. [Plan y evidencia](development-plan.md)

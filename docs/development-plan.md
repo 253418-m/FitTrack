@@ -1,5 +1,9 @@
 # Plan incremental FitTrack · v6.1
 
+## P09.H · Auditoría final
+
+La [auditoría de cierre](p09-final-validation.md) registra los circuitos repetidos, correcciones, evidencias de la rúbrica y plan de contribuciones por tramos. La integración se propone hacia `develop` tras verificar el estado remoto. El corte operativo, HTTPS público, correo externo, comprobaciones físicas y aceptación docente conservan sus propios requisitos.
+
 ## P09.G · Retiro en código y corte operativo futuro
 
 Este bloque cambia backend y Android en aislamiento. Las instancias y bases operativas conservan el estado desplegado hasta una ventana autorizada.

@@ -1,5 +1,9 @@
 # Cobertura académica FitTrack · v6.1
 
+## P09.H · Evidencia y límites de la entrega
+
+La [validación final](p09-final-validation.md) reúne evidencia de P01–P03 y PN04, las rutas de los tres roles, las pruebas PostgreSQL y Android, y el estado de C01–C09. El registro administrativo por E36 y la activación E42–E44 cuentan con trazabilidad. La interpretación docente de Register, la URL pública, las pruebas físicas y la publicación de las contribuciones permanecen como comprobaciones separadas.
+
 ## P09.G · Evidencia del corte
 
 AUTH-01 valida credenciales y conserva el Login de los tres roles. El registro entregable corresponde a E36, alta administrativa seguida de activación web. Se mantiene Contáctame. Las suites históricas se cuentan solo cuando se ejecutan en esta etapa. [Plan y evidencia](development-plan.md)

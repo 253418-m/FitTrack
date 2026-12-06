@@ -1,5 +1,7 @@
 # FitTrack Gym · v6.1
 
+[Auditoría final P09](docs/p09-final-validation.md) con resultados de backend y Android, trazabilidad de la rúbrica y comprobaciones para la integración.
+
 ## Registro y acceso
 
 En la rama P09.G, ADMIN incorpora atletas y entrenadores desde Android. La cuenta queda pendiente hasta que la persona elige sus credenciales mediante el enlace de activación web. Login es común a los tres roles. Las APK antiguas reciben HTTP 410 si intentan el alta pública. El cambio se prepara en aislamiento y el despliegue operativo requiere un corte coordinado. [Contrato](docs/api-contract.md) · [Plan de corte](docs/development-plan.md)

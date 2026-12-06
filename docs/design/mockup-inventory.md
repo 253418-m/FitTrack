@@ -1,5 +1,9 @@
 # Inventario de mockups aprobados v5.0 y FitTrack v6.1
 
+## P09.H · Contraste con las referencias aprobadas
+
+Se revisaron las exportaciones de Figma y las capturas conservadas de AUTH-01, ADMIN-01 a ADMIN-08, WEB-01 a WEB-04 y EMAIL-01. Inicio y el formulario conservan las acciones de alta; Usuarios conserva navegación, búsqueda y filtros. El resumen informa ambos cupos y el detalle muestra acciones por estado. Las variaciones del formulario web y de reactivación siguen las decisiones registradas en la [especificación visual](p09-admin-ui-spec.md). La revisión de correo se limita a render web y transporte de pruebas. La revisión física con tamaño de fuente ampliado y lector de pantalla queda registrada aparte. [Informe final](../p09-final-validation.md)
+
 ## P09.G · AUTH-01 sin alta pública
 
 Android conserva el logotipo, los campos de correo y contraseña, visibilidad de contraseña y los estados de Login y recuperación. El flujo público ya no tiene acción Crear cuenta, pantalla de invitación ni ruta de registro. Las antiguas referencias de registro por invitación quedan como historial. [Referencia AUTH-01](p09-admin-ui-spec.md)

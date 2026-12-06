@@ -1,5 +1,9 @@
 # Despliegue AWS previsto para la etapa 21
 
+## Corte P09 · Validación previa necesaria
+
+Mantener el servicio en aislamiento hasta aprobar la ventana operativa. Acreditar el dominio y certificado públicos desde la app y navegador, SMTP de pruebas y credenciales de servidor de un proyecto Firebase autorizado. Respaldar y verificar restauración antes de migrar. Bloquear la entrada al registro público durante el retiro de instancias antiguas y mantener ese bloqueo durante una recuperación. [Secuencia de corte y recuperación](development-plan.md)
+
 **Estado vigente 03.R.4 (27-11-2026):** alcance v5.1 aprobado expresamente por el usuario mediante D01–D11, registradas en [decisiones](decisions.md). Las menciones anteriores a aprobación pendiente de esas decisiones son históricas y quedan sustituidas por este registro. Funcionalidades futuras: PLANNED; aprobación de alcance no acredita implementación, pruebas ni aprobación docente. Cobertura visual global parcial; verificaciones externas pendientes.
 
 **Estado actual: NO DESPLEGADO.** En etapa 01 no se consultaron credenciales ni se crearon recursos AWS. Laboratorio académico universitario: presupuesto total de **50 USD**. Ningún precio actual se considera conocido. El tipo de instancia está por seleccionar; `t3.small` es solo una opción pendiente de restricciones, rendimiento y costo.
