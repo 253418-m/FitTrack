@@ -125,12 +125,7 @@ def test_cli_prints_only_after_commit(monkeypatch,capsys,failure):
             state["committed"]=True
     monkeypatch.setattr(gym_admin,"Session",FakeSession)
     monkeypatch.setattr(gym_admin,"Settings",lambda:SimpleNamespace(database_url=SimpleNamespace(get_secret_value=lambda:"test")))
-    from contextlib import nullcontext
-    monkeypatch.setattr(gym_admin, "isolated_url", lambda _: SimpleNamespace(database="fittrack_test"))
-    monkeypatch.setattr(gym_admin, "verify_isolation", lambda *_: None)
-    monkeypatch.setattr(gym_admin, "create_engine", lambda *a, **kw: SimpleNamespace(
-        connect=lambda: nullcontext(object()), dispose=lambda: None,
-    ))
+    monkeypatch.setattr(gym_admin, "open_engine", lambda _: SimpleNamespace(dispose=lambda: None))
     monkeypatch.setattr(s,"trainer",lambda *a:None)
     monkeypatch.setattr(s,"set_capacity",lambda *a:{"capacity_total":10})
     monkeypatch.setattr("sys.argv",["gym_admin","trainer-capacity",str(uuid4()),"--set","10"])

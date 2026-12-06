@@ -129,6 +129,7 @@ private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' 
           if(exercise.completedAt!=null || r.status==RoutineStatus.COMPLETED){
            Text("Ejercicio confirmado",style=MaterialTheme.typography.bodySmall,color=FitTrackColors.Success)
           }else if(state.access==RoutineAccess.Online && !state.refreshing && canCompleteRoutine(r,state.relationship.value,gymDate())){
+           Spacer(Modifier.height(16.dp))
            FitTrackButton("Confirmar ${exercise.name}",{exerciseToConfirm=exercise},
             Modifier.fillMaxWidth(),enabled=state.pendingId==null)
           }

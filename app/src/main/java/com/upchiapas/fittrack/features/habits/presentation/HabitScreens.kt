@@ -126,7 +126,8 @@ import java.util.Locale
      Text("${progress.completed} de ${progress.total} $label · ${progress.percent}%",style=MaterialTheme.typography.bodySmall,color=FitTrackColors.TextSecondary)
      if(routinesCached) Text("Progreso con las rutinas guardadas de la última sincronización.",style=MaterialTheme.typography.bodySmall)
     }
-    Text(if(day.goalReached)"Meta diaria alcanzada: al menos 3 de 4." else "Meta diaria: al menos 3 de 4 hábitos.",style=MaterialTheme.typography.bodySmall)
+    Text(dailyGoalLabel(day.goalReached, progress?.total, state.summary?.goalCount ?: 3),
+     style=MaterialTheme.typography.bodySmall)
     if(!day.exists)Text("Aún no hay registro de hoy. Puedes comenzar con tus hábitos.")
    }
   }
@@ -226,4 +227,10 @@ private fun streakLabel(days:Int)=if(days==1)"1 día" else "$days días"
   Checkbox(checked,edit,enabled=enabled,modifier=Modifier.semantics{contentDescription=label},
    colors=CheckboxDefaults.colors(checkedColor=FitTrackColors.Primary,checkmarkColor=FitTrackColors.OnPrimary))
  }
+}
+
+internal fun dailyGoalLabel(reached: Boolean, total: Int?, goal: Int): String {
+ val label = if (reached) "Meta diaria alcanzada" else "Meta diaria"
+ val target = if (total == null) "$goal tareas" else "$goal de $total tareas"
+ return "$label: al menos $target."
 }

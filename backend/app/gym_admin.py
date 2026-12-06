@@ -8,9 +8,9 @@ from app.admin import operator as p09_operator
 from app.admin.model import SportAuthorization
 from app.admin.repository import sport_capacity
 from app.admin.schemas import PrivateCredentials, ReasonInput
-from app.db.session import isolated_url, verify_isolation
+from app.db.session import open_engine
 from uuid import UUID
-from sqlalchemy import create_engine, select
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from app.core.config import Settings
@@ -49,14 +49,11 @@ def main():
         parser.exit(1, "FEATURE_RETIRED: la emisión de invitaciones ya no está disponible.\n")
     try:
         settings = Settings()
-        url = isolated_url(settings)
-        engine = create_engine(url, hide_parameters=True)
-    except (ValueError, RuntimeError):
-        parser.exit(1, "ISOLATION_REQUIRED: configuración no autorizada para P09.\n")
+        engine = open_engine(settings)
+    except (ValueError, RuntimeError, SQLAlchemyError):
+        parser.exit(1, "INVALID_DATABASE: configuración, identidad o esquema no autorizado.\n")
     result_id = None
     try:
-        with engine.connect() as connection:
-            verify_isolation(connection, url.database)
         credentials = None
         if args.command in ("provision-admin", "recover-admin"):
             name = input("Nombre: ")

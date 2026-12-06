@@ -57,7 +57,7 @@ def form_page(email, token, *, username="", message="", status=200):
     alert = render("alert", message=message) if message else ""
     return page("Activa tu cuenta", render(
         "form", email=email, token=token, username=username, alert=alert,
-    ), status=status)
+    ), status=status, headers={"Referrer-Policy": "origin"})
 
 
 async def read_form(request: Request) -> dict[str, str]:
@@ -83,8 +83,9 @@ async def read_form(request: Request) -> dict[str, str]:
     return form
 
 
-def ready(settings):
-    if not settings.p09_isolated or not settings.activation_public_origin:
+def ready(request: Request, settings: Settings) -> None:
+    origin = settings.activation_public_origin
+    if not origin or request.url.scheme != origin.split(":", 1)[0]:
         raise ApiError(503, "SERVICE_UNAVAILABLE", "La activación no está disponible en este entorno.")
 
 
@@ -95,7 +96,7 @@ HTML_ERRORS = {code: {"content": {"text/html": {}}} for code in (404, 429, 503)}
     "parameters": [{"name": "token", "in": "query", "required": True, "schema": {"type": "string"}}],
 })
 def view_form(request: Request, settings: Settings = Depends(get_settings), db: Session = Depends(get_db)):
-    ready(settings)
+    ready(request, settings)
     security.limits.check(request)
     tokens = request.query_params.getlist("token")
     if len(tokens) != 1:
@@ -116,7 +117,7 @@ def check_form(form):
 
 
 async def checked_form(request: Request, settings: Settings = Depends(get_settings)):
-    ready(settings)
+    ready(request, settings)
     security.limits.check(request)
     security.check_origin(request, settings)
     return await read_form(request)
@@ -156,7 +157,7 @@ def submit_form(request: Request, form: dict = Depends(checked_form),
 
 @router.get(security.SUCCESS_PATH, response_class=HTMLResponse, responses=HTML_ERRORS)
 def success(request: Request, settings: Settings = Depends(get_settings)):
-    ready(settings)
+    ready(request, settings)
     security.limits.check(request)
     if not security.valid_success(request.cookies.get(security.COOKIE, ""), settings):
         return error_page(404)
