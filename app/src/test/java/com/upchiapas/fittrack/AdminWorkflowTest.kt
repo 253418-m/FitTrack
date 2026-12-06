@@ -146,6 +146,117 @@ class AdminWorkflowTest {
         assertEquals(listOf(AccountAction.Deactivate), repo.status.actions())
     }
 
+    @Test fun summaryRefreshDeduplicatesAndRetainsLastResultOnOfflineError() = runTest {
+        val repo = SpyRepository()
+        val vm = viewModel(repo)
+        vm.loadSummary(session)
+        runCurrent()
+        val cached = vm.summary.value.data
+        val release = CompletableDeferred<Unit>()
+        var calls = 0
+        repo.readSummary = {
+            calls++
+            release.await()
+            throw AuthFailure(AuthError.Offline)
+        }
+        vm.refreshSummary(session)
+        vm.refreshSummary(session)
+        runCurrent()
+        assertEquals(1, calls)
+        assertTrue(vm.summary.value.refreshing)
+        release.complete(Unit)
+        runCurrent()
+        assertFalse(vm.summary.value.refreshing)
+        assertEquals(cached, vm.summary.value.data)
+        assertNotNull(vm.summary.value.error)
+        repo.readSummary = { cached!!.copy(active = 2) }
+        vm.refreshSummary(session)
+        runCurrent()
+        assertEquals(2, vm.summary.value.data?.active)
+        assertFalse(vm.summary.value.refreshing)
+    }
+
+    @Test fun userRefreshKeepsFiltersReplacesPagesAndRetainsDataOnError() = runTest {
+        val repo = SpyRepository()
+        val vm = viewModel(repo)
+        val filter = UserFilter("Ana", SportRole.ATHLETE, AccountStatus.ACTIVE)
+        repo.query = { _, offset -> UserPage(listOf(person("old-$offset")), 3) }
+        vm.loadUsers(session, filter)
+        runCurrent()
+        vm.more(session)
+        runCurrent()
+        assertEquals(2, vm.users.value.offset)
+
+        val requests = mutableListOf<Pair<UserFilter, Int>>()
+        val release = CompletableDeferred<Unit>()
+        repo.query = { selected, offset ->
+            requests += selected to offset
+            release.await()
+            UserPage(listOf(person("fresh")), 2)
+        }
+        vm.refreshUsers(session)
+        vm.refreshUsers(session)
+        vm.more(session)
+        runCurrent()
+        assertEquals(listOf(filter to 0), requests)
+        assertEquals(2, vm.users.value.items.size)
+        assertTrue(vm.users.value.refreshing)
+        release.complete(Unit)
+        runCurrent()
+        assertEquals(filter, vm.users.value.filter)
+        assertEquals("fresh", vm.users.value.items.single().account.name)
+        assertEquals(1, vm.users.value.offset)
+        assertFalse(vm.users.value.refreshing)
+
+        repo.query = { _, _ -> throw AuthFailure(AuthError.Offline) }
+        vm.refreshUsers(session)
+        runCurrent()
+        assertEquals("fresh", vm.users.value.items.single().account.name)
+        assertFalse(vm.users.value.refreshing)
+        assertNotNull(vm.users.value.error)
+    }
+
+    @Test fun detailRefreshIsReadOnlyAndPreservesLastStateOnError() = runTest {
+        val repo = SpyRepository()
+        val vm = viewModel(repo)
+        val id = person("Ana").account.id
+        vm.loadDetail(session, id)
+        runCurrent()
+        val current = vm.detail.value.data!!
+        val release = CompletableDeferred<Unit>()
+        var calls = 0
+        repo.readDetail = {
+            calls++
+            release.await()
+            current.copy(user = current.user.copy(
+                account = current.user.account.copy(status = AccountStatus.INACTIVE)
+            ))
+        }
+        vm.refreshDetail(session, id)
+        vm.refreshDetail(session, id)
+        vm.showAction(AccountAction.Deactivate)
+        vm.confirmAction(session)
+        runCurrent()
+        assertEquals(1, calls)
+        assertTrue(vm.detail.value.refreshing)
+        assertNull(vm.detail.value.dialog)
+        release.complete(Unit)
+        runCurrent()
+        assertEquals(AccountStatus.INACTIVE, vm.detail.value.data?.user?.account?.status)
+        assertFalse(vm.detail.value.refreshing)
+        assertEquals(AccountStatus.ACTIVE, repo.status)
+        assertEquals(0, repo.actionCalls)
+        assertTrue(repo.registrationKeys.isEmpty())
+
+        val cached = vm.detail.value.data
+        repo.readDetail = { throw AuthFailure(AuthError.Offline) }
+        vm.refreshDetail(session, id)
+        runCurrent()
+        assertEquals(cached, vm.detail.value.data)
+        assertFalse(vm.detail.value.refreshing)
+        assertNotNull(vm.detail.value.error)
+    }
+
     private fun TestScope.viewModel(repo: SpyRepository, haptic: com.upchiapas.fittrack.features.haptics.domain.ConfirmHaptic? = null): AdminViewModel {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         return AdminViewModel(GetAdminSummary(repo), ListAdminUsers(repo), GetAdminUser(repo),
@@ -162,12 +273,16 @@ class AdminWorkflowTest {
         var lastRegistration: Registration? = null
         var query: suspend (UserFilter, Int) -> UserPage = { _, _ -> UserPage(emptyList(), 0) }
         var summaryAvailable = true
+        var readSummary: (suspend () -> AdminSummary)? = null
+        var readDetail: (suspend () -> UserDetail)? = null
         override suspend fun summary(session: AdminSession): AdminSummary {
+            readSummary?.let { return it() }
             if (!summaryAvailable) throw AuthFailure(AuthError.Offline)
             return AdminSummary(0, 0, 0, 0, 0, emptyMap(), emptyList())
         }
         override suspend fun users(session: AdminSession, filter: UserFilter, offset: Int) = query(filter, offset)
         override suspend fun detail(session: AdminSession, id: UUID): UserDetail {
+            readDetail?.let { return it() }
             val user = person("Ana")
             return UserDetail(user.copy(account = user.account.copy(id = id, status = status)), null)
         }

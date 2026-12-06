@@ -2,6 +2,7 @@ package com.upchiapas.fittrack
 
 import com.upchiapas.fittrack.features.coaching.domain.PublicMember
 import com.upchiapas.fittrack.features.habits.domain.*
+import com.upchiapas.fittrack.features.habits.presentation.dailyGoalLabel
 import com.upchiapas.fittrack.features.routines.domain.*
 import java.time.Instant
 import java.time.LocalDate
@@ -40,6 +41,23 @@ class DailyProgressTest {
         assertEquals(100, progress(habits(4), complete)?.percent)
         assertEquals(20, progress(habits(0), complete)?.percent)
         assertEquals(80, progress(habits(4), complete, partial.copy(id = "other"))?.percent)
+    }
+
+    @Test fun dailyGoalUsesTheProgressDenominatorAndKeepsTheThreeTaskTarget() {
+        val day = habits(3)
+        val future = routine.copy(scheduledDate = date.plusDays(1))
+        for (rows in listOf(emptyList(), listOf(future))) {
+            val total = progress(day, *rows.toTypedArray())?.total
+            assertEquals(4, total)
+            assertEquals("Meta diaria alcanzada: al menos 3 de 4 tareas.",
+                dailyGoalLabel(day.goalReached, total, goal = 3))
+        }
+        val assigned = progress(day, routine)
+        assertEquals(5, assigned?.total)
+        assertEquals("Meta diaria alcanzada: al menos 3 de 5 tareas.",
+            dailyGoalLabel(day.goalReached, assigned?.total, goal = 3))
+        assertEquals("Meta diaria: al menos 3 de 5 tareas.",
+            dailyGoalLabel(habits(2).goalReached, assigned?.total, goal = 3))
     }
 
     @Test fun unavailableSnapshotDoesNotClaimThereAreNoRoutines() {

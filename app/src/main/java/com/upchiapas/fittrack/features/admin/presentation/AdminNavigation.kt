@@ -2,6 +2,7 @@ package com.upchiapas.fittrack.features.admin.presentation
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,14 +86,19 @@ internal fun AdminNavigation(user: User, generation: Long, logout: () -> Unit, f
                 val vm = adminViewModel(nav, entry)
                 val state by vm.summary.collectAsStateWithLifecycle()
                 LaunchedEffect(session) { vm.loadSummary(session) }
-                AdminSummaryScreen(state, user.name, register, { vm.loadSummary(session) }, openUser)
+                val refresh = { vm.refreshSummary(session) }
+                AdminRefresh(state.refreshing, refresh) {
+                    AdminSummaryScreen(state, user.name, register, refresh, openUser)
+                }
             }
             composable(USERS) { entry ->
                 val vm = adminViewModel(nav, entry)
                 val state by vm.users.collectAsStateWithLifecycle()
                 LaunchedEffect(session) { if (state.offset == 0) vm.loadUsers(session) }
-                AdminUsersScreen(state, { vm.filter(session, it) }, openUser,
-                    { vm.loadUsers(session) }, { vm.more(session) })
+                val refresh = { vm.refreshUsers(session) }
+                AdminRefresh(state.refreshing, refresh) {
+                    AdminUsersScreen(state, { vm.filter(session, it) }, openUser, refresh, { vm.more(session) })
+                }
             }
             composable(REGISTER) { entry ->
                 val vm = adminViewModel(nav, entry)
@@ -104,8 +110,12 @@ internal fun AdminNavigation(user: User, generation: Long, logout: () -> Unit, f
                 val id = UUID.fromString(checkNotNull(entry.arguments?.getString("id")))
                 val state by vm.detail.collectAsStateWithLifecycle()
                 LaunchedEffect(session, id) { vm.loadDetail(session, id) }
-                AdminDetailScreen(state.takeIf { it.id == id } ?: DetailState(),
-                    { vm.loadDetail(session, id) }, vm::showAction, vm::reason, { vm.confirmAction(session) }, vm::dismissAction)
+                val detail = state.takeIf { it.id == id } ?: DetailState()
+                val refresh = { vm.refreshDetail(session, id) }
+                AdminRefresh(detail.refreshing, refresh) {
+                    AdminDetailScreen(detail, refresh, vm::showAction, vm::reason,
+                        { vm.confirmAction(session) }, vm::dismissAction)
+                }
             }
             composable(SETTINGS) {
                 AdminSettingsScreen(user, { nav.navigate(CONTACT) { launchSingleTop = true } }, security = {
@@ -137,6 +147,12 @@ internal fun AdminNavigation(user: User, generation: Long, logout: () -> Unit, f
             confirm = { confirmLogout = false; logout() }, cancel = { confirmLogout = false }
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AdminRefresh(refreshing: Boolean, refresh: () -> Unit, content: @Composable () -> Unit) {
+    PullToRefreshBox(refreshing, refresh, modifier = Modifier.fillMaxSize()) { content() }
 }
 
 @Composable

@@ -7,6 +7,7 @@ import com.upchiapas.fittrack.features.admin.domain.*
 import com.upchiapas.fittrack.features.admin.presentation.*
 import com.upchiapas.fittrack.ui.theme.FitTrackTheme
 import java.util.UUID
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -48,5 +49,20 @@ class AdminScreensTest {
         compose.onNodeWithText("Sin usuarios").assertExists()
         compose.onNodeWithText("Todos los estados").assertHasClickAction()
         compose.onNodeWithText("Registrar usuario").assertDoesNotExist()
+    }
+
+    @Test fun pullDownRefreshesAnEmptyFilteredListWithoutShowingARefreshButton() {
+        var requests = 0
+        val filter = UserFilter("Ana", SportRole.ATHLETE, AccountStatus.ACTIVE)
+        compose.setContent { FitTrackTheme { Surface {
+            AdminRefresh(false, { requests++ }) {
+                AdminUsersScreen(UsersState(filter = filter, loading = false), {}, {}, {}, {})
+            }
+        } } }
+        compose.onNodeWithText("Sin usuarios").assertExists()
+        compose.onNodeWithText("Actualizar", substring = false).assertDoesNotExist()
+        compose.onRoot().performTouchInput { swipeDown(startY = height * 0.2f, endY = height * 0.7f) }
+        compose.runOnIdle { assertEquals(1, requests) }
+        compose.onNodeWithText("Ana").assertExists()
     }
 }

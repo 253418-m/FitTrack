@@ -47,9 +47,8 @@ internal fun AdminSummaryScreen(
     state.error?.let { AdminErrorState(it, retry) }
     val data = state.data
     if (data == null) {
-        if (state.loading) AdminLoading()
+        if (state.loading && !state.refreshing) AdminLoading()
     } else {
-        if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         Text("Cupos por rol", style = MaterialTheme.typography.titleSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CapacityCard("Atletas", data.athletes, data.capacity.getValue(SportRole.ATHLETE), Modifier.weight(1f))
@@ -163,8 +162,8 @@ internal fun AdminUsersScreen(
         item {
             val error = state.error
             when {
-                state.loading -> AdminLoading()
-                error != null -> AdminErrorState(error, if (state.offset > 0) more else reload)
+                state.loading -> if (!state.refreshing) AdminLoading()
+                error != null -> AdminErrorState(error, if (state.paginationFailed) more else reload)
                 state.items.isEmpty() -> FitTrackStateContent(
                     FitTrackState.Empty, "Sin usuarios", "No hay usuarios que coincidan con la búsqueda y los filtros."
                 )
@@ -172,7 +171,6 @@ internal fun AdminUsersScreen(
                     "Cargar más", more, Modifier.fillMaxWidth(), variant = FitTrackButtonVariant.Secondary
                 )
             }
-            if (!state.loading && error == null) TextButton(reload) { Text("Actualizar") }
         }
     }
 }
