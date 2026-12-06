@@ -8,6 +8,8 @@ Mantener el servicio en aislamiento hasta aprobar la ventana operativa. Acredita
 
 **Estado actual: NO DESPLEGADO.** En etapa 01 no se consultaron credenciales ni se crearon recursos AWS. Laboratorio académico universitario: presupuesto total de **50 USD**. Ningún precio actual se considera conocido. El tipo de instancia está por seleccionar; `t3.small` es solo una opción pendiente de restricciones, rendimiento y costo.
 
+Para el runtime de producción definir `APP_ENV=production` y `P09_ISOLATED=false`. PostgreSQL debe servir TLS con certificado válido para el nombre que figure en `DATABASE_URL`, con `sslmode=verify-full` y CA de confianza, incluso si PostgreSQL comparte instancia con FastAPI. Mantener Uvicorn en la interfaz privada y confiar únicamente en los proxies que terminan HTTPS. [Configuración y pruebas manuales](runtime-environments.md)
+
 ## Topología prevista
 
 Una única instancia Amazon EC2 con Ubuntu Server y un volumen EBS persistente para sistema y datos PostgreSQL. En ella correrán FastAPI mediante Uvicorn como servicio Systemd, PostgreSQL local y Nginx como proxy inverso. Android accederá por HTTPS a Nginx; Nginx enviará tráfico al Uvicorn en localhost; FastAPI conectará a PostgreSQL en localhost. No Amazon RDS, Aurora, segunda instancia de base de datos, balanceador, NAT Gateway adicional, ECS, EKS o infraestructura distribuida.

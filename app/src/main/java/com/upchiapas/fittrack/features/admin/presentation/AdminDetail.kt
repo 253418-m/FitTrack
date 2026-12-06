@@ -24,9 +24,9 @@ internal fun AdminDetailScreen(
     state.message?.let { Text(it) }
     val detail = state.data
     val error = state.error
+    if (error != null) AdminErrorState(error, retry)
     when {
-        state.loading -> AdminLoading()
-        error != null -> AdminErrorState(error, retry)
+        state.loading && !state.refreshing -> AdminLoading()
         detail != null -> {
             val user = detail.user
             UserCard(user)
@@ -43,7 +43,7 @@ internal fun AdminDetailScreen(
             Text("Acciones de la cuenta", style = MaterialTheme.typography.titleSmall)
             user.account.status.actions().forEach { action ->
                 FitTrackButton(action.label(), { start(action) }, Modifier.fillMaxWidth(),
-                    variant = action.variant(), enabled = !state.submitting)
+                    variant = action.variant(), enabled = !state.loading && !state.submitting && error == null)
             }
             state.dialog?.let { dialog ->
                 AccountActionDialog(dialog, user.account.name, user.email, state.submitting, reason, confirm, dismiss)

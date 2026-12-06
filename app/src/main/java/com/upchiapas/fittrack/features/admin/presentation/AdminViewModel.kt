@@ -18,10 +18,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class SummaryState(val data: AdminSummary? = null, val loading: Boolean = true, val error: String? = null)
+data class SummaryState(val data: AdminSummary? = null, val loading: Boolean = true, val error: String? = null,
+    val refreshing: Boolean = false
+)
 data class UsersState(
     val filter: UserFilter = UserFilter(), val items: List<ManagedUser> = emptyList(),
-    val offset: Int = 0, val total: Int = 0, val loading: Boolean = true, val error: String? = null
+    val offset: Int = 0, val total: Int = 0, val loading: Boolean = true, val error: String? = null,
+    val refreshing: Boolean = false, val paginationFailed: Boolean = false
 )
 data class RegistrationState(
     val input: Registration = Registration(role = SportRole.ATHLETE), val fields: Map<String, String> = emptyMap(),
@@ -33,7 +36,7 @@ data class ActionState(
 data class DetailState(
     val id: UUID? = null, val data: UserDetail? = null, val loading: Boolean = true,
     val submitting: Boolean = false, val error: String? = null, val dialog: ActionState? = null,
-    val message: String? = null
+    val message: String? = null, val refreshing: Boolean = false
 )
 
 @HiltViewModel
@@ -64,9 +67,13 @@ class AdminViewModel @Inject constructor(
     private val registrationKeys = mutableMapOf<Registration, UUID>()
     private val actionKeys = mutableMapOf<ActionRequest, UUID>()
 
-    fun loadSummary(session: AdminSession) {
+    fun refreshSummary(session: AdminSession) {
+        if (summaryJob?.isActive != true) loadSummary(session, refreshing = true)
+    }
+
+    fun loadSummary(session: AdminSession, refreshing: Boolean = false) {
         summaryJob?.cancel()
-        _summary.update { it.copy(loading = true, error = null) }
+        _summary.update { it.copy(loading = true, error = null, refreshing = refreshing) }
         summaryJob = viewModelScope.launch {
             try {
                 val result = getSummary(session)
@@ -76,7 +83,7 @@ class AdminViewModel @Inject constructor(
                 throw error
             } catch (error: Exception) {
                 ensureActive()
-                _summary.update { it.copy(loading = false, error = adminMessage(error)) }
+                _summary.update { it.copy(loading = false, refreshing = false, error = adminMessage(error)) }
             }
         }
     }
@@ -92,6 +99,13 @@ class AdminViewModel @Inject constructor(
         requestPage(session, _users.value, debounce)
     }
 
+    fun refreshUsers(session: AdminSession) {
+        if (listJob?.isActive == true) return
+        val before = _users.value
+        _users.value = before.copy(loading = true, refreshing = true, error = null, paginationFailed = false)
+        requestPage(session, before, debounce = false, replace = true)
+    }
+
     fun more(session: AdminSession) {
         val state = _users.value
         if (state.loading || state.offset >= state.total) return
@@ -99,22 +113,26 @@ class AdminViewModel @Inject constructor(
         requestPage(session, state, debounce = false)
     }
 
-    private fun requestPage(session: AdminSession, before: UsersState, debounce: Boolean) {
+    private fun requestPage(session: AdminSession, before: UsersState, debounce: Boolean, replace: Boolean = false) {
         listJob = viewModelScope.launch {
             try {
                 if (debounce) delay(300)
-                val page = listUsers(session, before.filter, before.offset)
+                val offset = if (replace) 0 else before.offset
+                val page = listUsers(session, before.filter, offset)
                 ensureActive()
-                val next = if (page.items.isEmpty()) page.total else before.offset + page.items.size
+                val next = if (page.items.isEmpty()) page.total else offset + page.items.size
+                val items = if (replace) page.items else before.items + page.items
                 _users.value = before.copy(
-                    items = (before.items + page.items).distinctBy { it.account.id },
-                    offset = next, total = page.total, loading = false, error = null
+                    items = items.distinctBy { it.account.id },
+                    offset = next, total = page.total, loading = false, error = null,
+                    refreshing = false, paginationFailed = false
                 )
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 ensureActive()
-                _users.value = before.copy(loading = false, error = adminMessage(error))
+                _users.value = before.copy(loading = false, error = adminMessage(error),
+                    refreshing = false, paginationFailed = !replace && before.offset > 0)
             }
         }
     }
@@ -151,9 +169,16 @@ class AdminViewModel @Inject constructor(
         }
     }
 
-    fun loadDetail(session: AdminSession, id: UUID, message: String? = null) {
+    fun refreshDetail(session: AdminSession, id: UUID) {
+        val current = _detail.value
+        if (detailJob?.isActive == true || actionJob?.isActive == true || current.dialog != null) return
+        loadDetail(session, id, current.message, refreshing = true)
+    }
+
+    fun loadDetail(session: AdminSession, id: UUID, message: String? = null, refreshing: Boolean = false) {
         detailJob?.cancel()
-        _detail.value = DetailState(id = id, message = message)
+        val previous = _detail.value.takeIf { refreshing && it.id == id }?.data
+        _detail.value = DetailState(id = id, data = previous, message = message, refreshing = refreshing)
         detailJob = viewModelScope.launch {
             try {
                 val result = getUser(session, id)
@@ -163,7 +188,8 @@ class AdminViewModel @Inject constructor(
                 throw error
             } catch (error: Exception) {
                 ensureActive()
-                _detail.value = DetailState(id, loading = false, error = adminMessage(error), message = message)
+                val retained = previous.takeUnless { error is AdminFailure && error.error == AdminError.Missing }
+                _detail.value = DetailState(id, retained, loading = false, error = adminMessage(error), message = message)
             }
         }
     }
@@ -171,7 +197,7 @@ class AdminViewModel @Inject constructor(
     fun showAction(action: AccountAction) {
         _detail.update { current ->
             val status = current.data?.user?.account?.status
-            if (current.submitting || actionJob?.isActive == true || status == null || action !in status.actions()) current
+            if (current.loading || current.submitting || actionJob?.isActive == true || status == null || action !in status.actions()) current
             else current.copy(dialog = ActionState(action))
         }
     }

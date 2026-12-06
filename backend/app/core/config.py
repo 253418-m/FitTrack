@@ -15,7 +15,7 @@ class Settings(BaseSettings):
 
     gym_athlete_limit: int = Field(default=100, ge=1)
     gym_trainer_limit: int = Field(default=10, ge=1)
-    app_env: str = "development"
+    app_env: Literal["development", "test", "production"] = "development"
     fcm_enabled: bool = False
     p09_isolated: bool = False
     activation_resend_seconds: int = Field(default=60, ge=1, le=86400)
@@ -37,7 +37,11 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_activation_config(self):
-        isolated = self.app_env == "test" and self.p09_isolated
+        if self.p09_isolated and (self.app_env != "test" or self.fcm_enabled):
+            raise ValueError("P09_ISOLATED requiere APP_ENV=test y FCM_ENABLED=false")
+        isolated = self.p09_isolated
+        if self.activation_allow_http_loopback and not isolated:
+            raise ValueError("HTTP de activación solo está permitido en P09 aislado")
         if self.activation_public_origin is not None:
             origin = self.activation_public_origin
             parsed = urlsplit(origin)

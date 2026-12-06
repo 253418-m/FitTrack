@@ -39,7 +39,7 @@ El filtro de acceso Uvicorn elimina la consulta de rutas de activación. En un f
 
 ## P09.C · Autenticación, autorización y operación privada
 
-El runtime de este worktree requiere P09_ISOLATED=true, APP_ENV=test, FCM_ENABLED=false, PostgreSQL en 127.0.0.1:55419, rol fittrack_p09_runner sin privilegios administrativos, nombre de clúster fittrack_p09c_isolated y revisión p09b01_admin. La lista de bases es explícita. El proceso configurado se bloquea al inicio si falla la comprobación. El clúster sintético emplea SCRAM durante las pruebas y no usa credenciales operativas.
+P09 aislado conserva su clúster, usuario, puerto, bases permitidas y FCM deshabilitado. El perfil operativo usa un PostgreSQL configurado explícitamente. API y CLI requieren el head `p10b1_exercises`. La activación operativa requiere HTTPS y el transporte SMTP verifica certificados. Consulta [perfiles de ejecución y pruebas manuales](runtime-environments.md).
 
 El JWT P09 contiene session_version. La autenticación consulta el estado al acceder y revalida sesión y expiración tras los locks en operaciones sensibles. Coaching, rutinas, opiniones y hábitos conservan su lock compartido. Contáctame y FCM revalidan con el lock de fila de su actor. ADMIN no recibe permisos deportivos ni FCM. La evidencia deportiva sustituye invitaciones en servicios protegidos del runtime. Las invitaciones consumidas por el registro antiguo siguen generando evidencia válida. En P09.G las sesiones anteriores sin versión deben volver a iniciar sesión.
 
