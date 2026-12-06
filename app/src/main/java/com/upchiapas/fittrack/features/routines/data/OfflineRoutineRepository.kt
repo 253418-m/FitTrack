@@ -40,7 +40,8 @@ class OfflineRoutineRepository(
             if (link == null || link.ended_at != null) {
                 val hadSnapshot = local.read(owner, lease) != null
                 local.invalidate(owner)
-                return@withLock AthleteSnapshot(if(hadSnapshot || link != null)RoutineAccess.Revoked else RoutineAccess.Online, null, emptyList(), null)
+                return@withLock AthleteSnapshot(if(hadSnapshot || link != null)RoutineAccess.Revoked else RoutineAccess.Online,
+                    null, emptyList(), null, noActiveRelationship = true)
             }
             require(link.athlete.id == owner)
             val old = local.read(owner, lease)
@@ -87,7 +88,7 @@ class OfflineRoutineRepository(
     private fun Routine.dto() = RoutineDto(id,relationshipId,MemberDto(athlete.id,athlete.name,athlete.username),
         MemberDto(trainer.id,trainer.name,trainer.username),scheduledDate.toString(),name,muscleGroup,level,
         durationMinutes,status.name,completedAt?.toString(),createdAt.toString(),updatedAt.toString(),revision,
-        exercises.map{ExerciseDto(it.id,it.name,it.sets,it.repetitions,it.position)},cancelledAt?.toString(),cancellationReason)
+        exercises.map{ExerciseDto(it.id,it.name,it.sets,it.repetitions,it.position,it.completedAt?.toString())},cancelledAt?.toString(),cancellationReason)
     override suspend fun confirmed(owner: String, routine: Routine) = gate.withLock {
         val lease=lease(owner)
         val cached=local.read(owner,lease) ?: return@withLock

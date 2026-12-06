@@ -1,7 +1,9 @@
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 import jwt
+from jwt.exceptions import InvalidTokenError
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError, VerificationError
 
@@ -36,7 +38,7 @@ def verify_missing_user_password(password: str) -> None:
     verify_password(password, _DUMMY_HASH)
 
 
-def create_access_token(user_id: UUID, settings: Settings) -> tuple[str, int]:
+def create_access_token(user_id: UUID, settings: Settings, session_version: int = 0) -> tuple[str, int]:
     now = datetime.now(timezone.utc)
     seconds = settings.jwt_access_token_expire_minutes * 60
     token = jwt.encode(
@@ -46,6 +48,7 @@ def create_access_token(user_id: UUID, settings: Settings) -> tuple[str, int]:
             "exp": now + timedelta(seconds=seconds),
             "iss": ISSUER,
             "aud": AUDIENCE,
+            "session_version": session_version,
         },
         settings.jwt_secret_key.get_secret_value(),
         algorithm=ALGORITHM,
@@ -53,7 +56,14 @@ def create_access_token(user_id: UUID, settings: Settings) -> tuple[str, int]:
     return token, seconds
 
 
-def decode_access_token(token: str, settings: Settings) -> UUID:
+@dataclass(frozen=True)
+class SessionClaims:
+    user_id: UUID
+    version: int
+    expires_at: int
+
+
+def decode_session(token: str, settings: Settings) -> SessionClaims:
     claims = jwt.decode(
         token,
         settings.jwt_secret_key.get_secret_value(),
@@ -62,4 +72,11 @@ def decode_access_token(token: str, settings: Settings) -> UUID:
         audience=AUDIENCE,
         options={"require": ["sub", "iat", "exp", "iss", "aud"]},
     )
-    return UUID(claims["sub"])
+    version = claims.get("session_version")
+    if type(version) is not int or version < 0:
+        raise InvalidTokenError("Invalid session version")
+    return SessionClaims(UUID(claims["sub"]), version, int(claims["exp"]))
+
+
+def decode_access_token(token: str, settings: Settings) -> UUID:
+    return decode_session(token, settings).user_id

@@ -1,5 +1,31 @@
 # Historias de usuario · FitTrack v6.1
 
+## P10.B.1 · Aceptación de rutinas y hábitos
+
+Desde Hoy, el atleta consulta cuatro hábitos y la rutina asignada solo en la fecha que le corresponde. Abre el detalle existente para confirmar cada ejercicio. Con cuatro hábitos completos y una rutina pendiente o parcial ve 80 %. Al confirmar el último ejercicio ve 100 %. Sin rutina, los cuatro hábitos bastan para el 100 %. Esta ampliación conserva los identificadores de las historias de rutinas y hábitos.
+
+## P09.A.1 · Historias objetivo aprobadas para P09.G
+
+HU01 conserva Register y sustituye su variante de alta pública. HU33 queda **sustituida al corte**: describe exclusivamente un alta pública por invitación. HU34 sigue **Must** con control privado de capacidad, aprovisionamiento y recuperación ADMIN, revisión/regularización histórica y controles operativos de baja auditada. La emisión de invitaciones se retira y su historial se conserva. Las bajas ordinarias de cuentas deportivas pasan a ADMIN por PN04. HU02–HU05 se amplían a ADMIN. HU06–HU07 se extienden a ADMIN desde Ajustes con los mismos casos de uso, E19 e Intents. Se preservan las historias deportivas y la sustitución previa de HU09–HU11.
+
+| Historia · actor · proceso · MoSCoW | Historia y aceptación verificable | Vista · API · pruebas |
+|---|---|---|
+| HU01 · ADMIN · PN04 · Must | Como ADMIN quiero registrar a una persona autorizada para iniciar su activación. Con sesión y cupo, ambas variantes deportivas generan folio, cuenta pendiente sin credenciales y resultado de correo. Los errores se muestran en el formulario, el reintento conserva el ID y la sesión ADMIN permanece. | ADMIN-03 · E36 · ViewModel, API, concurrencia y E2E |
+| HU02/HU05 · ADMIN · transversal · Must | Como ADMIN quiero usar el Login común para llegar a Inicio. Con credenciales válidas, el servidor determina el rol. Destinos ajenos quedan excluidos y ambos roles deportivos conservan sus rutas. | AUTH-01/ADMIN-01 · Login y users/me · MockWebServer y Compose |
+| HU03/HU04 · ADMIN · transversal · Must | Como ADMIN quiero restaurar mi sesión válida y cerrarla para proteger el acceso. Restaurar requiere verificación remota. Logout local y 401 limpian la sesión aplicable y bloquean Atrás hacia pantallas privadas. | AUTH-01/ADMIN-08 · users/me y logout local · sesión, revocación y navegación |
+| HU06/HU07 · tres roles · transversal · Must | Como usuario autenticado quiero contactar al gimnasio para solicitar ayuda. El formulario envía por E19 con validación y errores visibles y las acciones de contacto conservan Intents. | ADMIN-08/Contáctame · E19 e Intents · 401/403, validación, envío e Intent |
+| HU34 · operador privado · PN04 · Must | Como operador quiero controlar cupos, recuperar al administrador y revisar excepciones históricas para mantener acceso autorizado. Con acceso privado, las acciones preservan historial, registran actor y motivo cuando corresponda y no otorgan membresía de forma automática. | CLI · RF-58/RF-59/RF-74/RF-76/RF-77 · unicidad, cupos, autorización y auditoría |
+| HU47 · ADMIN · PN04 · Must | Como ADMIN quiero ver un resumen para priorizar altas. Con sesión activa, los conteos y registros recientes son reales e incluyen manejo de carga, vacío y error. | ADMIN-01 · E35 · agregados, ViewModel y Compose |
+| HU48 · ADMIN · PN04 · Must | Como ADMIN quiero buscar y filtrar usuarios para localizar una cuenta. Con sesión activa, búsqueda por nombre, correo o folio, filtros combinables y paginación entregan resultados o vacío verificable. | ADMIN-02 · E37 · filtros, paginación y reintento |
+| HU49 · ADMIN · PN04 · Must | Como ADMIN quiero ver el detalle para decidir qué acción procede. Para un ID deportivo válido, muestra estado y último intento de correo, con respuesta mínima. | ADMIN-04 · E38 · DTO, 404 y autorización |
+| HU50 · ADMIN · PN04 · Must | Como ADMIN quiero reenviar un enlace para recuperar un envío. Una cuenta pendiente permite confirmar un nuevo intento, invalida el anterior y representa el resultado real del correo. | ADMIN-05/EMAIL-01 · E39 · replays y carrera con activación |
+| HU51 · ADMIN · PN04 · Must | Como ADMIN quiero desactivar una cuenta para retirar acceso preservando historial. Con cuenta activa o pendiente, confirmar con motivo libera cupo, revoca acceso y aplica fin de vínculo si corresponde. | ADMIN-06 · E40 · transacción, revocación y preservación |
+| HU52 · ADMIN · PN04 · Must | Como ADMIN quiero reactivar una cuenta para recuperar su acceso cuando proceda. Con cuenta inactiva, cupo y motivo, vuelve a activa si posee credenciales o pendiente si carece de ellas. No se restauran vínculos ni sesiones ni se añade membresía histórica. | ADMIN-07 · E41 · ramas y concurrencia |
+| HU53 · destinatario · PN04 · Must | Como persona registrada quiero activar mi cuenta para entrar en Android. Con token vigente, GET no cambia estado y POST confirma una sola activación con credenciales válidas. WEB-02 exige prueba de éxito poscommit. | WEB-01/02 · E42–E44 · E2E, escáner GET y doble POST |
+| HU54 · destinatario · PN04 · Must | Como persona registrada quiero saber cómo continuar si falla mi enlace para activar sin duplicar la cuenta. El rechazo genérico preserva privacidad y los errores corregibles muestran acciones claras. | WEB-03/04 · E42/E43 · expiración, validación y privacidad |
+
+**Inventario objetivo al corte.** 54 IDs, cuatro sustituidos (HU09–HU11 y HU33), **50 vigentes**: 44 Must, 5 Should (HU24–HU27 y HU29), 1 Could (HU28). Base de cálculo: 43 vigentes menos HU33 más ocho Must. Should/Could heredados se conservan. Fuera del MVP quedan panel web administrativo, pagos, contratos, datos bancarios, vencimientos de membresía, chat, varios gimnasios y deep links de activación. [Requisitos](requirements.md) · [Contratos](api-contract.md) · [Inventario visual](design/mockup-inventory.md)
+
 La calculadora integrada y sus referencias locales se describen en [HU24](user-stories.md#hu24--calculadora-corporal) y [growth](../app/src/main/resources/growth/README.md).
 
 
@@ -45,7 +71,7 @@ Cada nueva historia tiene estado PLANNED, actor autenticado/autorizado salvo CLI
 | HU45 Must | Entrenador elige dificultad: solo tres opciones exactas; edición conserva actual válido; histórico incompatible se informa sin conversión arbitraria. | RF-71 / P02 / E15,E16 / 10 adaptado / C01,C03 |
 | HU46 Must | Participante cambia/termina: pendientes hoy/futuro quedan CANCELLED con fecha/motivo y liberan fecha; completas/pasadas y ejercicios permanecen; rollback conserva todo. | RF-72 / P01/P02 / E12,E28,E13,E14 / 09,15,17 adaptados / C01,C03 |
 
-Inventario: **46 IDs, 3 sustituidos, 43 HU vigentes: 37 Must, 5 Should (HU24–HU27,HU29), 1 Could (HU28)**. HU23 conserva FCM Must con RF-73. Los criterios C01–C09 oficiales y pesos permanecen en [rúbrica](rubric-compliance.md); referencias visuales son trazabilidad, no imágenes nuevas.
+Inventario previo a P09.G: **46 IDs, 3 sustituidos, 43 HU vigentes: 37 Must, 5 Should (HU24–HU27,HU29), 1 Could (HU28)**. HU23 conserva FCM Must con RF-73. Los criterios C01–C09 oficiales y pesos permanecen en [rúbrica](rubric-compliance.md); referencias visuales son trazabilidad, no imágenes nuevas.
 
 Trazabilidad vigente heredada: HU01–05→RF01–05/E auth y users; HU06–07→RF47–48/contacto; HU08→RF19–20,64/E01–02/mockups12–13; HU12–13→RF27,29,67/E09–12/mockups15,17; HU14–17,30,35–36→RF10–18,49–52,60–61/E13–17,E26; vistas por historia: HU14→08/10, HU15→05/06, HU16→09/10, HU17→05.A–D/06.A, HU30→07/09, HU35→03/05/06, HU36→07/09/17 cuando corresponda; HU18–22,25–26→RF08–09,40–45,53–55,62/P03/hábitos y hardware; HU23→RF31,35,38–39,46,73/dispositivos y eventos; HU24→RF06–07/calculadora; HU27→RF16/E18 futuro; HU28,32→RF30/identificación; HU29→RF37/preferencias; HU31→RF26/E09/mockup15; HU33–34→RF57–59/auth y CLI. IDs endpoint previos permanecen reservados; nuevos de esta revisión son E27–E33.
 
@@ -396,14 +422,14 @@ Al completar una rutina, el atleta recibe el pulso si E26 confirma que la solici
 
 La prioridad previa de HU01–HU32 se conserva. HU01/HU02/HU05 aceptan solo rol devuelto por servidor y registro invitado; HU08–HU13/HU31 usan catálogo y cuentas activas. HU14–HU17/HU30 incorporan fecha/unicidad diaria y Hoy combinado. HU18/HU19/HU21/HU25/HU26 pasan a cuatro hábitos/meta3/4, sin entrenar como quinto hábito. HU20 elimina entrada y marcado manual: sin permiso/sensor muestra limitación; solo observación confirmada alcanza caminar. Las alternativas manuales y metas3/5 en redacción histórica quedan sustituidas. Los escenarios de red/cancelación/401/403/409 y propiedad mantienen vigencia.
 
-## HU33 · Registrarse con invitación
+## HU33 · Registrarse con invitación (histórica al corte P09.G)
 - **Actor / proceso / prioridad / RF:** Atleta o entrenador invitado; acceso a P01–P03; MUST; RF-01/RF-57.
 - **Historia:** Como persona invitada por FitTrack Gym, quiero registrar mi cuenta con un código individual para acceder con el rol autorizado.
 - **Precondiciones:** invitación vigente y cupo reservado.
 - **Aceptación:** Dado código vigente, cuando envío identidad válida y contraseñas iguales sin role, entonces se crea cuenta y consume código atómicamente, y navego según rol devuelto. Código incorrecto/expirado/revocado/usado devuelve error genérico; role extra devuelve422; conflicto de usuario no consume la invitación. Código permanece solo en memoria móvil.
 - **Vistas/API/pruebas/estado:** Registro actualizado; POST auth/register; HTTP, concurrencia y DTO; R2 IMPLEMENTED, E2E pendiente.
 
-## HU34 · Autorizar altas y desactivar cuentas
+## HU34 · Autorizar altas y desactivar cuentas (descripción histórica anterior a P09.G)
 - **Actor / proceso / prioridad / RF:** Operador privado del gimnasio (no rol móvil); transversal; MUST; RF-58/RF-59.
 - **Historia:** Como operador autorizado, quiero emitir/revocar invitaciones y desactivar cuentas para controlar las altas del gimnasio.
 - **Precondiciones:** acceso privado al servidor/CLI; configuración segura.

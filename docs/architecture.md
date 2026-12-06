@@ -1,5 +1,68 @@
 # Arquitectura FitTrack · objetivo v6.1
 
+## P09.H · Límite de sesión biométrica
+
+`BiometricViewModel` observa la sesión mediante `ObserveSession` y usa `ManageBiometricSession` para habilitar, desbloquear o revocar el acceso biométrico. Los casos de uso delegan al repositorio protegido, que conserva el control de generación y de persistencia. El flujo biométrico no inicia el enrolamiento para ADMIN. Se mantienen el cifrado con Android Keystore y la protección de captura del Login. [Auditoría final](p09-final-validation.md)
+
+## P09.G · Login único y cierre de altas heredadas
+
+La superficie pública de Android presenta AUTH-01 directamente, sin grafo de registro ni llamada Retrofit de alta heredada. Conserva la recuperación y biometría deportiva y abre el grafo correspondiente al rol devuelto por Login. La invalidación local por 401 sigue asociada a la generación de sesión, y HTTP 403 conserva las credenciales. Una revocación remota no limpia por sí sola los datos de un dispositivo desconectado.
+
+El backend mantiene un endpoint sin dependencias de datos para informar 410 a clientes antiguos. El JWT versionado y `sport_authorizations` se aplican sin fallback. Las transacciones administrativas controlan capacidad por estado y rol. [Contrato](api-contract.md)
+
+## P09.F · Android ADMIN
+
+El Login conserva los tres roles explícitos. `FitTrackApp` monta un grafo ADMIN independiente con Inicio, Usuarios, Registrar, Detalle y Configuración. Contáctame usa la pantalla y el caso de uso existentes. P10.B.1 habilita biometría ADMIN de forma voluntaria mediante los casos de uso compartidos. El desbloqueo requiere validación remota; olvidar la cuenta limpia el acceso local. ADMIN permanece fuera del registro FCM y de los grafos deportivos. El registro público por invitación se conservó en P09.F hasta el corte de código P09.G.
+
+`AdminViewModel` se comparte dentro del grafo y expone cuatro `StateFlow` para resumen, lista, registro y detalle. Sus casos de uso llaman al repositorio ADMIN, que usa Retrofit y el interceptor común, fijando cada solicitud a la generación y propietario originales. Las claves de idempotencia se mantienen en memoria para reintentos ambiguos dentro del grafo. Los datos administrativos se eliminan al cerrar el grafo y no se guardan en Room.
+
+| Pantalla | Caso de uso | Endpoint | Prueba |
+| --- | --- | --- | --- |
+| ADMIN-01 | GetAdminSummary | E35 | AdminNetworkTest, AdminScreensTest, AdminRealApiInstrumentedTest |
+| ADMIN-02 | ListAdminUsers | E37 | AdminWorkflowTest, AdminNetworkTest, AdminScreensTest |
+| ADMIN-03 | RegisterAdminUser | E36 | AdminWorkflowTest, AdminNetworkTest, AdminRealApiInstrumentedTest |
+| ADMIN-04 | GetAdminUser | E38 | AdminWorkflowTest, AdminScreensTest, AdminRealApiInstrumentedTest |
+| ADMIN-05 | ResendAdminActivation | E39 | AdminWorkflowTest, AdminRealApiInstrumentedTest |
+| ADMIN-06 | DeactivateAdminUser | E40 | AdminWorkflowTest, AdminRealApiInstrumentedTest |
+| ADMIN-07 | ReactivateAdminUser | E41 | AdminWorkflowTest, AdminRealApiInstrumentedTest |
+| ADMIN-08 | Contáctame y cierre de sesión existentes | E19 y cierre local | ContactTest, AdminRealApiInstrumentedTest |
+
+## P09.D · Activación y SMTP
+
+Las plantillas propias de FastAPI escapan toda interpolación externa. Los recursos CSS y JavaScript salen del mismo origen. La interfaz conserva etiquetas, foco, controles de contraseña y formato responsive. Sin SPA ni dependencias nuevas.
+
+E43 prepara Argon2id antes de adquirir locks para acortar la sección crítica. Después adquiere lock de rol, fila de usuario y fila de token. Revalida autorización, vigencia y estado antes de confirmar credenciales, cuenta activa y consumo juntos. Una reserva válida no exige una plaza nueva. El conflicto de username revierte la operación y conserva el enlace disponible. El comprobante poscommit usa HMAC con un propósito separado de JWT y carece de identidad y material de activación.
+
+SMTP usa STARTTLS o TLS implícito con contexto de certificados validado. El modo sin TLS solo se admite de forma explícita en SMTP de loopback, sin credenciales y con P09 aislado. La llamada ocurre después del commit del intento, sin locks ni transacción abierta. Replays nunca reenvían. Ninguna URL se deriva de Host o X-Forwarded-Host.
+
+El filtro de acceso Uvicorn elimina la consulta de rutas de activación. En un futuro proxy Nginx se requiere un log específico con ruta sin consulta (`$uri`), evitando `$request`, `$request_uri`, `$args`, cuerpo, cookies y cabeceras de autorización para estas rutas. Limitar cuerpos de formulario y sanitizar reportes de errores y trazas del proxy. Mantener límites por IP de un proxy explícitamente confiable y en pruebas deshabilitar proxy headers. [Contrato](api-contract.md) · [Operación aislada](../backend/README.md)
+
+## P09.C · Autenticación, autorización y operación privada
+
+El runtime de este worktree requiere P09_ISOLATED=true, APP_ENV=test, FCM_ENABLED=false, PostgreSQL en 127.0.0.1:55419, rol fittrack_p09_runner sin privilegios administrativos, nombre de clúster fittrack_p09c_isolated y revisión p09b01_admin. La lista de bases es explícita. El proceso configurado se bloquea al inicio si falla la comprobación. El clúster sintético emplea SCRAM durante las pruebas y no usa credenciales operativas.
+
+El JWT P09 contiene session_version. La autenticación consulta el estado al acceder y revalida sesión y expiración tras los locks en operaciones sensibles. Coaching, rutinas, opiniones y hábitos conservan su lock compartido. Contáctame y FCM revalidan con el lock de fila de su actor. ADMIN no recibe permisos deportivos ni FCM. La evidencia deportiva sustituye invitaciones en servicios protegidos del runtime. Las invitaciones consumidas por el registro antiguo siguen generando evidencia válida. En P09.G las sesiones anteriores sin versión deben volver a iniciar sesión.
+
+CLI privada (desde backend): `python -m app.gym_admin provision-admin`, `python -m app.gym_admin recover-admin --reason "Motivo operativo"` y `python -m app.gym_admin regularize-membership UUID --reason "Motivo operativo"`. El terminal solicita nombre, correo y usuario, y solicita y confirma la contraseña sin eco. En P09 la baja ordinaria se realiza con E40; el comando CLI anterior de baja redirige al flujo auditado. La CLI de invitaciones permanece disponible en el entorno aislado. La recuperación conserva el UUID y aumenta la versión. La regularización exige intervención del operador y no modifica el estado de cuenta.
+
+El puerto de correo recibe el token transitorio tras el commit. El adaptador real y el origen HTTPS quedan en P09.D. La implementación de P09.C usa el transporte deshabilitado y un fake de pruebas. No hay transacción abierta durante la llamada al transporte. [API](api-contract.md) · [Locks y datos](data-model.md)
+
+## P09.B · Persistencia verificada en PostgreSQL aislado
+
+`users` admite tres roles y tres estados en la revisión p09b01_admin. Un trigger conserva la compatibilidad de los escritores históricos de is_active para cuentas deportivas con credenciales. Se añadieron los modelos de autorización deportiva, token, correo y auditoría y primitivas transaccionales de cupo, consulta de evidencia, rotación de digest y consulta de recibo. Permanecen fuera del flujo HTTP actual.
+
+Register sigue escribiendo usuario activo y consumiendo invitación en su transacción. La CLI de baja y algunos fixtures aún escriben is_active. Login, users/me y el catálogo siguen preparados para identidades deportivas con credenciales completas. El Login y JWT operativos conservan el contrato anterior. La autenticación anterior asume credenciales completas y clientes de dos roles; ADMIN y cuentas pendientes permanecen exclusivos de fixtures aislados. P09.C debe incorporar los nuevos guards y la consulta de membresía, validar versiones JWT, adaptar DTO/sesión y coordinar escritores. P09.D incorpora la web y el proveedor de correo. P09.G cambia el registro y reconcilia autorizaciones generadas durante la ventana anterior si procede. La capacidad individual y los permisos deportivos vigentes conservan su comportamiento. [Modelo físico](data-model.md) · [Plan](development-plan.md)
+
+## P09.A.1 · Arquitectura objetivo aprobada
+
+El alcance queda aprobado para desarrollo. ADMIN, activación web y correo todavía no están implementados. Las integraciones deportivas de la sección vigente se conservan.
+
+- **Android.** Nuevo feature administrativo con domain (modelos, interfaces y casos de uso), data (Retrofit, Serialización, DTO y mappers), presentation (ViewModel y UiState inmutable con MutableStateFlow privado) y di (Hilt). Composables recogen con collectAsStateWithLifecycle. Mantener corrutinas, errores tipados, Version Catalog, DataStore y Room deportivos. Login común enruta explícitamente los tres roles, sin selector. Register de ADMIN usa su repositorio propio y la sesión del operador. La gestión exige red y autorización confirmada. ADMIN reutiliza Contáctame desde Ajustes con HU06/HU07 y E19; carece de caché deportiva, biometría, pasos, recordatorios y registro FCM deportivo.
+- **Backend.** FastAPI comprueba JWT, account_status y session_version antes de autorizar. Usar un predicado común de membresía y mantener propiedad/vínculo por recurso. El CLI privado aprovisiona y recupera la misma identidad ADMIN con auditoría e incremento de versión de sesión al recuperar credenciales. Registrar altas, bajas, reactivaciones y reenvíos sin secretos. Respetar el orden de locks de [datos](data-model.md) y revalidar sesión frente a escrituras concurrentes sensibles.
+- **Web y correo.** HTML y CSS en el mismo FastAPI y origen HTTPS explícito, con JavaScript solo si aporta valor. GET es inocuo y POST consume y activa de forma atómica. Preparar el envío tras commit mediante un puerto de correo y adaptador falso para pruebas. El token original solo existe para preparar, transmitir y validar el enlace y en el correo necesario al destinatario. Excluirlo de BD, logs, auditoría y fixtures versionados, y deshabilitar rastreo de clics. Distinguir alta, aceptación del proveedor, fallo y resultado desconocido. [Contrato web](api-contract.md)
+- **Compatibilidad.** En el corte, pedir una autenticación única a las sesiones antiguas sin versión. Conservar biometría deportiva y revalidación al restaurar. Una baja revoca el acceso en servidor; la aplicación limpia datos locales cuando vence la sesión o detecta revocación. Un cliente desconectado puede conservar datos ya leídos hasta esas comprobaciones. Mantener E26, ConfirmHaptic, Room, destinos FCM y aislamiento por cuenta.
+- **C05 independiente.** BiometricViewModel consume SessionRepository directamente. Se registra la excepción a la regla de consumo de casos de uso y se propone encapsular ese acceso en un caso de uso en un cambio separado.
+
 La calculadora integrada y sus referencias locales se describen en [HU24](user-stories.md#hu24--calculadora-corporal) y [growth](../app/src/main/resources/growth/README.md).
 
 

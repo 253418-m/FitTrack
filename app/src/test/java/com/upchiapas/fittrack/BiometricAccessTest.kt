@@ -57,7 +57,7 @@ class BiometricAccessTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val repo = Repository()
-            val vm = BiometricViewModel(repo, BiometricAccess(repo))
+            val vm = BiometricViewModel(ObserveSession(repo), ManageBiometricSession(repo), BiometricAccess(repo))
             runCurrent()
             block(repo, vm)
         } finally { Dispatchers.resetMain() }
@@ -92,7 +92,7 @@ class BiometricAccessTest {
     }
 
     @Test fun pauseOnlyCancelsPromptAndPreservesActiveAccessForBothRoles() = exercise { repo, vm ->
-        for (role in Role.entries) {
+        for (role in listOf(Role.ATHLETE, Role.TRAINER)) {
             val session = active(role = role)
             repo.stored = RememberedAccount("a", session.expiresAt, "record")
             repo.state.value = session
@@ -104,6 +104,17 @@ class BiometricAccessTest {
             vm.request(BiometricPurpose.Unlock)
             assertNull(vm.state.value.request)
         }
+    }
+
+    @Test fun adminCanEnrollAfterLogin() = exercise { repo, vm ->
+        repo.state.value = active(role = Role.ADMIN)
+        runCurrent()
+        assertFalse(vm.state.value.enabled)
+        vm.request(BiometricPurpose.Enable)
+        vm.complete(checkNotNull(vm.state.value.request))
+        runCurrent()
+        assertTrue(vm.state.value.enabled)
+        assertEquals(1, repo.seals)
     }
 
     @Test fun staleAndDuplicateCallbacksCannotRestoreAnotherSession() = exercise { repo, vm ->

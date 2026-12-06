@@ -7,7 +7,7 @@ from sqlalchemy import select,text
 from sqlalchemy.exc import IntegrityError
 from app.coaching.service import set_capacity,admin_end
 from app.coaching.model import TrainerCapacity,CoachingAudit
-from app.invitations.service import deactivate_user
+from tests.legacy_accounts import deactivate_user
 from tests.test_auth_postgres import database,api
 from tests.test_coaching_postgres import gym,call,send,link
 from tests.test_routines_postgres import assigned,create,body,update_body

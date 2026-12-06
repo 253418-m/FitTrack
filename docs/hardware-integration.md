@@ -1,5 +1,16 @@
 # Integración de hardware
 
+## P09.H · Comprobación física pendiente
+
+Usar un Android físico con cuentas sintéticas, una API de pruebas y el APK correspondiente a la revisión auditada. Registrar modelo, versión de Android, SHA, rol, permisos y resultado observable en una ficha de pruebas.
+
+1. **Pasos.** Iniciar sesión como ATHLETE, conceder actividad física, activar el seguimiento en Hoy y anotar el valor inicial. Caminar una distancia corta contando pasos, pasar la app al fondo, bloquear y volver a abrir la pantalla. Comparar el conteo con el recorrido y confirmar sincronización al recuperar red. Desactivar el seguimiento y comprobar que deja de registrar pasos para esa cuenta.
+2. **Biometría.** En ATHLETE, TRAINER y ADMIN, entrar por contraseña en un dispositivo con biometría inscrita. Habilitar biometría en Ajustes, confirmar el prompt del sistema, cerrar y volver a abrir la app. Probar una cancelación y un desbloqueo correcto. Cerrar sesión y confirmar que la opción de acceso recordado ya no abre el grafo anterior. Para ADMIN, olvidar la cuenta localmente y comprobar que el Login por contraseña sigue disponible. Probar también la confirmación háptica en un alta ADMIN exitosa con vibración activada y desactivada.
+3. **Háptica.** Activar la opción de vibración donde esté disponible y completar una acción cubierta por `ConfirmHaptic` con cuenta sintética, por ejemplo una confirmación de rutina. Registrar si se percibe el efecto. Repetir con la opción desactivada. El resultado automatizado y el valor observado en el dispositivo se anotan por separado.
+4. **Push.** Seguir el recorrido de entrega y navegación por rol descrito en [Notificaciones](push-notifications.md).
+
+Guardar evidencia en `FitTrack-references/evidence/p09h/`. Excluir credenciales, tokens, datos biométricos y pantallas protegidas.
+
 ## P05.E · Aceptación docente de biometría
 
 El usuario confirmó el 01-12-2026 que el docente aceptó la biometría como tercer tipo de hardware. FitTrack integra vibración háptica (HW01), biometría mediante AndroidX Biometric y Android Keystore (HW02) y pasos mediante `TYPE_STEP_COUNTER` (HW03). Siguen pendientes las pruebas instrumentadas y E2E de la última versión biométrica y las comprobaciones restantes para el cierre de C08.

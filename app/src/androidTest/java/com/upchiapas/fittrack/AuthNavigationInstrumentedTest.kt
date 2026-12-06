@@ -31,13 +31,12 @@ class AuthNavigationInstrumentedTest {
     private fun show(fake: Fake) {
         val auth = object : AuthRepository {
             override suspend fun login(input: LoginInput) = Unit
-            override suspend fun register(input: RegisterInput) = Unit
         }
         val factory = androidx.lifecycle.viewmodel.viewModelFactory {
             initializer { RootViewModel(ObserveSession(fake), RestoreSession(fake), Logout(fake)) }
-            initializer { AuthViewModel(LoginUseCase(auth), RegisterUseCase(auth)) }
+            initializer { AuthViewModel(LoginUseCase(auth)) }
             initializer {
-                BiometricViewModel(fake, BiometricAccess(object : BiometricRepository {
+                BiometricViewModel(ObserveSession(fake), ManageBiometricSession(fake), BiometricAccess(object : BiometricRepository {
                     override fun availability() = BiometricAvailability.NoHardware
                     override fun remembered() = null
                     override fun prepare(account: String, purpose: BiometricPurpose): BiometricOperation =
@@ -85,12 +84,25 @@ class AuthNavigationInstrumentedTest {
         compose.onNodeWithText("Acceder con biometría").assertDoesNotExist()
     }
 
+    @Test fun loginRootAndBackDoNotExposeRetiredRegister() {
+        val fake = Fake(Role.ATHLETE)
+        show(fake)
+        compose.runOnIdle { fake.state.value = SessionState.SignedOut() }
+        compose.onNodeWithText("Iniciar sesión").assertExists()
+        compose.activityRule.scenario.recreate()
+        show(fake)
+        compose.onNodeWithText("Iniciar sesión").assertExists()
+        compose.onNodeWithText("Crear cuenta", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Código de invitación").assertDoesNotExist()
+    }
+
     @Test fun logoutRemovesPrivateGraph() {
         val fake = Fake(Role.ATHLETE)
         show(fake)
         compose.onAllNodesWithText("Hoy").onFirst().assertIsDisplayed()
         compose.onNodeWithText("Mis atletas").assertDoesNotExist()
-        compose.onNodeWithText("Configuración").performClick()
+        compose.onNodeWithContentDescription("Configuración").assertHasClickAction().performClick()
+        compose.onNodeWithText("Configuración").assertIsDisplayed()
         compose.onNodeWithText("Mi identificación").assertDoesNotExist()
         compose.onNodeWithText("Cerrar sesión").performScrollTo().performClick()
         compose.onNodeWithText("Para volver a entrar, necesitarás tu correo y contraseña.").assertIsDisplayed()

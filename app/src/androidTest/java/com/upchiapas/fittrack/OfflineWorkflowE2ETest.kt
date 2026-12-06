@@ -68,16 +68,21 @@ class OfflineWorkflowE2ETest {
   assertEquals(1,roomCount(athlete.getString("id")))
   checkpoint("downloaded") // supervisor stops QA TCP server
   refresh();waitText("Tus rutinas guardadas")
-  saveOfflineEvidence("p04a-real-cached",rule.onRoot())
+  saveOfflineEvidence("p04a-real-cached")
   click("QA Rutina offline")
   waitText("Rutina guardada")
   rule.onNodeWithText("Sentadillas").performScrollTo().assertExists()
   rule.onNodeWithText("Completar rutina").assertDoesNotExist()
   saveOfflineEvidence("p04a-real-detail")
-  click("Volver a rutinas")
+  rule.onNode(hasContentDescription("Volver") and hasClickAction()).performClick()
   checkpoint("reconnect") // supervisor restores the same test database server
-  refresh();waitText("QA Rutina offline")
-  rule.waitUntil(40000){rule.onAllNodesWithText("Tus rutinas guardadas").fetchSemanticsNodes().isEmpty()}
+  val cached=rule.onAllNodesWithText("Tus rutinas guardadas")
+  refresh()
+  // A reconnect can race with a request already in flight when the server was stopped.
+  try { rule.waitUntil(6000){cached.fetchSemanticsNodes().isEmpty()} }
+  catch (_:ComposeTimeoutException) { refresh() }
+  rule.waitUntil(40000){cached.fetchSemanticsNodes().isEmpty()}
+  waitText("QA Rutina offline")
   checkpoint("revoke") // authorized athlete API ends its own QA relationship
   refresh();waitText("Esta rutina ya no está disponible.")
   rule.onNodeWithText("QA Rutina offline").assertDoesNotExist()

@@ -1,5 +1,41 @@
 # Requisitos de FitTrack · v6.1
 
+## P10.B.1 · Progreso diario del atleta
+
+El total de Hoy es cuatro sin rutina aplicable y cinco con rutina vigente para la fecha de negocio en America/Merida. El progreso parcial no suma una tarea. La última confirmación de ejercicio completa la rutina y suma la categoría. Se conservan las metas de hábitos, incluida la racha de tres de cuatro hábitos. Si falta un estado autorizado para rutinas, el porcentaje diario queda pendiente de verificación. El modo offline identifica el último estado guardado.
+
+## P09.A.1 · Requisitos aprobados para el corte P09.G
+
+Este bloque define el objetivo aprobado, todavía sin implementar. Hasta el corte aplican las reglas operativas v6.1. Se conservan los IDs y los resultados históricos. [Decisiones P09-D01–P09-D13](decisions.md) · [Procesos y permisos](business-processes.md) · [Historias](user-stories.md)
+
+| ID | Alcance objetivo y trazabilidad |
+|---|---|
+| RF-01 | **Must.** Register Android exclusivo de ADMIN y conectado a la API. Solicita nombre completo, correo y rol deportivo. El backend asigna UUID y folio y crea pendiente sin credenciales ni sesión propia. Validaciones en ViewModel, errores visibles y conservación de sesión ADMIN. HU01, PN04. |
+| RF-02–RF-05 | **Must.** Login común sin selector de rol, rol devuelto por servidor, sesión validada, logout y navegación aislada para tres roles. Los tres roles pueden usar biometría opcional y olvidar el acceso local. ADMIN requiere conexión y autorización confirmada para la gestión. HU02–HU05. |
+| RF-47–RF-48 | **Must.** Reutilizar Contáctame, formulario/API e Intents también para ADMIN desde Ajustes. E19 admite explícitamente tres roles activos. HU06–HU07. |
+| RF-57 | **Sustituido al corte.** El alta pública por invitación pasa a RF-01, RF-78, RF-79 y RF-81. Conservar la evidencia histórica. |
+| RF-58 | **Must, adaptado.** Conservar consulta operativa de capacidad, límites y serialización por rol. Cuenta pendiente sustituye a la invitación como reserva tras el corte. Conservar capacidad individual y sus controles; retirar emisión de invitaciones y conservar revocación histórica privada cuando proceda. HU34, HU37. |
+| RF-59 | **Must, adaptado.** Conservar baja autorizada, consulta y revisión privada de cuentas históricas. Desactivar impide login y revoca sesiones; regularización individual y auditada. HU34, HU51–HU52. |
+| RF-74 | **Must.** Aprovisionar y recuperar un ADMIN único mediante CLI privado auditado. HU34, PN04. |
+| RF-75 | **Must.** Consultar resumen real, listado con búsqueda y filtros y detalle mínimo de cuentas deportivas. HU47–HU49, PN04. |
+| RF-76 | **Must.** Comprobar estado y autorización deportiva por separado. Preservar elegibilidad histórica y folios existentes, y regularizar solamente tras verificación privada. HU34, P01–P03/PN04. |
+| RF-77 | **Must.** Mantener cupos globales e individuales. Pendiente reserva, activación convierte la reserva, baja libera y reactivación comprueba cupo. HU01, HU34, HU51–HU53, PN04. |
+| RF-78 | **Must.** Reenviar enlace para una cuenta pendiente, revocando el anterior y registrando el resultado del intento. HU50, PN04. |
+| RF-79 | **Must.** Activar en web mediante token y establecer username/contraseña sin cambiar correo o rol ni iniciar sesión. HU53–HU54, PN04. |
+| RF-80 | **Must.** Confirmar y auditar baja y reactivación con motivo. Aplicar la transición y sus efectos sobre cupo, sesión, FCM, token y vínculos. HU51–HU52, PN04. |
+| RF-81 | **Must.** Retirar altas públicas en Android y servidor, con 410 FEATURE_RETIRED al cliente anterior. Deshabilitar emisión CLI y conservar invitaciones históricas. HU01, HU33 histórica, HU34, PN04. |
+
+| ID | Requisito no funcional Must y verificación |
+|---|---|
+| RNF-11 | Argon2 en credenciales nuevas y recuperadas, unicidad de ADMIN en PostgreSQL, validación en servidor de rol, estado y recurso. Probar dos aprovisionamientos concurrentes. |
+| RNF-12 | Validar versión JWT en cada solicitud protegida. Probar revocación que sobrevive a reactivar, cambio de cuenta y revalidación al reconectar. La baja en servidor no retira de inmediato datos ya leídos en un dispositivo desconectado. |
+| RNF-13 | Token criptográfico, digest persistido, 24 h, consumo atómico, orden de locks, folios y cupos concurrentes, e idempotencia sin secretos. Probar carreras y expiración con reloj controlado. |
+| RNF-14 | Limitar login y activación con umbrales configurables, 429 y Retry-After. Probar respuestas genéricas y evitar enumeración por identidad, razón del rechazo o tiempo apreciablemente distinto. |
+| RNF-15 | HTTPS en producción con origen explícito, escape de plantillas, POST del mismo origen y CSRF cuando corresponda. Aplicar no-store y no-referrer, sin recursos externos ni redirecciones derivadas del request. |
+| RNF-16 | Redactar tokens, contraseñas y enlaces en logs, auditoría y telemetría. Excluir rastreo de clics. Probar mail con adaptador falso y tokens efímeros fuera de fixtures versionados. |
+
+**Inventario objetivo al corte.** RF: 81 IDs, 10 sustituidos, 71 vigentes (67 Must, 4 Should, 0 Could). El cálculo parte de 64 vigentes, retira RF-57 y añade ocho Must. Los Should conservan RF-06/07/36/37. RNF: 16 IDs vigentes, todos Must (10 existentes y seis nuevos). Los elementos Won’t se documentan como exclusiones, sin IDs nuevos. P01–P03 conservan deportes, navegación, cuatro hábitos y meta 3/4, America/Merida, CDC/WHO, E26 y ConfirmHaptic, Room y destinos FCM. La interfaz debe cubrir carga, vacío, error recuperable, validación y confirmación sin reintroducir reinicio manual de hábitos.
+
 La calculadora integrada y sus referencias locales se describen en [HU24](user-stories.md#hu24--calculadora-corporal) y [growth](../app/src/main/resources/growth/README.md).
 
 
@@ -18,7 +54,7 @@ Decisión del usuario R3.3.4: RF-19/RF-64 buscan solo nombre y username; RF-30 i
 
 ## Requisitos normativos v6.1 · R3.0 · 28-11-2026
 
-Fuente de decisiones: [V61-D01–D10 y precisiones propuestas](decisions.md). Solo este apartado y las reglas previas compatibles son vigentes. Implementación y evidencia se consultan en [cobertura](course-coverage.md).
+Fuente de decisiones: [V61-D01–D10 y precisiones propuestas](decisions.md). Este apartado describe la base operativa previa a P09.G junto con las reglas previas compatibles. El objetivo aprobado para el corte figura arriba. Implementación y evidencia se consultan en [cobertura](course-coverage.md).
 
 RF-21–RF-25, RF-28 y RF-32–RF-34: **SUPERSEDED** por RF-63–RF-70/RF-73; no se reciclan sus IDs. Retiradas solicitudes/aceptación/rechazo y desvinculación unilateral TRAINER. RF-19/20 se amplían con RF-64; RF-26/27/29/30 conservan vínculo, finalización del atleta, detalle e identificación. RF-14/15 incorporan RF-71/72 y nunca reasignan propietario o vínculo. RF-08/09/53/54: cuatro hábitos, meta 3/4; RF-43–45/62 pasos exclusivamente sensor. RF-01/57 invitación y rol servidor; RF-58 conserva límites globales. Opiniones Should anteriores quedan sustituidas por Must.
 
@@ -36,7 +72,7 @@ RF-21–RF-25, RF-28 y RF-32–RF-34: **SUPERSEDED** por RF-63–RF-70/RF-73; no
 | RF-72 | Fin/cambio cancela rutinas de hoy/futuro no completadas atómicamente y libera fecha sin borrar historial. | Must / HU46 / P01/P02 |
 | RF-73 | FCM COACHING_ASSIGNED/COACHING_CHANGED/ROUTINE_ASSIGNED tras commit. Backend y contrato E20/E21 en [P08.A](push-notifications.md), cliente Android y recordatorio local en P08.C. Entrega real pendiente. | Must / HU23 / transversal |
 
-Inventario RF: 73 IDs históricos, 9 sustituidos, **64 vigentes: 60 Must, 4 Should (RF-06/07/36/37), 0 Could**. Las partes opcionales de RF-09 (rachas), RF-16 (Deshacer), RF-30 (compartir) se trazan a HU Should/Could sin rebajar su núcleo Must.
+Inventario RF previo a P09.G: 73 IDs históricos, 9 sustituidos, **64 vigentes: 60 Must, 4 Should (RF-06/07/36/37), 0 Could**. Las partes opcionales de RF-09 (rachas), RF-16 (Deshacer), RF-30 (compartir) se trazan a HU Should/Could sin rebajar su núcleo Must.
 
 RNF vigentes consolidados (IDs nuevos, todos Must): RNF-01 autorización/privacidad/JWT; RNF-02 HTTPS y secretos fuera de Git; RNF-03 atomicidad, restricciones PostgreSQL y concurrencia; RNF-04 MVVM/Clean/Hilt y MainActivity SRP; RNF-05 Retrofit/Serialization/OkHttp/corrutinas; RNF-06 Room privado, lectura offline con JWT vigente y limpieza/revalidación; RNF-07 accesibilidad, español, Material 3 y fidelidad visual; RNF-08 pruebas UseCase/ViewModel con fakes y PostgreSQL real; RNF-09 Version Catalog y contribuciones reales; RNF-10 auditoría UTC, America/Merida y despliegue API/PostgreSQL con README URL real. **10 RNF Must, 0 Should/Could**; esta numeración consolida reglas previas, no afirma implementación.
 

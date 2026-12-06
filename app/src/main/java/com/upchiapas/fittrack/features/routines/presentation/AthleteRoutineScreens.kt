@@ -17,6 +17,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.upchiapas.fittrack.features.routines.domain.*
+import com.upchiapas.fittrack.features.habits.domain.appliesToDay
 import com.upchiapas.fittrack.features.coaching.presentation.RefreshContent
 import com.upchiapas.fittrack.core.designsystem.components.*
 import java.time.*
@@ -25,8 +26,10 @@ import java.util.Locale
 
 private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM, yyyy",Locale.forLanguageTag("es-MX")))
 @Composable fun AthleteRoutineRoute(vm:AthleteRoutineViewModel,today:Boolean,name:String,settings:()->Unit,habitContent:(@Composable ()->Unit)?=null,refreshHabits:()->Unit={},viewTrainer:()->Unit={},
- todayContent:(@Composable (@Composable ()->Unit)->Unit)?=null){
- val state by vm.state.collectAsStateWithLifecycle()
+ accountId:String, generation:Long,
+ todayContent:(@Composable (AthleteRoutineState, @Composable ()->Unit)->Unit)?=null){
+ val observed by vm.state.collectAsStateWithLifecycle()
+ val state=observed.takeIf{it.ownerId==accountId && it.sessionGeneration==generation} ?: AthleteRoutineState()
  val owner=LocalLifecycleOwner.current
  val detail=state.selectedId!=null
  DisposableEffect(owner,today){
@@ -38,15 +41,16 @@ private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' 
   owner.lifecycle.addObserver(observer)
   onDispose{owner.lifecycle.removeObserver(observer);vm.leave()}
  }
- AthleteRoutineScreen(state,today,name,detail,{vm.refresh();if(today)refreshHabits()}, {vm.filter(it)}, vm::open, vm::closeDetail,vm::submit,vm::checkResult,vm::acknowledge,settings,habitContent,viewTrainer,todayContent)
+ AthleteRoutineScreen(state,today,name,detail,{vm.refresh();if(today)refreshHabits()}, {vm.filter(it)}, vm::open, vm::closeDetail,{vm.submit(it)},vm::checkResult,vm::acknowledge,settings,habitContent,viewTrainer,
+  todayContent = if(todayContent==null)null else { section -> todayContent(state,section) })
 }
 @Composable fun AthleteRoutineScreen(
  state:AthleteRoutineState,today:Boolean,name:String,detail:Boolean=false,refresh:()->Unit={},filter:(LocalDate?)->Unit={},
- open:(String)->Unit={},back:()->Unit={},complete:()->Unit={},check:()->Unit={},acknowledge:()->Unit={},settings:()->Unit={},habitContent:(@Composable ()->Unit)?=null,viewTrainer:()->Unit={},
+ open:(String)->Unit={},back:()->Unit={},complete:(String)->Unit={},check:()->Unit={},acknowledge:()->Unit={},settings:()->Unit={},habitContent:(@Composable ()->Unit)?=null,viewTrainer:()->Unit={},
  todayContent:(@Composable (@Composable ()->Unit)->Unit)?=null
 ){
  androidx.activity.compose.BackHandler(enabled=detail,onBack=back)
- var confirm by remember(state.detail.value?.id){mutableStateOf(false)}
+ var exerciseToConfirm by remember(state.detail.value?.id){mutableStateOf<RoutineExercise?>(null)}
  val resource=if(today)state.today else state.list
  key(today,state.selectedId) {
  RefreshContent(state.refreshing || (if(detail)state.detail else resource).phase==AthleteRoutinePhase.Loading,refresh,enabled=state.pendingId==null){
@@ -122,12 +126,26 @@ private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' 
             Text("${exercise.sets} series × ${exercise.repetitions} repeticiones",style=MaterialTheme.typography.bodySmall,color=FitTrackColors.TextSecondary)
            }
           }
+          if(exercise.completedAt!=null || r.status==RoutineStatus.COMPLETED){
+           Text("Ejercicio confirmado",style=MaterialTheme.typography.bodySmall,color=FitTrackColors.Success)
+          }else if(state.access==RoutineAccess.Online && !state.refreshing && canCompleteRoutine(r,state.relationship.value,gymDate())){
+           FitTrackButton("Confirmar ${exercise.name}",{exerciseToConfirm=exercise},
+            Modifier.fillMaxWidth(),enabled=state.pendingId==null)
+          }
          }
         }
         r.completedAt?.let{Text("Completada el "+it.atZone(ZoneId.of("America/Merida")).format(DateTimeFormatter.ofPattern("d MMM yyyy 'a las' HH:mm",Locale.forLanguageTag("es-MX"))))}
         if(r.status==RoutineStatus.CANCELLED)Text("Cancelada por finalización del vínculo.")
-        if(state.access==RoutineAccess.Online && !state.refreshing && canCompleteRoutine(r,state.relationship.value,gymDate()))FitTrackButton("Completar rutina",{confirm=true},Modifier.fillMaxWidth(),enabled=state.pendingId==null)
        }else ResourceMessage(state.detail.phase,state.detail.error,refresh)
+      }
+      resource.phase==AthleteRoutinePhase.Content && today && todayContent!=null->{
+       val date=state.todayDate
+       val ownerId=state.ownerId
+       if(ownerId!=null && date!=null && date==gymDate()) {
+        resource.value.orEmpty().filter{it.appliesToDay(ownerId,date)}.forEach{r->
+         TodayRoutineCard(r) {open(r.id)}
+        }
+       }
       }
       resource.phase==AthleteRoutinePhase.Content->{
        if(today)Text("Tu rutina del día",style=MaterialTheme.typography.titleMedium)
@@ -169,7 +187,26 @@ private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' 
  }
  }
  }
- if(confirm)FitTrackDialog("Completar rutina","¿Confirmas que realizaste esta rutina?","Confirmar","Cancelar",{confirm=false;complete()},{confirm=false})
+ exerciseToConfirm?.let { exercise ->
+  FitTrackDialog("Confirmar ejercicio","¿Realizaste ${exercise.name}?","Confirmar","Cancelar",
+   {exerciseToConfirm=null;complete(exercise.id)},{exerciseToConfirm=null})
+ }
+}
+@Composable private fun TodayRoutineCard(routine:Routine,open:()->Unit){
+ val complete=routine.status==RoutineStatus.COMPLETED && routine.completedAt!=null
+ val confirmed=if(complete)routine.exercises.size else routine.exercises.count{it.completedAt!=null}
+ Card(onClick=open,modifier=Modifier.fillMaxWidth(),shape=MaterialTheme.shapes.large,
+  colors=CardDefaults.cardColors(containerColor=FitTrackColors.Surface)){
+  Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+   Icon(painterResource(R.drawable.ic_nav_routine),null,tint=FitTrackColors.OnPrimaryContainer)
+   Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
+    Text("Rutina asignada",style=MaterialTheme.typography.titleMedium)
+    Text(routine.name,style=MaterialTheme.typography.bodyMedium)
+    Text("$confirmed de ${routine.exercises.size} ejercicios confirmados",style=MaterialTheme.typography.bodySmall)
+   }
+   RoutineStatusChip(if(complete)RoutineStatus.COMPLETED else RoutineStatus.PENDING)
+  }
+ }
 }
 internal val shortRoutineDate=DateTimeFormatter.ofPattern("d MMM yyyy",Locale.forLanguageTag("es-MX"))
 

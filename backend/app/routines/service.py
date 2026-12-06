@@ -75,9 +75,15 @@ def fields(item, data):
     item.duration_min = data.duration_minutes
 
 def replace_exercises(db, item, data):
-    item.exercises.clear()
+    proposed = [e.model_dump() for e in sorted(data.exercises, key=lambda e: e.position)]
+    confirmed = [exercise for exercise in item.exercises if exercise.completed_at is not None]
+    retained = {e.position: e for e in confirmed if e.position < len(proposed)
+                and all(getattr(e, key) == value for key, value in proposed[e.position].items())}
+    if confirmed and (item.scheduled_date != data.scheduled_date or len(retained) != len(confirmed)):
+        conflict("ROUTINE_NOT_EDITABLE")
+    item.exercises = list(retained.values())
     db.flush()
-    item.exercises = [Exercise(**e.model_dump()) for e in sorted(data.exercises, key=lambda e:e.position)]
+    item.exercises = [retained.get(e["position"]) or Exercise(**e) for e in proposed]
 
 def create(db, user_id, data):
     lock_coaching(db)
@@ -116,13 +122,13 @@ def mutate(db, user_id, routine_id, revision, data=None):
     if data is None:
         item.deleted_at = now
     else:
-        fields(item,data)
         replace_exercises(db,item,data)
+        fields(item,data)
     item.updated_at, item.revision = now, item.revision + 1
     flush(db)
     return response(db,item,link,trainer)
 
-def complete(db, user_id, routine_id):
+def complete(db, user_id, routine_id, *, exercise_id=None):
     lock_coaching(db)
     user = authorized(db,user_id)
     item, link, trainer = get(db,user,routine_id)
@@ -131,10 +137,21 @@ def complete(db, user_id, routine_id):
     authorized(db, link.trainer_id)
     if item.cancelled_at or item.scheduled_date != gym_today():
         conflict("ROUTINE_NOT_COMPLETABLE")
-    created = item.completion is None
+    exercises = item.exercises
+    if exercise_id is not None:
+        exercises = [exercise for exercise in exercises if exercise.id == exercise_id]
+        if not exercises:
+            raise ApiError(404, "EXERCISE_NOT_FOUND", "Ejercicio no disponible.")
+    remaining = [exercise for exercise in exercises if exercise.completed_at is None]
+    if item.completion is not None or not remaining:
+        return response(db, item, link, trainer), False
+
+    now = db.scalar(select(func.clock_timestamp()))
+    for exercise in remaining:
+        exercise.completed_at = now
+    created = all(exercise.completed_at is not None for exercise in item.exercises)
     if created:
-        now = db.scalar(select(func.clock_timestamp()))
         item.completion = RoutineCompletion(completed_at=now)
-        item.updated_at, item.revision = now, item.revision + 1
-        flush(db)
-    return response(db,item,link,trainer), created
+    item.updated_at, item.revision = now, item.revision + 1
+    flush(db)
+    return response(db, item, link, trainer), created

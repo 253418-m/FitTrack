@@ -1,5 +1,85 @@
 # Plan incremental FitTrack · v6.1
 
+## P10.B.1 · Seguridad y registro ADMIN
+
+ADMIN puede activar biometría después de autenticarse y volver a entrar tras validación del servidor. Desde Ajustes puede olvidar el acceso local sin alterar su cuenta. El alta confirmada de un atleta o entrenador emite una única confirmación háptica por cuenta creada y respeta la preferencia local. La aceptación de correo es independiente. ADMIN conserva el aislamiento deportivo y de FCM.
+
+## P10.B.1 · Progreso diario con rutina
+
+La revisión Alembic `p10b1_exercises` añade la confirmación a los ejercicios existentes y completa ese dato para rutinas ya finalizadas. El downgrade rechaza perder avances parciales. Room conserva la representación descargada sin una tabla adicional. Hoy combina los hábitos confirmados y las rutinas del mismo usuario, generación de sesión y fecha. La interfaz distingue el último estado guardado de una consulta que aún no ha podido verificar la disponibilidad de rutina. Las capturas de pruebas se guardan fuera del repositorio.
+
+Validación aislada: 244 unitarias Android, 48 instrumentadas focalizadas, compilación debug y lint aprobados. PostgreSQL confirmó `p10b1_exercises` sin divergencias. Pasaron 121 regresiones backend y dos circuitos con Android, API y PostgreSQL, uno de rutinas y progreso diario y otro de Room offline. El circuito de Hoy comprobó 4/4 sin rutina, 4/5 pendiente y parcial, y 5/5 tras confirmar el último ejercicio. Usó un emulador y datos sintéticos con FCM deshabilitado. Evidencia local en `FitTrack-references/evidence/p10b1/`.
+
+## P09.H · Auditoría final
+
+La [auditoría de cierre](p09-final-validation.md) registra los circuitos repetidos, correcciones, evidencias de la rúbrica y plan de contribuciones por tramos. La integración se propone hacia `develop` tras verificar el estado remoto. El corte operativo, HTTPS público, correo externo, comprobaciones físicas y aceptación docente conservan sus propios requisitos.
+
+## P09.G · Retiro en código y corte operativo futuro
+
+Este bloque cambia backend y Android en aislamiento. Las instancias y bases operativas conservan el estado desplegado hasta una ventana autorizada.
+
+1. Verificar versión, capacidad, integridad de folios y autorizaciones y hacer un respaldo verificable de datos y configuración. Probar la restauración en aislamiento.
+2. Bloquear el alta pública en el ingreso y retirar o aislar todas las instancias antiguas que aún escriban altas. Deshabilitar la emisión de invitaciones y conservar su historial.
+3. Aplicar las migraciones pendientes con acceso restringido. Comparar integridad, conteos y evidencia deportiva antes de admitir tráfico. Revisar los prerequisitos de configuración de producción, HTTPS y SMTP.
+4. Verificar 410 en todas las instancias, disponibilidad en E35, alta y activación sintéticas por E36 y E42–E44, y separación de roles. Las sesiones incompatibles requieren Login nuevo.
+5. Distribuir el Android actualizado. Si se necesita recuperación, conservar el bloqueo de alta pública en el ingreso y usar una versión compatible que mantenga el retiro o restaurar con las escrituras bloqueadas. Validar antes de reanudar el flujo administrativo.
+
+En PostgreSQL aislado pasaron 293 pruebas de backend. Se omitieron cuatro circuitos Android históricos de ejecución explícita y un downgrade destructivo en una base poblada. Alembic conservó `p09b01_admin` y no detectó divergencias. El circuito adicional con Android, API real y SMTP local verificó el alta administrativa, el bloqueo de Login antes de activar, el canje único de ambos enlaces y el Login en los grafos de atleta y entrenador. Android aprobó la compilación debug, lint, 240 pruebas unitarias y 29 instrumentadas focalizadas en Pixel 10 Pro XL. El APK debug de prueba se compiló sin el paso Google Services en este worktree aislado.
+
+La evidencia visual está fuera del repositorio en `FitTrack-references/evidence/p09g/`. AUTH-01 es un render de prueba del formulario vacío con la protección de captura activa. Las capturas de ADMIN, ATHLETE y TRAINER muestran sus grafos con datos sintéticos.
+
+P09.H requiere su propia autorización. [Contrato y condiciones](api-contract.md)
+
+## P09.F · Implementación Android ADMIN
+
+Android incorpora el grafo ADMIN y las ocho vistas acordadas, conectadas a E35–E41 y a Contáctame E19. El alta pública permanece disponible hasta P09.G. El [mapa de arquitectura](architecture.md) relaciona pantallas, casos de uso, endpoints y pruebas.
+
+La compilación debug, las pruebas unitarias (242 aprobadas, sin omisiones) y lint se ejecutaron con referencias locales CDC/OMS, enlazadas mediante un script Gradle temporal. La configuración de prueba omitió el paso Google Services porque el worktree aislado carece de archivo Firebase. El código y las configuraciones versionadas de ambas integraciones se conservan.
+
+En el Pixel 10 Pro XL virtual pasaron las 14 pruebas de la selección Compose, navegación, sesión y Contáctame. Las pruebas instrumentadas históricas fuera de esa selección no se ejecutaron en esta ronda. Las tres pruebas Compose ADMIN volvieron a pasar con la fuente del emulador al 130 %.
+
+El circuito instrumentado con API real completó Login ADMIN, resumen, alta sintética de atleta y entrenador, búsqueda y filtro, detalle, reenvío, desactivación, reactivación a pendiente, actualización de ambos cupos y cierre de sesión. Se verificó PostgreSQL aislado `fittrack_p09_test` en 127.0.0.1:55419, revisión `p09b01_admin` y cero dispositivos FCM asociados a ADMIN. Se usó ADB reverse y el origen debug local permitido, con correo y FCM deshabilitados. La API, el clúster y el puente temporal se detuvieron al finalizar. [Capturas ADMIN-01 a ADMIN-08](<C:/Users/migue/AndroidStudioProjects/FitTrack-references/evidence/p09f/verified-overview.png>).
+
+## P09.E · Validación de diseño parcial
+
+Se verificaron ADMIN-01 a ADMIN-03 y WEB-01 a WEB-04 y se refinó la presentación web y la plantilla HTML del correo. La [especificación P09.E](design/p09-admin-ui-spec.md) detalla qué datos existen en E35 a E44, los componentes Compose reutilizables y las referencias que faltan. P09.F y el corte P09.G permanecen pendientes.
+
+La selección P09.D se reejecutó en PostgreSQL aislado con SCRAM y SMTP local de prueba. Resultado: 22 aprobadas, sin fallos ni omisiones. Alembic check sin operaciones nuevas, y OpenAPI generó las rutas E35 a E44. El formulario se inspeccionó en Chromium a 320, 390, 768 y 1440 px.
+
+## P09.D · Activación y correo validados localmente
+
+Se registró el cierre integrado de P09.A.1–C en un commit local del integrante 1 y se transfirió la identidad del worktree al integrante 2. P09.D completa E42–E44, las plantillas WEB-01–04 y EMAIL-01 y el adaptador SMTP configurable. La cadena de migraciones permanece en p09b01_admin.
+
+P09.E conserva la revisión de diseño. P09.F conserva Android ADMIN. P09.G conserva el corte coordinado y la habilitación operativa. P09.H conserva la validación integral. El proveedor externo, el dominio público y HTTPS siguen pendientes. [Evidencia](course-coverage.md)
+
+## P09.C · Backend administrativo en aislamiento
+
+E35 a E41, JWT versionado, E19 para ADMIN, predicado deportivo y CLI privada están implementados. El registro previo permanece habilitado en el laboratorio y comparte cupos y evidencia con el alta ADMIN. La configuración bloquea el arranque con destino operativo.
+
+P09.D queda pendiente de autorización para E42–E44, origen HTTPS, proveedor y correo. P09.E retiene revisión visual, P09.F Android, P09.G el retiro definitivo del registro público y la reautenticación única, y P09.H la validación integral. [Evidencia](course-coverage.md)
+
+## P09.B · Persistencia y migración verificadas
+
+P09.B validó `h608push01 → p09b01_admin` en PostgreSQL 18 exclusivo. Se comprobaron tanto esquema vacío como fixtures históricos, restauración, equivalencia de membresía por UUID y concurrencia de ADMIN, folios, tokens y cupos. El downgrade solo se ensayó con éxito en esquema vacío y se bloqueó con datos. [Evidencia](course-coverage.md)
+
+Al cierre de P09.B, P09.C quedaba pendiente de autorización. Debe integrar guards, sesiones, membresía y operaciones ADMIN con el contrato aprobado. P09.D y P09.G conservan el orden y las condiciones aprobadas. El registro actual permanece operativo bajo sus reglas existentes. No se aplicó la migración a fittrack_dev ni a producción.
+
+## P09 · Línea administrativa
+
+P09.0: auditoría completada en solo lectura. P09.A: especificación completada. P09.A.1: formalización aprobada y preparada en worktree independiente FitTrack-P09, rama feat/p09-admin-activation, desde 24239a1e19fe8392ca53513031a746f6df1c16c0. Los seis cambios preexistentes de pruebas pertenecen a fix/validation-regressions. No se publican ni se incorporan aquí. [Decisiones](decisions.md)
+
+| Etapa pendiente | Archivos candidatos y dependencia | Pruebas y criterio de salida |
+|---|---|---|
+| P09.B · Datos y migración | users, membresía, Alembic, gym_admin.py; requiere revisión documental y autorización específica. | Ensayar en PostgreSQL aislado desde h608push01. Comparar permisos, identidades, historial y FK. Probar ADMIN único, folios y cupos concurrentes y restauración. |
+| P09.C · Backend y autorización | auth, seguridad, dependencias, E19 y admin; requiere B. | Matriz de roles, 401/403, sesiones revocadas, acciones con motivo, aislamiento e idempotencia. |
+| P09.D · Activación y correo | Token, páginas HTML, configuración pública y puerto de correo; requiere datos y API. | Reloj y proveedor falsos, GET inocuo, POST atómico, E44 con prueba poscommit, reenvío y carreras. Seleccionar proveedor en esta etapa. |
+| P09.E · Diseño visual | Inventario y especificaciones ADMIN/WEB/EMAIL/AUTH; puede avanzar en paralelo tras revisión de A.1. | Revisar cuatro referencias nuevas, estados, contraste, teclado y accesibilidad. |
+| P09.F · Android ADMIN | Feature administrativo, navegación, Auth, Contáctame y guardas de efectos por rol; depende de C/E y contrato web de D. | UseCases/ViewModels, MockWebServer, Compose y alta contra API aislada con sesión ADMIN intacta. |
+| P09.G · Corte del registro | Backend auth/register, CLI de invitaciones, Login y rutas Android; depende de B–F y ensayo. | Cerrar alta pública en todas las instancias en el mismo corte que habilita el modelo nuevo; deshabilitar emisión, mantener historial, responder 410 a clientes antiguos y reautenticar sesiones anteriores. Un rollback no reabre el alta pública. |
+| P09.H · Validación integral | Suites aisladas, Android/web y documentos de cobertura; requiere flujo desplegable en entorno de prueba. | E2E con datos controlados, preservación, concurrencia y regresión deportiva. TLS y validaciones físicas por separado; no sumar reportes parciales como suite integral. |
+
+Se preservan V03, entrega real FCM y validación integral de C07, confirmación física de C08, excepción C05 de BiometricViewModel, HTTPS público, evidencia de participación del equipo y condiciones de redistribución OMS. Ninguna etapa P09.B–H se ha iniciado.
+
 ## V01.F · Revisión de cierre
 
 El usuario realizó V01.F.1 en su teléfono y reportó correcciones focalizadas de contacto, pasos y opiniones. En V01.F.2 las decisiones y reglas vigentes prevalecen sobre los mockups. Se excluye 03.G, se adapta el conteo visible de 03 y 24 y se separa la opinión confirmada de su aviso temporal.

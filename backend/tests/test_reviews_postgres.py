@@ -99,7 +99,7 @@ def test_parallel_put_and_sql_constraints(assigned):
 
 @pytest.mark.parametrize("operation",["end","change","deactivate","complete"])
 def test_review_races(assigned,operation):
-    from app.invitations.service import deactivate_user
+    from tests.legacy_accounts import deactivate_user
     g,rel=assigned
     if operation=="complete":r=create(assigned)
     else:complete(assigned)
@@ -163,7 +163,7 @@ def test_authorization_and_foreign_experience(assigned):
     from datetime import datetime,timedelta,timezone
     from app.core.config import Settings
     from app.invitations.model import GymInvitation
-    from app.invitations.service import deactivate_user
+    from tests.legacy_accounts import deactivate_user
     g,rel=assigned;complete(assigned)
     # Own completion cannot authorize a different athlete or trainer.
     assert call(g,"get",path(g)+"/me","b").json()["eligible"] is False
@@ -195,14 +195,14 @@ def test_review_commit_failure_rolls_back(assigned,monkeypatch):
 
 
 def test_revoked_membership_and_cancelled_experience(assigned):
-    from app.invitations.model import GymInvitation
+    from app.admin.model import SportAuthorization
     g,rel=assigned;r=create(assigned)
     assert call(g,"post","/coaching/relationships/"+rel["id"]+"/end").status_code==200
     link(g)
     assert call(g,"get",path(g)+"/me").json()["eligible"] is False
     with Session(g[2]) as db:
-        item=db.scalar(select(GymInvitation).where(GymInvitation.consumed_by==UUID(rel["athlete"]["id"])))
-        item.consumed_by=None;item.consumed_at=None;db.commit()
+        db.delete(db.get(SportAuthorization, UUID(rel["athlete"]["id"])))
+        db.commit()
     assert call(g,"get",path(g)).json()["error"]["code"]=="MEMBERSHIP_REQUIRED"
 
 
@@ -222,7 +222,8 @@ def test_review_migration_safe_boundary(database):
             command.downgrade(cfg,"d603direct02")
             command.upgrade(cfg,"head")
             command.check(cfg)
-            # The migration refuses a destructive downgrade before any DROP.
+            command.downgrade(cfg, "h608push01")
+            # Verify the historical review guard independently of the newer P09 guard.
             for role in ["ATHLETE","TRAINER"]:
                 c.execute(text("INSERT INTO users (id,name,username,email,password_hash,role,is_active,created_at,updated_at) VALUES (:id,:name,:name,:email,'test-only',:role,true,now(),now())"),
                     {"id":uuid4(),"name":role,"email":role+"@example.com","role":role})

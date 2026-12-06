@@ -12,7 +12,7 @@ from tests.test_auth_postgres import database, api
 from tests.test_coaching_postgres import gym, call, link, send
 from app.routines.model import Routine, Exercise, RoutineCompletion
 from app.routines import service as s
-from app.invitations.service import deactivate_user
+from tests.legacy_accounts import deactivate_user
 
 @pytest.fixture
 def assigned(gym):
@@ -109,6 +109,42 @@ def test_completion_idempotent_and_immutable(assigned):
     assert call(g,"put",path,"t",json=update_body(first.json())).json()["error"]["code"]=="ROUTINE_NOT_EDITABLE"
     assert call(g,"delete",path,"t",params={"expected_revision":2}).json()["error"]["code"]=="ROUTINE_NOT_DELETABLE"
     with Session(g[2]) as db: assert len(list(db.scalars(select(RoutineCompletion).where(RoutineCompletion.routine_id==UUID(r["id"])))))==1
+
+def test_individual_exercise_progress_is_idempotent_and_preserves_history(assigned):
+    gym, _ = assigned
+    item = create(assigned)
+    path = "/routines/" + item["id"]
+    first, last = item["exercises"]
+    def mark(exercise, who="a"):
+        return call(gym, "put", f"{path}/exercises/{exercise}/complete", who)
+    assert mark(first["id"], "t").status_code == 403
+    assert mark(first["id"], "b").status_code == 404
+    assert mark(uuid4()).status_code == 404
+    partial = mark(first["id"])
+    assert partial.status_code == 200 and partial.headers["X-Routine-Completion-Created"] == "false"
+    assert partial.json()["status"] == "PENDING" and partial.json()["completed_at"] is None
+    assert partial.json()["exercises"][0]["completed_at"]
+    assert partial.json()["exercises"][1]["completed_at"] is None
+    assert mark(first["id"]).json() == partial.json()
+    edited = call(gym, "put", path, "t", json=update_body(partial.json()) | {"name": "Título actualizado"})
+    assert edited.status_code == 200 and edited.json()["exercises"][0] == partial.json()["exercises"][0]
+    other = edited.json()["exercises"][1]["id"]
+    with ThreadPoolExecutor(2) as executor:
+        replies = list(executor.map(lambda _: mark(other), range(2)))
+    assert all(reply.status_code == 200 and reply.json()["status"] == "COMPLETED" for reply in replies)
+    assert sorted(reply.headers["X-Routine-Completion-Created"] for reply in replies) == ["false", "true"]
+    assert all(exercise["completed_at"] for exercise in replies[0].json()["exercises"])
+
+
+def test_future_or_cancelled_routine_does_not_accept_exercises(assigned):
+    gym, relationship = assigned
+    future = create(assigned, days=1)
+    path = f"/routines/{future['id']}/exercises/{future['exercises'][0]['id']}/complete"
+    assert call(gym, "put", path).status_code == 409
+    assert call(gym, "post", f"/coaching/relationships/{relationship['id']}/end").status_code == 200
+    assert call(gym, "put", path).status_code == 404
+    assert call(gym, "get", "/routines/" + future["id"], "t").json()["status"] == "CANCELLED"
+
 
 @pytest.mark.parametrize("days",[-1,1])
 def test_completion_dates(assigned,days,monkeypatch):
@@ -246,7 +282,7 @@ def test_migration_roundtrip_schema(database):
             cfg=Config("alembic.ini");cfg.attributes["connection"]=c
             command.upgrade(cfg,"b601coaching01")
             command.upgrade(cfg,"head")
-            assert c.scalar(text("select version_num from alembic_version"))=="h608push01"
+            assert c.scalar(text("select version_num from alembic_version"))=="p10b1_exercises"
             command.check(cfg)
             with pytest.raises(RuntimeError,match="Downgrade bloqueado"):
                 command.downgrade(cfg,"b601coaching01")
@@ -262,14 +298,14 @@ def test_completion_rejects_client_body(assigned):
 def test_expired_jwt_and_membership(assigned):
     import jwt
     from app.core.config import Settings
-    from app.invitations.model import GymInvitation
+    from app.admin.model import SportAuthorization
     g,_=assigned
     now=datetime.now(timezone.utc)
     token=jwt.encode({"sub":g[1]["a"]["user"]["id"],"iat":now-timedelta(hours=2),"exp":now-timedelta(hours=1),"iss":"fittrack-api","aud":"fittrack-clients"},Settings().jwt_secret_key.get_secret_value(),algorithm="HS256")
     assert g[0].get("/api/v1/routines",headers={"Authorization":"Bearer "+token}).status_code==401
     with Session(g[2]) as db:
-        invite=db.scalar(select(GymInvitation).where(GymInvitation.consumed_by==UUID(g[1]["a"]["user"]["id"])))
-        invite.consumed_by=None;invite.consumed_at=None;db.commit()
+        db.delete(db.get(SportAuthorization, UUID(g[1]["a"]["user"]["id"])))
+        db.commit()
     assert call(g,"get","/routines").json()["error"]["code"]=="MEMBERSHIP_REQUIRED"
 
 def test_database_date_uniqueness_without_service(assigned):

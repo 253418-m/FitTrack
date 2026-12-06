@@ -4,6 +4,7 @@ from math import ceil
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth.dependencies import revalidate_session
 from app.contact.limits import ContactLimitSettings, contact_settings
 from app.contact.model import ContactMessage
 from app.contact.schemas import ContactReceipt, ContactRequest
@@ -14,6 +15,7 @@ from app.users.model import User, utc_now
 def enforce_contact_limit(db: Session, sender: User, settings: ContactLimitSettings):
     # Serialize submissions for one account, including the subsequent insert.
     db.execute(select(User.id).where(User.id == sender.id).with_for_update()).scalar_one()
+    revalidate_session(db)
     now = utc_now()
     waits = []
     for window, maximum in (

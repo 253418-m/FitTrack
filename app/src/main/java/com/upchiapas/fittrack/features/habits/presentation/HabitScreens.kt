@@ -20,11 +20,17 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.upchiapas.fittrack.core.designsystem.components.*
 import com.upchiapas.fittrack.features.habits.domain.*
+import com.upchiapas.fittrack.features.routines.domain.Routine
+import com.upchiapas.fittrack.features.routines.domain.RoutineAccess
+import com.upchiapas.fittrack.features.routines.presentation.AthleteRoutinePhase
+import com.upchiapas.fittrack.features.routines.presentation.AthleteRoutineState
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable fun HabitRoute(vm:HabitViewModel,accountId:String,
- steps:com.upchiapas.fittrack.features.steps.presentation.StepViewModel?=null,openSteps:()->Unit={},routineContent:(@Composable ()->Unit)?=null){
+ steps:com.upchiapas.fittrack.features.steps.presentation.StepViewModel?=null,openSteps:()->Unit={},routineContent:(@Composable ()->Unit)?=null,
+ routineState:AthleteRoutineState?=null, sessionGeneration:Long?=null, onBusinessDate:(LocalDate)->Unit={}){
  val state by vm.state.collectAsStateWithLifecycle()
  val stepState=steps?.state?.collectAsStateWithLifecycle()?.value
  val owner=LocalLifecycleOwner.current
@@ -35,12 +41,28 @@ import java.util.Locale
   owner.lifecycle.addObserver(observer)
   onDispose{owner.lifecycle.removeObserver(observer);vm.leave()}
  }
- HabitScreen(if(state.accountId==accountId)state else HabitUiState(loading=true),vm::edit,{vm.submit()},vm::refresh,vm::checkResult,vm::acknowledge,stepState?.takeIf{it.scope?.accountId==accountId},openSteps,routineContent=routineContent)
+ val privateState=if(state.accountId==accountId && (sessionGeneration==null || state.sessionGeneration==sessionGeneration))state else HabitUiState(loading=true)
+ LaunchedEffect(privateState.civilDate) { privateState.civilDate?.let(onBusinessDate) }
+ val scoped = routineState?.takeIf {
+  it.ownerId==accountId && it.sessionGeneration==sessionGeneration &&
+   it.todayDate!=null && it.todayDate==privateState.confirmed?.date && it.todayDate==privateState.civilDate
+ }
+ val routines = when {
+  routineState==null -> emptyList()
+  scoped==null -> null
+  scoped.noActiveRelationship -> emptyList()
+  scoped.access in setOf(RoutineAccess.OfflineNoCache,RoutineAccess.Revoked) -> null
+  scoped.today.phase in setOf(AthleteRoutinePhase.Content,AthleteRoutinePhase.Empty) -> scoped.today.value.orEmpty()
+  else -> null
+ }
+ HabitScreen(privateState,vm::edit,{vm.submit()},vm::refresh,vm::checkResult,vm::acknowledge,
+  stepState?.takeIf{it.scope?.accountId==accountId},openSteps,routineContent=routineContent,
+  routines=routines,routinesCached=scoped?.access in setOf(RoutineAccess.OfflineCached,RoutineAccess.OfflineCachedEmpty))
 }
 @Composable fun HabitScreen(state:HabitUiState,edit:(Int,Boolean)->Unit={_,_->},save:()->Unit={},
  refresh:()->Unit={},check:()->Unit={},acknowledge:(Boolean)->Unit={},
  steps:com.upchiapas.fittrack.features.steps.domain.StepState?=null,openSteps:()->Unit={},
- routineContent:(@Composable ()->Unit)?=null){
+ routineContent:(@Composable ()->Unit)?=null,routines:List<Routine>?=emptyList(),routinesCached:Boolean=false){
  var saveDialog by remember{mutableStateOf(false)}
  val confirmed=state.confirmed
  LaunchedEffect(confirmed?.date,confirmed?.id){saveDialog=false}
@@ -89,14 +111,21 @@ import java.util.Locale
    }
   }
   confirmed?.let{day->
+   val progress=dailyProgress(day,state.summary?.totalHabits ?: 4,state.accountId,routines)
    HabitPanel{
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
      Text("Progreso del día",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
-     Text("${day.completedCount} de 4",style=MaterialTheme.typography.bodySmall,color=FitTrackColors.TextSecondary)
+     if(progress!=null) Text("${progress.completed} de ${progress.total}",style=MaterialTheme.typography.bodySmall,color=FitTrackColors.TextSecondary)
     }
-    LinearProgressIndicator(progress={day.progressPercent/100f},modifier=Modifier.fillMaxWidth().height(8.dp),
-     color=if(day.goalReached)FitTrackColors.Success else FitTrackColors.Primary,trackColor=FitTrackColors.SurfaceElevated)
-    Text("${day.completedCount} de 4 hábitos completados · ${day.progressPercent}%",style=MaterialTheme.typography.bodySmall,color=FitTrackColors.TextSecondary)
+    if(progress==null) {
+     Text("Progreso diario pendiente de verificar las rutinas.",style=MaterialTheme.typography.bodySmall)
+    } else {
+     LinearProgressIndicator(progress={progress.percent/100f},modifier=Modifier.fillMaxWidth().height(8.dp),
+      color=if(day.goalReached)FitTrackColors.Success else FitTrackColors.Primary,trackColor=FitTrackColors.SurfaceElevated)
+     val label=if(progress.includesRoutine)"tareas completadas" else "hábitos completados"
+     Text("${progress.completed} de ${progress.total} $label · ${progress.percent}%",style=MaterialTheme.typography.bodySmall,color=FitTrackColors.TextSecondary)
+     if(routinesCached) Text("Progreso con las rutinas guardadas de la última sincronización.",style=MaterialTheme.typography.bodySmall)
+    }
     Text(if(day.goalReached)"Meta diaria alcanzada: al menos 3 de 4." else "Meta diaria: al menos 3 de 4 hábitos.",style=MaterialTheme.typography.bodySmall)
     if(!day.exists)Text("Aún no hay registro de hoy. Puedes comenzar con tus hábitos.")
    }

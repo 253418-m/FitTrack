@@ -13,6 +13,7 @@ import com.upchiapas.fittrack.features.auth.domain.*
 import com.upchiapas.fittrack.features.auth.presentation.*
 import kotlinx.serialization.Serializable
 import com.upchiapas.fittrack.features.coaching.presentation.*
+import com.upchiapas.fittrack.features.admin.presentation.AdminNavigation
 import com.upchiapas.fittrack.features.biometrics.presentation.BiometricSettings
 import com.upchiapas.fittrack.features.biometrics.presentation.BiometricViewModel
 import com.upchiapas.fittrack.features.biometrics.presentation.BiometricHost
@@ -22,8 +23,6 @@ import com.upchiapas.fittrack.features.biometrics.domain.BiometricPurpose
 import com.upchiapas.fittrack.features.biometrics.domain.BiometricAvailability
 import com.upchiapas.fittrack.features.contact.presentation.ContactScreen
 
-@Serializable data object LoginDestination
-@Serializable data object RegisterDestination
 @Serializable data object AthleteCoachingDestination
 @Serializable data object StepDestination
 @Serializable data object AthleteHome
@@ -43,9 +42,20 @@ internal fun FitTrackApp(
     biometricViewModel: @Composable () -> BiometricViewModel = { hiltViewModel() }
 ) {
     val session by root.state.collectAsStateWithLifecycle()
-    val biometrics = biometricViewModel()
     val ready by root.ready.collectAsStateWithLifecycle()
+    val biometrics = biometricViewModel()
     BiometricHost(biometrics, initializing = !ready, authenticated = session is SessionState.Authenticated)
+    val admin = (session as? SessionState.Authenticated)?.takeIf { it.user.role == Role.ADMIN }
+    if (ready && admin != null) {
+        key(admin.user.id, admin.generation) {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Box(Modifier.safeDrawingPadding()) {
+                    AdminNavigation(admin.user, admin.generation, root::closeSession, root::signOut, biometrics)
+                }
+            }
+        }
+        return
+    }
     Surface(Modifier.fillMaxSize().safeDrawingPadding(), color = MaterialTheme.colorScheme.background) {
         if (!ready) SessionScreen(true) else when (val current = session) {
             SessionState.Restoring -> SessionScreen(true)
@@ -57,7 +67,10 @@ internal fun FitTrackApp(
                 PublicNavigation(current.error, authViewModel, biometrics, true, root::signOut)
             }
             is SessionState.Authenticated -> key(current.user.id, current.generation) {
-                PrivateNavigation(current.user, root::closeSession, root::signOut, biometrics)
+                when (current.user.role) {
+                    Role.ATHLETE, Role.TRAINER -> PrivateNavigation(current.user, current.generation, root::closeSession, root::signOut, biometrics)
+                    Role.ADMIN -> SessionScreen(true)
+                }
             }
         }
     }
@@ -81,27 +94,15 @@ private fun PublicNavigation(
     forget: () -> Unit
 ) {
     val access by biometrics.state.collectAsStateWithLifecycle()
-    val nav = rememberNavController()
-    NavHost(nav, LoginDestination) {
-        composable<LoginDestination> {
-            val vm = authViewModel()
-            val state by vm.state.collectAsStateWithLifecycle()
-            DisposableEffect(Unit) { onDispose { vm.clear() } }
-            AuthScreen(state, false, vm::editLogin, vm::editRegister, { vm.submit(false) },
-                { vm.clear(); nav.navigate(RegisterDestination) }, error, biometricBusy = access.busy) {
-                if (remembered) BiometricLoginActions(access, { biometrics.request(BiometricPurpose.Unlock) }, forget, state.loading)
-            }
-        }
-        composable<RegisterDestination> {
-            val vm = authViewModel()
-            val state by vm.state.collectAsStateWithLifecycle()
-            DisposableEffect(Unit) { onDispose { vm.clear() } }
-            AuthScreen(state, true, vm::editLogin, vm::editRegister, { vm.submit(true) }, { vm.clear(); nav.popBackStack() })
-        }
+    val vm = authViewModel()
+    val state by vm.state.collectAsStateWithLifecycle()
+    DisposableEffect(vm) { onDispose { vm.clear() } }
+    AuthScreen(state, vm::editLogin, vm::submit, error, biometricBusy = access.busy) {
+        if (remembered) BiometricLoginActions(access, { biometrics.request(BiometricPurpose.Unlock) }, forget, state.loading)
     }
 }
 @Composable
-private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Unit, biometrics: BiometricViewModel) {
+private fun PrivateNavigation(user: User, generation: Long, onLogout: () -> Unit, forget: () -> Unit, biometrics: BiometricViewModel) {
     com.upchiapas.fittrack.features.notifications.presentation.NotificationPermissionPrompt()
     val biometricState by biometrics.state.collectAsStateWithLifecycle()
     var confirmForget by remember { mutableStateOf(false) }
@@ -190,7 +191,12 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Un
                 { trainerTab = 2; nav.popBackStack<TrainerHome>(false) })
         }
     }) { padding ->
-    NavHost(nav, if (user.role == Role.ATHLETE) AthleteHome else TrainerHome,
+    val start = when (user.role) {
+        Role.ATHLETE -> AthleteHome
+        Role.TRAINER -> TrainerHome
+        Role.ADMIN -> error("Administrative sessions require their own graph")
+    }
+    NavHost(nav, start,
         modifier = Modifier.fillMaxSize().padding(padding)) {
         if (user.role == Role.ATHLETE) composable<AthleteHome> {
             val routineVm: com.upchiapas.fittrack.features.routines.presentation.AthleteRoutineViewModel = hiltViewModel(viewModelStoreOwner = coachingOwner)
@@ -201,11 +207,16 @@ private fun PrivateNavigation(user: User, onLogout: () -> Unit, forget: () -> Un
                     routineVm, athleteTab == 0, user.name, { nav.navigate(SettingsDestination) },
                     refreshHabits = habitVm::refresh,
                     viewTrainer = ::openCoaching,
-                    todayContent = { routineContent ->
+                    accountId = user.id,
+                    generation = generation,
+                    todayContent = { routineState, routineContent ->
                         com.upchiapas.fittrack.features.habits.presentation.HabitRoute(
                             habitVm, user.id, stepVm,
                             openSteps = { nav.navigate(StepDestination) { launchSingleTop = true } },
-                            routineContent = routineContent
+                            routineContent = routineContent,
+                            routineState = routineState,
+                            sessionGeneration = generation,
+                            onBusinessDate = { if (it != routineState.todayDate) routineVm.refresh(force = true) }
                         )
                     }
                 )

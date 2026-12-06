@@ -1,5 +1,44 @@
 # Procesos de negocio · FitTrack v6.1
 
+## P10.B.1 · Rutinas en Hoy
+
+Los procesos deportivos de rutinas y hábitos comparten la vista Hoy. Desde el detalle, el atleta confirma ejercicios. El servicio completa la rutina al confirmar el último y registra un solo cumplimiento. La rutina cancelada o eliminada queda fuera de Hoy según la visibilidad vigente. La meta de hábitos y su seguimiento semanal conservan las reglas actuales.
+
+## P09.G · Incorporación por PN04
+
+En el código actualizado, ADMIN registra una cuenta deportiva por E36. La persona activa su cuenta en web y luego usa el Login común. Una cuenta pendiente ya ocupa plaza y las invitaciones históricas dejan de reservarla. La autorización para P01, P02 y P03 consulta la evidencia persistida. Los usuarios históricos mantienen su identidad y sus derechos previos. [Historias y trazabilidad](user-stories.md)
+
+## P09.A.1 · PN04 y matriz de roles aprobada para P09.G
+
+Se incorporará **PN04 · Administración y activación de usuarios**. Los procesos **P01** (selección y vinculación de entrenador), **P02** (gestión de rutinas) y **P03** (seguimiento diario) mantienen sus IDs, actores y reglas deportivas. Hasta P09.G, la matriz v6.1 inferior describe el comportamiento operativo.
+
+| Permiso con sesión válida | ADMIN | ATHLETE | TRAINER |
+|---|---|---|---|
+| Login común, identidad propia, logout | Sí | Sí | Sí |
+| Ajustes | Identidad, Contáctame y logout | Ajustes vigentes | Ajustes vigentes |
+| Contáctame | Formulario por E19 e Intents | Formulario por E19 e Intents | Formulario por E19 e Intents |
+| Resumen, alta, búsqueda, detalle, reenvío, baja y reactivación | Solo sobre ATHLETE/TRAINER | — | — |
+| Catálogo, vínculo y capacidad individual | — | Consulta autorizada y selección/cambio/fin propios | Capacidad y atletas propios |
+| Rutinas y cumplimiento | — | Lee y completa lo propio según vínculo | CRUD autorizado de rutinas propias, consulta de cumplimiento e historial |
+| Opiniones | — | Consulta, publica y edita la propia si es elegible | Lee recibidas propias |
+| Hábitos, pasos y recordatorio | — | Datos propios, preferencias y permisos vigentes | — |
+| Calculadora | — | Sí | Sí |
+| Registro FCM deportivo y biometría | — | Sí, con reglas propias vigentes | Sí, con reglas propias vigentes |
+
+Login y activación son públicos, esta última exige un enlace de la cuenta pendiente. Las rutas protegidas requieren ACTIVE y versión de sesión válida. Responder 401 por sesión inválida, vencida o revocada y 403 por rol, membresía o permiso insuficientes. Los recursos deportivos comprueban autorización y propiedad o vínculo cuando corresponda. Las cuentas activas sin evidencia deportiva siguen usando solo las operaciones que ya estaban autorizadas. El operador CLI es una función privada, no un cuarto rol.
+
+### PN04 · Administración y activación de usuarios
+
+**Objetivo y valor.** Dar acceso a personas cuya inscripción o contratación ya validó el gimnasio. La entidad controla cupos y altas, y cada persona establece sus propias credenciales.
+
+**Actores y precondiciones.** ADMIN activo aprovisionado por un operador mediante CLI, destinatario ATHLETE/TRAINER y proveedor de correo. Alta requiere validación previa del gimnasio, sesión ADMIN, correo único y cupo. Datos: nombre, correo y rol. El backend asigna UUID y folio.
+
+**Flujo principal.** ADMIN entra por Login común, registra desde Android, el backend confirma una cuenta pendiente sin credenciales y reserva cupo. Se emite el enlace y se intenta el correo tras confirmar la transacción. El destinatario visita la web, establece credenciales y activa mediante POST. Después inicia sesión manualmente en Android.
+
+**Alternativas y excepciones.** ADMIN puede buscar y consultar detalle. Enlace vencido o correo fallido/desconocido se recuperan por reenvío sobre la misma cuenta. Datos inválidos, correo ocupado o cupo agotado bloquean el alta. Un token inválido, usado o revocado bloquea la activación. Un username ocupado o contraseñas distintas permiten corregir mientras el token siga vigente. La baja y la reactivación requieren confirmación y motivo. Reactivar sin credenciales devuelve a pendiente, con reenvío explícito.
+
+**Postcondiciones.** Se conserva la identidad y el historial. La baja libera cupo, revoca sesiones y enlaces, desasocia FCM y termina vínculos conforme a P01/P02, cancelando solo rutinas elegibles de hoy o futuras sin cumplimiento. Reactivar no restaura vínculos ni JWT ni añade membresía histórica. [Estados y cupos](data-model.md) · [Decisiones](decisions.md) · [Historias](user-stories.md)
+
 ## P03.A · Flujo backend operativo
 Consultar día propio → ausencia confirmada o registro → crear con esperados null o corregir tres hábitos manuales con UUID/revisión → commit → estado confirmado. Pasos se sincronizan por E34 como total acumulado monotónico; meta tres de cuatro, rutina independiente. Solo hoy es mutable. Conflicto: recargar E22 antes de decidir, sin reenvío automático. Android cambia de fecha automáticamente en America/Merida y conserva el historial. El DELETE condicionado queda disponible por compatibilidad. Sin entrenador puede registrarse; TRAINER no accede. Reglas de racha y contratos en [API](api-contract.md); UI/sensor pendientes P03.B/hardware.
 

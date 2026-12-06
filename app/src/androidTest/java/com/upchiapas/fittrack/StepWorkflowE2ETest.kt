@@ -64,6 +64,9 @@ class StepWorkflowE2ETest {
         runCatching{node.performScrollTo()}
         node.assertIsEnabled().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick){it()}
     }
+    private fun clickIcon(label: String) {
+        rule.onNode(hasContentDescription(label) and hasClickAction()).performScrollTo().performClick()
+    }
     private fun toggleAutomatic() {
         rule.onNodeWithContentDescription("Seguimiento automático").performScrollTo().performClick()
     }
@@ -101,8 +104,8 @@ class StepWorkflowE2ETest {
             rule.onNodeWithContentDescription(label).performScrollTo().performClick()
         }
         click("Guardar hábitos");click("Confirmar guardado")
-        waitText("2 de 4 hábitos confirmados · 50%")
-        click("Ver seguimiento de pasos");waitText("Seguimiento de pasos")
+        waitText("2 de 4 hábitos completados · 50%")
+        clickIcon("Ver seguimiento de pasos");waitText("Seguimiento de pasos")
         awaitState{it.scope!=null && it.summaryFresh}
         toggleAutomatic();awaitState{it.active && sensor.collectors==1}
         sample(10000,1);awaitState{it.observed==0}
@@ -127,10 +130,12 @@ class StepWorkflowE2ETest {
         rule.onAllNodesWithText("Hoy").onFirst().performScrollTo()
         saveStepEvidence("p05a-e2e-fake-sensor-today",rule.onRoot())
         rule.onNodeWithText("Restablecer progreso de hoy").assertDoesNotExist()
-        click("Ver seguimiento de pasos")
+        clickIcon("Ver seguimiento de pasos")
         toggleAutomatic();awaitState{!it.active}
         assertEquals(8120,repository!!.state.value.observed)
-        rule.onNodeWithContentDescription("Volver a Hoy").performClick();click("Configuración");click("Cerrar sesión")
+        rule.onNodeWithContentDescription("Volver a Hoy").performClick()
+        clickIcon("Configuración")
+        click("Cerrar sesión")
         rule.onAllNodesWithText("Cerrar sesión").onLast().performClick()
         waitText("Iniciar sesión");awaitState{it.scope==null && it.observed==0}
         rule.waitUntil(30000){context.getSharedPreferences("private_steps",Context.MODE_PRIVATE).all.isEmpty()}

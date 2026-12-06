@@ -59,3 +59,12 @@ def complete(id: UUID, response: Response, user=Depends(athlete), db: Session=De
     db.commit()
     response.headers[COMPLETION_CREATED_HEADER] = "true" if created else "false"
     return result
+
+@router.put("/{id}/exercises/{exercise_id}/complete", response_model=RoutineResponse,
+            dependencies=[Depends(no_body)], summary="Confirmar ejercicio; el último completa la rutina")
+def complete_exercise(id: UUID, exercise_id: UUID, response: Response,
+                      user=Depends(athlete), db: Session = Depends(get_db)):
+    result, created = s.complete(db, user.id, id, exercise_id=exercise_id)
+    db.commit()
+    response.headers[COMPLETION_CREATED_HEADER] = "true" if created else "false"
+    return result

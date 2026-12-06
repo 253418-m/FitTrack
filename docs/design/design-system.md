@@ -1,5 +1,15 @@
 # Sistema de diseño · FitTrack v5.0
 
+## P09.E · ADMIN y activación
+
+La [especificación P09.E](p09-admin-ui-spec.md) enlaza los mockups verificados y asigna componentes, estados y contratos. Android conserva `FitTrackBrandMark`, las formas y la tipografía del tema. La web usa el SVG de marca actualizado de 179 × 60, sin solicitudes externas. El correo conserva «FitTrack Gym» en texto para clientes que omiten SVG. P09.E.1 verificó en Figma el Login actualizado, ADMIN-04 a ADMIN-08 y EMAIL-01. Los pictogramas de activación confirmada y enlace no disponible acompañan sus mensajes textuales.
+
+## P09.A.1 · Aplicación del sistema visual a ADMIN y activación
+
+Especificación objetivo aprobada. Los tokens efectivos inspeccionados en Color.kt son fondo #141414, superficies #202020 y #292929, rojo de marca #DC2626 y acento de texto #FF7777. Mantener tipografía, espaciado, formas, iconografía y uso semántico de color. Reutilizar core/designsystem y ui/theme. ADMIN usa el Scaffold y navegación existente con Inicio, Usuarios y Registrar, y accede a Ajustes desde el encabezado.
+
+Campos, botones, tarjetas, diálogos y feedback comparten el comportamiento de carga, vacío, error recuperable, reintento, validación, confirmación y éxito. Motivo obligatorio en diálogos de baja y reactivación. Ajustes ADMIN incluye identidad, Contáctame y logout. Mantener etiquetas y estados accesibles, foco de error, teclado e insets, contraste y objetivos táctiles Android de al menos 48 dp. La página web debe responder a móvil y escritorio, con recursos del mismo origen. Usar las referencias vigentes como guía para componentes y comprobar las cuatro imágenes nuevas en P09.E. [Inventario P09](mockup-inventory.md) · [Decisiones](../decisions.md)
+
 ## Objetivo y referencias
 
 Base Compose reutilizable para las futuras pantallas de atleta y entrenador. Se consultaron estructuralmente los SVG de inicio de sesión, Hoy y preferencias; se visualizaron PNG de inicio de sesión, Hoy, preferencias y búsqueda. El PDF aprobado `MockupsFitTrack.pdf` está disponible en el directorio hermano `FitTrack-references`; su mapeo de páginas procede del contexto aprobado. No se importan mockups completos ni código web.

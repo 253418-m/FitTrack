@@ -185,11 +185,11 @@ def test_migration_downgrade_refuses_to_drop_saved_messages(sender):
         assert connection.scalar(text("select current_database()")) == "fittrack_test"
         connection.rollback()
         config.attributes["connection"] = connection
-        with pytest.raises(RuntimeError, match="existing messages must be preserved"):
+        with pytest.raises(RuntimeError, match="would lose administrative data or assigned folios"):
             command.downgrade(config, "f605habits02")
         assert inspect(connection).has_table("contact_messages")
         assert connection.scalar(select(ContactMessage.id).where(ContactMessage.id == UUID(receipt.json()["id"])))
-        assert connection.scalar(text("select version_num from alembic_version")) == "h608push01"
+        assert connection.scalar(text("select version_num from alembic_version")) == "p10b1_exercises"
 
 
 def test_openapi_contract(sender):

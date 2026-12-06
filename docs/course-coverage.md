@@ -1,5 +1,54 @@
 # Cobertura académica FitTrack · v6.1
 
+## P09.H · Evidencia y límites de la entrega
+
+La [validación final](p09-final-validation.md) reúne evidencia de P01–P03 y PN04, las rutas de los tres roles, las pruebas PostgreSQL y Android, y el estado de C01–C09. El registro administrativo por E36 y la activación E42–E44 cuentan con trazabilidad. La interpretación docente de Register, la URL pública, las pruebas físicas y la publicación de las contribuciones permanecen como comprobaciones separadas.
+
+## P09.G · Evidencia del corte
+
+AUTH-01 valida credenciales y conserva el Login de los tres roles. El registro entregable corresponde a E36, alta administrativa seguida de activación web. Se mantiene Contáctame. Las suites históricas se cuentan solo cuando se ejecutan en esta etapa. [Plan y evidencia](development-plan.md)
+
+## P09.F · Aplicación Android ADMIN
+
+El módulo administrativo incorpora Compose y Material 3, ViewModel con StateFlow, casos de uso, repositorio, Retrofit y DTOs serializables, e inyección Hilt. Reutiliza la restauración de sesión y el manejo de 401 del núcleo. El filtro y la paginación se evalúan en el servidor y la información administrativa no se guarda en Room. [Mapa de arquitectura y pruebas](architecture.md)
+
+## P09.E · Evidencia de diseño
+
+La [especificación P09.E](design/p09-admin-ui-spec.md) contrasta los mockups administrativos con los DTO reales y documenta la inspección local del flujo web. Las referencias actualizadas de AUTH-01, ADMIN-04 a ADMIN-08 y EMAIL-01 siguen pendientes. La evidencia corresponde a diseño y web local. La implementación y las pruebas de Android ADMIN son posteriores.
+
+## P09.D · Evidencia de activación web y correo
+
+- 22 casos únicos de P09.D aprobados. El pase completo registró 21; el pase focalizado posterior probó el error HTML de indisponibilidad y repitió dos controles relacionados. Los 19 casos fuera de esa segunda selección ya estaban aprobados.
+- 91 regresiones de autenticación y P09.C aprobadas. Cero fallos u omisiones. Alembic current y heads reconocieron p09b01_admin y check no detectó cambios de esquema.
+- HTTP real por loopback para ATHLETE y TRAINER con SMTP local: alta pendiente, Login rechazado, captura de HTML y texto plano, activación, confirmación, Login posterior, identidad y folio conservados, permisos correctos y enlace usado rechazado.
+- SMTP TLS implícito local: certificado sintético no confiable rechazado y CA de prueba confiada explícitamente aceptada. Los casos SMTP separados verificaron rechazo y resultado incierto y ausencia de reenvío en un replay.
+- Chromium midió el formulario con los estilos del proyecto a 320 y 1440 px y verificó ancho, ausencia de desbordamiento horizontal y tamaño del botón. La comprobación de layout usó una plantilla sin token. Las imágenes nuevas de referencia siguen pendientes de revisión en P09.E.
+- PostgreSQL 18 aislado en 127.0.0.1:55419, con SCRAM y usuarios sintéticos. Los servidores temporales se detuvieron. No hay evidencia de HTTPS público ni entrega externa. Se conservan los pendientes académicos previos. [Contrato](api-contract.md) · [Plan](development-plan.md)
+
+## P09.C · Validación de backend aislado
+
+- **PostgreSQL:** clúster sintético PostgreSQL 18 en 127.0.0.1:55419. Se cotejó data_directory durante el arranque controlado. Las pruebas operaron mediante SCRAM, rol fittrack_p09_runner sin privilegios administrativos y bases exclusivas. Los servidores HTTP de prueba y el clúster se detuvieron al finalizar.
+- **Pruebas nuevas:** 17 casos únicos aprobados, 13 en el pase inicial satisfactorio y cuatro controles adicionales. Incluyen E35–E41, JWT versionado, revocación, roles, Contáctame, CLI, concurrencia, cupos, reserva antigua, idempotencia, fallo de correo, rollback y HTTP real por loopback con transporte falso.
+- **Regresiones:** 263 casos únicos aprobados, 254 en el pase amplio y los nueve restantes tras ajustar fixtures de rol, aislamiento CLI y límites históricos de downgrade. Incluye las 77 pruebas fuera de la selección de P09.B. La comprobación de regresión se hizo en esquemas dedicados; 148 casos quedaron fuera de la selección puntual de revalidación y 13 quedaron fuera de los cuatro controles adicionales. Estas selecciones no se suman como pruebas nuevas. Sin fallos ni omisiones pendientes en las selecciones ejecutadas.
+- **Migración previa:** 10 casos P09.B aprobados, incluido respaldo/restauración sintética. Alembic current y heads en p09b01_admin; check sin operaciones nuevas. OpenAPI expone siete operaciones administrativas JSON. La prueba TCP arrancó Uvicorn solo en loopback, validó OpenAPI y registró una cuenta sintética con el fake.
+- **Límites:** C03/C04/C09 reciben evidencia de backend. El modo aislado no acredita correo real, activación web, Android, HTTPS público o validación integral. Se mantienen pendientes C05, C07, C08 y la aceptación docente en los términos ya documentados.
+
+[Contrato](api-contract.md) · [Arquitectura y CLI](architecture.md)
+
+## P09.B · Evidencia técnica aislada
+
+- **Entorno:** Python 3.13.14, PostgreSQL 18 en clúster local separado, Alembic 1.20.1, SQLAlchemy 2.0.58 y psycopg 3.3.9. El rol de pruebas fue propietario de las bases aisladas, sin superusuario ni privilegios globales de creación, roles, replicación o bypass RLS.
+- **Migración:** se ejecutaron upgrade a h608push01, upgrade a p09b01_admin, current, heads y check. Alembic no detectó operaciones pendientes. El roundtrip a h608push01 con esquema vacío y la reaplicación aprobaron. Downgrade con datos bloqueado.
+- **Preservación:** se verificaron huellas de filas históricas, claves foráneas validadas, estados y folios esperados y equivalencia de membresía por usuario. Se restauró con pg_restore el pg_dump de h608push01 y se repitió la migración en la copia restaurada. Los datos eran sintéticos.
+- **Pruebas:** 10 casos P09.B y 16 regresiones focalizadas aprobadas. En la selección de regresión quedaron fuera 77 casos. Se adaptaron dos fixtures: identidad de fuente servidor sin editar el rol persistido y reducción de cupo reproducible con dos reservas. Las reejecuciones no se contabilizan como casos nuevos.
+- **Alcance:** C04 y C09 reciben evidencia aislada de PostgreSQL, migración y pruebas. Continúan pendientes API ADMIN, JWT versionado, web, correo, corte, HTTPS público, evidencia integral y confirmación física C08. [Modelo](data-model.md) · [Rúbrica](rubric-compliance.md)
+
+## P09.A.1 · Trazabilidad documental y evidencia
+
+P09.0 completó la auditoría. P09.A completó la especificación. P09.A.1 formaliza las decisiones aprobadas en la línea P09 y prepara la rama independiente. Estos hitos no acreditan ADMIN, activación web, correo transaccional, migración ni cambio del registro operativo. Se conservan los resultados focalizados y su alcance original. La especificación de PN04 y el mapa académico se consultan en [procesos](business-processes.md) y [rúbrica](rubric-compliance.md).
+
+Pendientes: V03 y validación integral; cierre C07 con evidencia de entrega FCM real y recorrido completo (se conserva la recepción reportada en [P08.D](push-notifications.md)); confirmación física C08 y vibración sin causa confirmada; corrección independiente de C05 por el uso directo de SessionRepository en BiometricViewModel; HTTPS público; evidencia de contribuciones de ambos integrantes y condiciones de redistribución OMS. Confirmar con el docente Register restringido a ADMIN y cotejar las cuatro referencias visuales en P09.E. Selección de proveedor de correo corresponde a P09.D. [Etapas](development-plan.md)
+
 ## Registro de revisión V01.F
 
 El usuario confirmó satisfactoriamente la revisión física focalizada V01.F.2.B y aprobó el refinamiento visual. Las comprobaciones automatizadas y físicas son evidencias independientes. Permanecen pendientes V03 de validación integral, D01 de despliegue AWS y HTTPS, F01 de auditoría final y las condiciones de redistribución OMS.

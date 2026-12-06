@@ -44,6 +44,7 @@ class UpdateRoutine(RoutineFields):
 class ExerciseResponse(ExerciseInput):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
+    completed_at: datetime | None = None
 
 class RoutineResponse(BaseModel):
     id: UUID

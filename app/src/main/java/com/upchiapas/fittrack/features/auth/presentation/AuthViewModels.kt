@@ -8,24 +8,23 @@ import javax.inject.Inject
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
-data class AuthUiState(val login: LoginInput = LoginInput(), val register: RegisterInput = RegisterInput(), val loading: Boolean = false, val error: AuthError? = null)
+data class AuthUiState(val login: LoginInput = LoginInput(), val loading: Boolean = false, val error: AuthError? = null)
 @HiltViewModel
-class AuthViewModel @Inject constructor(private val login: LoginUseCase, private val register: RegisterUseCase) : ViewModel() {
+class AuthViewModel @Inject constructor(private val login: LoginUseCase) : ViewModel() {
     private val mutable = MutableStateFlow(AuthUiState())
     val state = mutable.asStateFlow()
     private var pending: Job? = null
     fun editLogin(input: LoginInput) { if (!mutable.value.loading) mutable.update { it.copy(login = input, error = null) } }
-    fun editRegister(input: RegisterInput) { if (!mutable.value.loading) mutable.update { it.copy(register = input, error = null) } }
-    fun submit(registration: Boolean) {
+    fun submit() {
         if (mutable.value.loading) return
         val input = mutable.value
-        if (if (registration) !AuthValidation.valid(input.register) else !AuthValidation.valid(input.login)) {
+        if (!AuthValidation.valid(input.login)) {
             mutable.update { it.copy(error = AuthError.Validation) }; return
         }
         mutable.update { it.copy(loading = true, error = null) }
         pending = viewModelScope.launch {
             try {
-                if (registration) register(input.register) else login(input.login)
+                login(input.login)
                 mutable.value = AuthUiState()
             } catch (e: CancellationException) { throw e
             } catch (e: AuthFailure) { mutable.update { it.copy(error = e.reason) }

@@ -1,7 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from uuid import UUID
 import pytest
-from sqlalchemy import select,func
+from sqlalchemy import select, func, text
 from sqlalchemy.orm import Session
 from tests.test_habits import database, api, gym, h, save, call, path, body
 from app.habits import service as s
@@ -60,5 +60,7 @@ def test_downgrade_generation_protection(h):
     row=save(h).json();assert reset(h,row).status_code==204
     with h[2].connect() as c:
         tx=c.begin();cfg=Config("alembic.ini");cfg.attributes["connection"]=c
-        with pytest.raises(RuntimeError,match="Downgrade bloqueado"):command.downgrade(cfg,"f605habits01")
+        with pytest.raises(RuntimeError, match="would lose administrative data or assigned folios"):
+            command.downgrade(cfg, "f605habits01")
+        assert c.scalar(text("SELECT max(generation) FROM habit_reset_generations")) >= 1
         tx.rollback()

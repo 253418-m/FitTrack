@@ -31,7 +31,8 @@ class PushRuntime @Inject constructor(
     private val snapshot: SessionSnapshot,
     private val registration: DeviceRegistration,
     private val publisher: NoticePublisher,
-    private val reminders: ReminderWork
+    private val reminders: ReminderWork,
+    private val routineAssignments: com.upchiapas.fittrack.features.routines.domain.RoutineAssignments
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val tokens = MutableStateFlow<String?>(null)
@@ -41,7 +42,7 @@ class PushRuntime @Inject constructor(
         scope.launch {
             var previous: TokenSnapshot? = null
             sessions.state.collect { state ->
-                val next = (state as? SessionState.Authenticated)?.let { snapshot.current }
+                val next = (state as? SessionState.Authenticated)?.takeIf { it.user.role != Role.ADMIN }?.let { snapshot.current }
                 if (previous != next) {
                     previous?.let {
                         publisher.close(it)
@@ -60,7 +61,7 @@ class PushRuntime @Inject constructor(
             combine(sessions.state, ConnectivityMonitor(context).available, tokens) { state, online, token ->
                 Triple(state, online, token)
             }.collectLatest { (state, online, token) ->
-                if (state !is SessionState.Authenticated || !online) return@collectLatest
+                if (state !is SessionState.Authenticated || state.user.role == Role.ADMIN || !online) return@collectLatest
                 val active = snapshot.current?.takeIf { it.ownerId == state.user.id && it.generation == state.generation }
                     ?: return@collectLatest
                 repeat(3) { attempt ->
@@ -102,6 +103,7 @@ class PushRuntime @Inject constructor(
         val state = sessions.state.value as? SessionState.Authenticated ?: return
         if (state.generation != active.generation || state.user.id != active.ownerId) return
         val notice = Notice.remote(data, state.user.id, state.user.role) ?: return
+        if (notice == Notice.ROUTINE_ASSIGNED) routineAssignments.notify(state.user.id, state.generation)
         publisher.show(active, notice, data.getValue("event_id"))
     }
 

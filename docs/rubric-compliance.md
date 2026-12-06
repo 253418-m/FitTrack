@@ -1,5 +1,51 @@
 # Trazabilidad de la rúbrica · FitTrack v6.1
 
+## P09.H · Evaluación final de evidencia
+
+La [matriz C01–C09](p09-final-validation.md#matriz-de-unidad-4) conserva los pesos de la rúbrica oficial y separa pruebas aisladas, condiciones de integración y evidencia académica pendiente. P09.H corrige la dependencia directa de sesión de `BiometricViewModel` registrada anteriormente en C05.
+
+## P09.G · Cambio de alcance de registro
+
+C01–C04 conservan trazabilidad entre PN04, E36 y E42–E44. El alta pública por invitación queda retirada en el código local. La aceptación docente del alta administrativa, la comprobación operativa HTTPS, la entrega de correo externo y las evidencias físicas siguen pendientes. [Plan y evidencia](development-plan.md)
+
+## P09.F · Evidencia del módulo administrativo
+
+C01–C03 cuentan con el flujo administrativo Android, el Login de tres roles y Contáctame reutilizado. C04–C06 cuentan con la integración de E35–E41, casos de uso, Retrofit y sesión protegida. C07 excluye ADMIN del registro FCM y conserva los permisos deportivos. La evidencia de hardware C08, HTTPS público, entrega externa de correo y confirmación docente se mantiene como seguimiento independiente. [Arquitectura](architecture.md) · [Plan y evidencia](development-plan.md)
+
+## P09.E · Evidencia de presentación y trazabilidad
+
+C01 y C02 cuentan con el [mapa de vistas, navegación y contratos](design/p09-admin-ui-spec.md). C03 conserva pendiente la validación en Android del registro administrativo y la confirmación docente. C04 conserva pendiente HTTPS público y la entrega externa de correo. La evidencia de C08 se mantiene independiente.
+
+## P09.D · Evidencia focalizada de C03, C04 y C09
+
+C03 incorpora activación web y posterior Login común comprobados por HTTP aislado. C04 incorpora E42–E44, PostgreSQL, OpenAPI y SMTP local con validación TLS de prueba. C09 incorpora concurrencia, regresiones y separación verificable de los commits locales de ambos integrantes. Se conserva la aceptación docente pendiente para Register ADMIN, la confirmación física de C08 y la evidencia de HTTPS público y de entrega externa. [Cobertura](course-coverage.md)
+
+## P09.C · Evidencia focalizada de backend
+
+C03 incorpora pruebas de Login ADMIN, vigencia de sesión, aislamiento de roles y Contáctame. C04 incorpora E35–E41 y sus contratos, verificados contra PostgreSQL aislado. La evidencia usa correo falso en pruebas y no acredita proveedor real, HTTPS público, Register Android definitivo, C08 ni cierre de la rúbrica. Continúan pendientes la confirmación docente sobre Register ADMIN y las evidencias integrales y físicas. [Cobertura](course-coverage.md)
+
+## P09.B · Evidencia focalizada de C04 y C09
+
+C04 incorpora evidencia de migración PostgreSQL aislada, esquema verificado con Alembic, preservación y prueba de restauración. C09 incorpora pruebas focalizadas de constraints, concurrencia e integridad y regresiones de usuarios, invitaciones, membresía, cupo y autenticación. Se mantienen los pesos C01–C09, aceptación docente de Register ADMIN pendiente, HTTPS público pendiente y confirmación física de C08 pendiente. La evidencia no acredita API ADMIN, activación web ni validación integral. [Resultados](course-coverage.md)
+
+## P09.A.1 · Impacto académico aprobado, evidencia pendiente
+
+Se conservan criterios y pesos oficiales. El cambio de Register no reduce los tres procesos deportivos ni Contáctame. La aceptación docente del Register restringido a ADMIN sigue pendiente.
+
+| Criterio | Evidencia requerida para P09 |
+|---|---|
+| C01 · 10% | Matriz de tres roles, P01–P03 y PN04, 50 historias objetivo con MoSCoW, aceptación y referencias Must. Revisar correspondencia con la app tras implementar. |
+| C02 · 15% | Recorrer P01–P03 con API real y membresía preservada y acreditar PN04 por separado. Verificar carga, vacío, error y reintento. V03 permanece pendiente. |
+| C03 · 10% | Register Android por ADMIN contra API real, validación en ViewModel, errores visibles, Login común, persistencia/logout, 401, destinos por rol y Contáctame con E19 e Intents para los tres roles. Confirmar interpretación ante el docente. |
+| C04 · 15% | Documentar JSON REST, HTML de activación, JWT, 401/403 y PostgreSQL. Verificar despliegue y HTTPS público desde Android y web antes de acreditarlos. |
+| C05 · 15% | Feature con MVVM, Clean Architecture, Hilt y UseCases. BiometricViewModel consume SessionRepository directamente; proponer corrección separada mediante caso de uso. |
+| C06 · 10% | Mantener Room, Retrofit y aislamiento de sesión. Probar reconexión, revocación y cambio entre tres roles. |
+| C07 · 10% | Mantener destinos, entrega FCM real y prueba completa de asociación, baja y navegación de roles deportivos. ADMIN queda fuera de registro FCM. Mantener pendiente el cierre integral de C07. |
+| C08 · 10% | Mantener pasos, biometría y ConfirmHaptic. Confirmación física y E26 permanecen en su línea de validación, sin atribuir al emulador evidencia de hardware. |
+| C09 · 5% | Pruebas con fakes, versión catalogada, README y URL pública cuando exista, y evidencia de contribución de ambos integrantes. |
+
+[Plan y pruebas](development-plan.md) · [Evidencia y pendientes](course-coverage.md)
+
 C07 sigue pendiente de validación real de extremo a extremo en P08.D. El recordatorio de hábitos de P08.C es local y no acredita la entrega remota.
 
 ## P05.A.5 · Seguimiento automático

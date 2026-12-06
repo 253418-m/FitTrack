@@ -22,7 +22,7 @@ data class HabitUiState(
  val phase:HabitPhase=HabitPhase.Idle,val pending:HabitOperation?=null,
  val checking:Boolean=false,val observed:Boolean=false,val summaryFresh:Boolean=false,
  val resetVersion:Long=0,val accountId:String?=null,
- val writeKey:HabitMutationKey?=null,val civilDate:LocalDate?=null
+ val writeKey:HabitMutationKey?=null,val civilDate:LocalDate?=null,val sessionGeneration:Long?=null
 ){
  val canEdit get()=confirmed!=null && !loading && pending==null && readError==null && (phase!=HabitPhase.Confirmed || summaryFresh)
  val dirty get()=draft!=null && draft!=confirmed?.draft
@@ -102,7 +102,7 @@ class HabitViewModel @Inject constructor(
    epoch++;readVersion++;account=next
    listOf(loadJob,mutationJob,checkJob,dateJob).forEach{it?.cancel()}
    lastCivilDate=null;minimumDate=null
-   mutable.value=HabitUiState(accountId=next?.user?.id)
+   mutable.value=HabitUiState(accountId=next?.user?.id,sessionGeneration=next?.generation)
    if(next!=null)refresh()
   }
  }}}

@@ -7,7 +7,7 @@ from app.habits import service as s
 from app.habits.model import DailyHabit
 from app.habits.schemas import ManualInput
 from app.routines.service import gym_today
-from app.invitations.service import deactivate_user
+from tests.legacy_accounts import deactivate_user
 
 def test_read_and_rollback(h):
     aid=UUID(h[1]["a"]["user"]["id"])

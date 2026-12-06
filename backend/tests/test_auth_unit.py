@@ -1,17 +1,14 @@
 from datetime import datetime, timedelta, timezone
-from types import SimpleNamespace
 from uuid import uuid4
 
 import jwt
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
-from sqlalchemy.exc import IntegrityError
 
 from app.auth.dependencies import require_roles
-from app.auth.schemas import LoginRequest, RegisterRequest
-from app.auth.registration_limit import RegistrationLimiter, get_registration_limiter
-from app.auth.service import register
+from app.auth.schemas import LoginRequest
+from app.auth.registration_limit import RegistrationLimiter
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
 from app.core.security import (
@@ -42,71 +39,40 @@ def test_password_hash_uses_argon2id_and_random_salt() -> None:
     assert not password_needs_rehash(first)
 
 
-def test_registration_normalizes_identifiers_without_changing_password() -> None:
-    data = RegisterRequest(
-        name="  María López  ",
-        username="  Atleta.Demo_1  ",
-        email="  ATLETA@EXAMPLE.COM ",
-        password="  contraseña válida  ",
-        password_confirmation="  contraseña válida  ",
-        invitation_code="unit-test-invitation-code",
-    )
-    assert data.name == "María López"
-    assert data.username == "atleta.demo_1"
-    assert str(data.email) == "atleta@example.com"
-    assert data.password == "  contraseña válida  "
-    assert data.invitation_code == "unit-test-invitation-code"
+@pytest.mark.parametrize("body", [
+    None, b"{", b"[]", b"{}", b'{"role":"ADMIN","password_hash":"synthetic"}',
+    b'{"name":"Prueba","username":"old","email":"old@example.com","password":"synthetic-pass",'
+    b'"password_confirmation":"synthetic-pass","invitation_code":"synthetic-invitation"}',
+])
+def test_retired_registration_is_body_independent_and_never_opens_database(body):
+    def forbidden():
+        pytest.fail("A retired route must not invoke the DB dependency")
+
+    app.dependency_overrides[get_db] = forbidden
+    try:
+        response = TestClient(app).post("/api/v1/auth/register", content=body,
+                                         headers={"Content-Type": "application/json"})
+        assert response.status_code == 410
+        assert response.json()["error"]["code"] == "FEATURE_RETIRED"
+        assert "synthetic" not in response.text
+    finally:
+        app.dependency_overrides.clear()
 
 
-@pytest.mark.parametrize(
-    "changes",
-    [
-        {"name": "  "},
-        {"username": "bad-name"},
-        {"username": "ab"},
-        {"email": "not-an-email"},
-        {"password": "short", "password_confirmation": "short"},
-        {"password_confirmation": "different-password"},
-        {"role": "ADMIN"},
-        {"id": str(uuid4())},
-        {"password_hash": "injected"},
-    ],
-)
-def test_registration_rejects_invalid_or_private_fields(changes: dict[str, str]) -> None:
-    payload = {
-        "name": "Usuario de prueba",
-        "username": "atleta_demo",
-        "email": "atleta@example.com",
-        "password": "contraseña-de-prueba",
-        "password_confirmation": "contraseña-de-prueba",
-        "invitation_code": "unit-test-invitation-code",
-    }
-    payload.update(changes)
-    with pytest.raises(ValidationError):
-        RegisterRequest.model_validate(payload)
-
-
-def test_register_rate_limit_ignores_claimed_forwarded_addresses_and_recovers():
+def test_login_limiter_ignores_claimed_forwarded_addresses_and_recovers(monkeypatch):
     now = [0.0]
     limiter = RegistrationLimiter(lambda: now[0], per_peer=2, total=5, window_seconds=60)
-    app.dependency_overrides[get_registration_limiter] = lambda: limiter
-    app.dependency_overrides[get_db] = lambda: None
-    try:
-        with TestClient(app) as client:
-            for n in (1, 2):
-                response = client.post("/api/v1/auth/register", json={}, headers={"X-Forwarded-For": f"192.0.2.{n}"})
-                assert response.status_code == 422
-            blocked = client.post("/api/v1/auth/register", json={}, headers={"Forwarded": "for=192.0.2.3"})
-            assert blocked.status_code == 429
-            assert blocked.headers["retry-after"] == "60"
-            assert blocked.json()["error"]["code"] == "RATE_LIMITED"
-            assert client.post("/api/v1/auth/register", json={}).status_code == 429
-            assert client.post("/api/v1/auth/login", json={}).status_code == 422
-            now[0] = 60.0
-            assert client.post("/api/v1/auth/register", json={}, headers={"X-Forwarded-For": "192.0.2.4"}).status_code == 422
-    finally:
-        app.dependency_overrides.pop(get_registration_limiter, None)
-        app.dependency_overrides.pop(get_db, None)
+    monkeypatch.setattr("app.auth.registration_limit._login_limiter", limiter)
+    client = TestClient(app)
+    for n in (1, 2):
+        assert client.post("/api/v1/auth/login", json={}, headers={"X-Forwarded-For": f"192.0.2.{n}"}).status_code == 422
+    blocked = client.post("/api/v1/auth/login", json={}, headers={"Forwarded": "for=192.0.2.3"})
+    assert blocked.status_code == 429
+    assert blocked.headers["retry-after"] == "60"
+    assert blocked.json()["error"]["code"] == "RATE_LIMITED"
+    assert client.post("/api/v1/auth/register").status_code == 410
+    now[0] = 60.0
+    assert client.post("/api/v1/auth/login", json={}).status_code == 422
 
 
 def test_registration_limiter_bounds_distributed_attempts():
@@ -120,7 +86,7 @@ def test_registration_limiter_bounds_distributed_attempts():
 
 
 def _settings() -> Settings:
-    return Settings(database_url=TEST_URL, jwt_secret_key=TEST_SECRET)
+    return Settings(database_url=TEST_URL, jwt_secret_key=TEST_SECRET, p09_isolated=False)
 
 
 @pytest.mark.parametrize(
@@ -137,6 +103,7 @@ def test_jwt_has_required_claims_and_configured_expiration() -> None:
         database_url=TEST_URL,
         jwt_secret_key=TEST_SECRET,
         jwt_access_token_expire_minutes=45,
+        p09_isolated=False,
     )
     user_id = uuid4()
     token, seconds = create_access_token(user_id, settings)
@@ -149,7 +116,8 @@ def test_jwt_has_required_claims_and_configured_expiration() -> None:
     )
     assert seconds == 2700
     assert claims["sub"] == str(user_id)
-    assert set(claims) == {"sub", "iat", "exp", "iss", "aud"}
+    assert set(claims) == {"sub", "iat", "exp", "iss", "aud", "session_version"}
+    assert claims["session_version"] == 0
     assert decode_access_token(token, settings) == user_id
 
 
@@ -162,6 +130,9 @@ def test_jwt_has_required_claims_and_configured_expiration() -> None:
         {"sub": "not-a-uuid"},
         {"sub": None},
         {"iat": None},
+        {"session_version": True},
+        {"session_version": -1},
+        {"session_version": "0"},
     ],
 )
 def test_jwt_rejects_invalid_claims(changes: dict[str, object]) -> None:
@@ -172,6 +143,7 @@ def test_jwt_rejects_invalid_claims(changes: dict[str, object]) -> None:
         "exp": now + timedelta(minutes=30),
         "iss": ISSUER,
         "aud": AUDIENCE,
+        "session_version": 0,
     }
     claims.update(changes)
     token = jwt.encode(claims, TEST_SECRET, algorithm=ALGORITHM)
@@ -193,31 +165,13 @@ def test_jwt_rejects_modified_and_unsigned_tokens() -> None:
 
 
 def test_validation_errors_do_not_echo_password_or_token() -> None:
-    def fake_db():
-        yield object()
-
-    app.dependency_overrides[get_db] = fake_db
-    app.dependency_overrides[get_settings] = _settings
-    try:
-        with TestClient(app) as client:
-            response = client.post(
-                "/api/v1/auth/register",
-                json={
-                    "name": "Prueba",
-                    "username": "test_user",
-                    "email": "test@example.com",
-                    "password": "SENSITIVE_PASSWORD_VALUE",
-                    "password_confirmation": "not matching",
-                    "role": "ATHLETE",
-                    "access_token": "SENSITIVE_TOKEN_VALUE",
-                },
-            )
-        assert response.status_code == 422
-        assert response.json()["error"]["code"] == "VALIDATION_ERROR"
-        assert "SENSITIVE_PASSWORD_VALUE" not in response.text
-        assert "SENSITIVE_TOKEN_VALUE" not in response.text
-    finally:
-        app.dependency_overrides.clear()
+    response = TestClient(app).post("/api/v1/auth/login", json={
+        "email": "bad", "password": "SENSITIVE_PASSWORD_VALUE", "SENSITIVE_TOKEN_VALUE": "secret",
+    })
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert "SENSITIVE_PASSWORD_VALUE" not in response.text
+    assert "SENSITIVE_TOKEN_VALUE" not in response.text
 
 
 def test_missing_bearer_token_returns_uniform_401() -> None:
@@ -238,14 +192,30 @@ def test_missing_bearer_token_returns_uniform_401() -> None:
 
 def test_openapi_has_only_current_business_routes() -> None:
     paths = app.openapi()["paths"]
+    assert set(paths["/api/v1/devices/{installation_id}"]) == {"put", "delete"}
+    assert set(paths["/api/v1/contact"]) == {"post"}
+    assert set(paths["/api/v1/admin/summary"]) == {"get"}
+    assert set(paths["/api/v1/admin/users"]) == {"get", "post"}
+    assert set(paths["/api/v1/admin/users/{id}"]) == {"get"}
+    for suffix in ("activation/resend", "deactivate", "reactivate"):
+        assert set(paths[f"/api/v1/admin/users/{{id}}/{suffix}"]) == {"post"}
+    assert set(paths["/activate"]) == {"get", "post"}
+    assert set(paths["/activate/success"]) == {"get"}
+    retired = paths["/api/v1/auth/register"]["post"]
+    assert retired["deprecated"] and "410" in retired["responses"]
+    assert "requestBody" not in retired and "201" not in retired["responses"]
     assert set(paths) == {
         "/api/v1/habits/daily/{date}", "/api/v1/habits/history", "/api/v1/habits/daily/{date}/steps",
         "/api/v1/routines", "/api/v1/routines/{id}", "/api/v1/routines/{id}/complete",
+        "/api/v1/routines/{id}/exercises/{exercise_id}/complete",
         "/health",
         "/api/v1/auth/register",
         "/api/v1/auth/login",
         "/api/v1/users/me",
-        "/api/v1/contact",
+        "/api/v1/contact", "/api/v1/devices/{installation_id}", "/activate", "/activate/success",
+        "/api/v1/admin/summary", "/api/v1/admin/users", "/api/v1/admin/users/{id}",
+        "/api/v1/admin/users/{id}/activation/resend", "/api/v1/admin/users/{id}/deactivate",
+        "/api/v1/admin/users/{id}/reactivate",
         "/api/v1/trainers", "/api/v1/trainers/{trainer_id}",
         "/api/v1/trainers/me/reviews", "/api/v1/trainers/{trainer_id}/reviews",
         "/api/v1/trainers/{trainer_id}/reviews/me",
@@ -256,44 +226,6 @@ def test_openapi_has_only_current_business_routes() -> None:
         "/api/v1/coaching/me", "/api/v1/coaching/athletes",
         "/api/v1/coaching/athletes/{athlete_id}", "/api/v1/coaching/relationships/{id}/end",
     }
-
-
-@pytest.mark.parametrize(
-    ("constraint", "code"),
-    [
-        ("users_username_key", "USERNAME_CONFLICT"),
-        ("users_email_key", "EMAIL_CONFLICT"),
-    ],
-)
-def test_registration_rolls_back_after_unique_conflict(constraint: str, code: str, monkeypatch) -> None:
-    class FailingSession:
-        rolled_back = False
-
-        def add(self, user: User) -> None:
-            self.user = user
-
-        def flush(self) -> None:
-            pass
-
-        def commit(self) -> None:
-            original = SimpleNamespace(diag=SimpleNamespace(constraint_name=constraint))
-            raise IntegrityError("insert", {}, original)
-
-        def rollback(self) -> None:
-            self.rolled_back = True
-
-    monkeypatch.setattr("app.auth.service.invitation_for_registration", lambda *args: SimpleNamespace(role="ATHLETE"))
-    session = FailingSession()
-    data = RegisterRequest(
-        name="Prueba", username="unique_user", email="unique@example.com",
-        password="contraseña-larga", password_confirmation="contraseña-larga",
-        invitation_code="unit-test-invitation-code",
-    )
-    with pytest.raises(ApiError) as error:
-        register(session, data, _settings())
-    assert error.value.status_code == 409
-    assert error.value.code == code
-    assert session.rolled_back
 
 
 def test_role_dependency_uses_persisted_user_role() -> None:
@@ -309,7 +241,7 @@ def test_role_dependency_uses_persisted_user_role() -> None:
     assert error.value.code == "FORBIDDEN"
 
 
-@pytest.mark.parametrize("missing", ["sub", "iat", "exp", "iss", "aud"])
+@pytest.mark.parametrize("missing", ["sub", "iat", "exp", "iss", "aud", "session_version"])
 def test_jwt_rejects_missing_required_claim(missing: str) -> None:
     now = datetime.now(timezone.utc)
     claims = {
@@ -318,6 +250,7 @@ def test_jwt_rejects_missing_required_claim(missing: str) -> None:
         "exp": now + timedelta(minutes=30),
         "iss": ISSUER,
         "aud": AUDIENCE,
+        "session_version": 0,
     }
     del claims[missing]
     token = jwt.encode(claims, TEST_SECRET, algorithm=ALGORITHM)
@@ -331,7 +264,7 @@ def test_jwt_rejects_other_signed_algorithm() -> None:
     token = jwt.encode(
         {
             "sub": str(uuid4()), "iat": now, "exp": now + timedelta(minutes=30),
-            "iss": ISSUER, "aud": AUDIENCE,
+            "iss": ISSUER, "aud": AUDIENCE, "session_version": 0,
         },
         long_test_key,
         algorithm="HS384",

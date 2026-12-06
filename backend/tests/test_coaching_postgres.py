@@ -8,7 +8,7 @@ from alembic import command
 from alembic.config import Config
 from tests.test_auth_postgres import database, api, payload, register
 from app.coaching.model import TrainerRequest, TrainerAthlete
-from app.invitations.service import deactivate_user
+from tests.legacy_accounts import deactivate_user
 from app.users.model import User
 
 
@@ -123,11 +123,11 @@ def test_admin_and_deactivation(gym):
     assert call(gym,"get","/coaching/me").json()["relationship"] is None
 
 def test_membership_privacy(gym):
-    from app.invitations.model import GymInvitation
+    from app.admin.model import SportAuthorization
     uid=UUID(gym[1]["u"]["user"]["id"])
     with Session(gym[2]) as db:
-        i=db.scalar(select(GymInvitation).where(GymInvitation.consumed_by==uid))
-        i.consumed_by=None;i.consumed_at=None;db.commit()
+        db.delete(db.get(SportAuthorization, uid))
+        db.commit()
     assert call(gym,"get","/trainers/"+str(uid)).status_code==404
     assert call(gym,"get","/coaching/capacity","u").status_code==403
     assert call(gym,"get","/trainers/"+gym[1]["a"]["user"]["id"]).status_code==404

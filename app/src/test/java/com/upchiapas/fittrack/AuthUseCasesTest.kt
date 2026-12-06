@@ -9,38 +9,18 @@ import org.junit.Test
 class AuthUseCasesTest {
     private class Fake : AuthRepository {
         var login: LoginInput? = null
-        var register: RegisterInput? = null
         override suspend fun login(input: LoginInput) { login = input }
-        override suspend fun register(input: RegisterInput) { register = input }
     }
     @Test fun normalizesEmailWithoutChangingPassword() = runTest {
         val fake = Fake()
         LoginUseCase(fake)(LoginInput(" Test@Example.COM ", "  exact  "))
         assertEquals(LoginInput("test@example.com", "  exact  "), fake.login)
     }
-    @Test fun registersBothRolesAndNormalizesUsername() = runTest {
-        for (code in listOf("test-athlete-invitation", "test-trainer-invitation")) {
-            val fake = Fake()
-            RegisterUseCase(fake)(RegisterInput(" Ana ", " ANA.Test ", " A@Example.COM ", " exactpass ", " exactpass ", code))
-            assertEquals("ana.test", fake.register!!.username)
-            assertEquals("Ana", fake.register!!.name)
-            assertEquals(" exactpass ", fake.register!!.password)
-            assertEquals(code, fake.register!!.invitationCode)
-        }
-    }
-    @Test fun shortAndLegacyCodesCanBePastedWithoutRewriting() = runTest {
-        for (code in listOf("ABCD-2345-WXYZ", "abcd2345wxyz", "  abcd-2345-wxyz  ", "Qa-Legacy_Code-Mixed")) {
-            val fake = Fake()
-            RegisterUseCase(fake)(RegisterInput("Ana", "ana", "ana@example.com", "exactpass", "exactpass", code))
-            assertEquals(code, fake.register!!.invitationCode)
-        }
-        assertFalse(AuthValidation.valid(RegisterInput("Ana", "ana", "ana@example.com", "exactpass", "exactpass", "ABCI-2345-WXYZ")))
-    }
-    @Test fun rejectsInvalidRegistration() {
-        val valid = RegisterInput("Ana", "ana", "ana@example.com", "12345678", "12345678", "test-invitation-code")
-        for (input in listOf(valid.copy(invitationCode = ""), valid.copy(invitationCode = " "), valid.copy(name = " "), valid.copy(username = "@ana"), valid.copy(username = "áaa"),
-            valid.copy(email = "invalid"), valid.copy(password = "short"), valid.copy(confirmation = "different"), valid.copy(password = "x".repeat(129)))) assertFalse(AuthValidation.valid(input))
+    @Test fun rejectsInvalidLoginInputs() {
+        val valid = LoginInput("ana@example.com", "password")
         assertTrue(AuthValidation.valid(valid))
+        assertFalse(AuthValidation.valid(valid.copy(email = "invalid")))
+        assertFalse(AuthValidation.valid(valid.copy(password = "x".repeat(129))))
     }
     @Test fun userFacingAuthErrorsAvoidTechnicalDetails() {
         assertEquals("Correo o contraseña incorrectos.", AuthError.InvalidCredentials.message())

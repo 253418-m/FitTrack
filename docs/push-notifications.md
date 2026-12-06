@@ -1,5 +1,11 @@
 # Notificaciones de FitTrack (RF-73, HU23, C07)
 
+## P09.H · Recorrido en dispositivo físico
+
+Con autorización para un proyecto Firebase de pruebas y sus credenciales del servidor, compilar el APK con su archivo Google Services y apuntar a la API de pruebas. Instalar en un Android físico e iniciar sesión como atleta sintético. Conceder el permiso de avisos y verificar en el backend, con acceso de prueba, que existe una asociación activa. Desde cuentas deportivas sintéticas, generar asignación y cambio de entrenador y asignación de rutina. Abrir cada notificación y registrar su canal, destino, rol y estado de sesión. Probar app en primer plano, segundo plano y con arranque desde la notificación. Cerrar sesión, confirmar la baja de la instalación y repetir con otra cuenta para comprobar aislamiento. Entrar como ADMIN y verificar que no aparece una nueva asociación ni un aviso deportivo.
+
+El recordatorio de hábitos usa WorkManager local. Registrar su entrega aparte de FCM. Guardar únicamente capturas y resultados sin payloads, credenciales ni identificadores de instalación.
+
 ## P08.D · Validación física reportada
 
 El 01/12/2026 el usuario confirmó la recepción real de ROUTINE_ASSIGNED,
