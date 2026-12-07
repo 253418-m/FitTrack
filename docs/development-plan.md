@@ -1,5 +1,32 @@
 # Plan incremental FitTrack · v6.1
 
+## Cierre documental P10.E.1
+
+### Estado de integración y publicación
+
+`origin/develop` está en `2c1a5b0`, `origin/main` en `695339b`; develop es ancestro de main. Ambos contienen `c7a6769`, `ec15394`, `3ddf507`, `7cd0f12`, `2047a2d` y `d0e7a89`. Quedan por publicar `dea3059` (firma), `1f824a3` (R8) y los dos commits documentales de esta rama. El worktree Runtime parte de `1f824a3`; FitTrack-P09 queda limpio en `90ae4bc`. FitTrack queda en `24239a1` con seis archivos de pruebas sin commit y su equivalencia revisada en [P09.H](p09-final-validation.md).
+
+Referencias históricas con OID solo local: `feat/calculator` conserva `cfa5e08` y `a42853e`, con la calculadora incorporada por `9541a54`. `backup/p02d-before-sanitization` conserva `e513070`, `80d95b5` y `baa415f`. El último es equivalente por patch-id a un commit integrado; el alcance visual y de rutinas evolucionó en las ramas integradas, incluidas `314bcc5` y `f1db9ec`. Las variantes antiguas se conservan como antecedentes, sin propuesta de merge ni equivalencia línea por línea. Las ramas locales `main` y `develop` están atrasadas frente a origin; `feat/daily-routines-sanitized` apunta al mismo `b578e5e` publicado en el historial de rutinas.
+
+1. Con autorización de publicación, hacer `git fetch origin --prune`. Confirmar ambas bases y que la rama remota documental esté ausente o en el OID exacto del último tramo confirmado. Revisar permisos y reglas antes de publicar.
+2. Con la cuenta de transporte `253699-bot`, publicar primero `git push origin 1f824a3:refs/heads/docs/final-mvp-delivery`. Ese tramo incluye `dea3059` y `1f824a3`; comprobar la punta con `git ls-remote --heads origin refs/heads/docs/final-mvp-delivery`.
+3. Con `253418-m`, desde `docs/final-mvp-delivery` y previa verificación de ascendencia, publicar `git push origin HEAD:refs/heads/docs/final-mvp-delivery`. Verificar el OID final y los cuatro commits con sus autores y committers en GitHub. Si cambia una referencia, detener y revisar; no forzar la rama.
+4. Abrir PR `docs/final-mvp-delivery → develop`, revisar el diff y preservar los cuatro commits mediante merge commit cuando se cumplan las reglas. Después abrir PR `develop → main` y verificar ancestry en ambas ramas. Desplegar solo si se autoriza por separado.
+
+### Inventario documental
+
+| Archivos | Antes del cierre | Después |
+|---|---|---|
+| `README.md` | DESACTUALIZADO y con duplicación de hitos | VIGENTE como entrada operativa y académica |
+| `android-release-signing.md`, `aws-deployment.md`, `architecture.md`, `api-contract.md`, `rubric-compliance.md`, `development-plan.md` | DESACTUALIZADO en estado de entrega o corte | VIGENTE en la sección de cierre; hitos previos conservados |
+| `business-processes.md` | DESACTUALIZADO en la fila de biometría | VIGENTE en el resumen de roles y procesos |
+| `notifications.md` | DUPLICADO frente a `push-notifications.md` | HISTÓRICO con enlace a la fuente vigente |
+| `backend/README.md`, `runtime-environments.md`, `data-model.md`, `p10-offline-progress.md`, README de growth | VIGENTE en la sección operativa | VIGENTE, con enlaces desde README |
+| `requirements.md`, `user-stories.md`, `decisions.md`, `course-coverage.md`, `design/design-system.md`, `design/mockup-inventory.md`, `design/p09-admin-ui-spec.md` | VIGENTE como trazabilidad, con secciones históricas | VIGENTE; las rutas absolutas de exportaciones son referencias locales, Figma es el acceso portable |
+| `hardware-integration.md`, `push-notifications.md`, `p09-final-validation.md` | HISTÓRICO como evidencia de etapas, con guías técnicas reutilizables | HISTÓRICO como evidencia; la matriz de cierre fija el alcance de las verificaciones actuales |
+| Documento único de ingeniería de requerimientos | FALTANTE como artefacto unificado | VIGENTE en [Ingeniería de requerimientos](ingenieria-de-requerimientos.md), con trazabilidad a los documentos fuente |
+
+
 ## P10.B.1 · Seguridad y registro ADMIN
 
 ADMIN puede activar biometría después de autenticarse y volver a entrar tras validación del servidor. Desde Ajustes puede olvidar el acceso local sin alterar su cuenta. El alta confirmada de un atleta o entrenador emite una única confirmación háptica por cuenta creada y respeta la preferencia local. La aceptación de correo es independiente. ADMIN conserva el aislamiento deportivo y de FCM.

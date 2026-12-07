@@ -1,5 +1,10 @@
 # Arquitectura FitTrack · objetivo v6.1
 
+## Arquitectura del MVP entregado
+
+La app contiene tres roles: ADMIN gestiona cupos y altas, TRAINER asigna rutinas y ATHLETE consume los procesos deportivos. ADMIN usa el registro HTTPS y no participa en el caché deportivo ni en FCM. Room 2 guarda la copia y el diario de cambios offline; sus pendientes se separan de confirmaciones del servidor. La API desplegada se consume por HTTPS. Los apartados anteriores al cierre reflejan decisiones y estados históricos. [Vista general](../README.md) · [Persistencia local](p10-offline-progress.md)
+
+
 ## P09.H · Límite de sesión biométrica
 
 `BiometricViewModel` observa la sesión mediante `ObserveSession` y usa `ManageBiometricSession` para habilitar, desbloquear o revocar el acceso biométrico. Los casos de uso delegan al repositorio protegido, que conserva el control de generación y de persistencia. El flujo biométrico no inicia el enrolamiento para ADMIN. Se mantienen el cifrado con Android Keystore y la protección de captura del Login. [Auditoría final](p09-final-validation.md)

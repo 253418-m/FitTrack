@@ -10,7 +10,7 @@ En el código actualizado, ADMIN registra una cuenta deportiva por E36. La perso
 
 ## P09.A.1 · PN04 y matriz de roles aprobada para P09.G
 
-Se incorporará **PN04 · Administración y activación de usuarios**. Los procesos **P01** (selección y vinculación de entrenador), **P02** (gestión de rutinas) y **P03** (seguimiento diario) mantienen sus IDs, actores y reglas deportivas. Hasta P09.G, la matriz v6.1 inferior describe el comportamiento operativo.
+El MVP incorpora **PN04 · Administración y activación de usuarios**. Los procesos **P01** (selección y vinculación de entrenador), **P02** (gestión de rutinas) y **P03** (seguimiento diario) mantienen sus IDs, actores y reglas deportivas. La matriz inferior de v6.1 se conserva como antecedente del corte P09.G.
 
 | Permiso con sesión válida | ADMIN | ATHLETE | TRAINER |
 |---|---|---|---|
@@ -23,7 +23,8 @@ Se incorporará **PN04 · Administración y activación de usuarios**. Los proce
 | Opiniones | — | Consulta, publica y edita la propia si es elegible | Lee recibidas propias |
 | Hábitos, pasos y recordatorio | — | Datos propios, preferencias y permisos vigentes | — |
 | Calculadora | — | Sí | Sí |
-| Registro FCM deportivo y biometría | — | Sí, con reglas propias vigentes | Sí, con reglas propias vigentes |
+| Registro FCM deportivo | — | Sí | Sí |
+| Biometría voluntaria | Sí | Sí | Sí |
 
 Login y activación son públicos, esta última exige un enlace de la cuenta pendiente. Las rutas protegidas requieren ACTIVE y versión de sesión válida. Responder 401 por sesión inválida, vencida o revocada y 403 por rol, membresía o permiso insuficientes. Los recursos deportivos comprueban autorización y propiedad o vínculo cuando corresponda. Las cuentas activas sin evidencia deportiva siguen usando solo las operaciones que ya estaban autorizadas. El operador CLI es una función privada, no un cuarto rol.
 

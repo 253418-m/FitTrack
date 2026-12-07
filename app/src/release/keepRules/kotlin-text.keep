@@ -1,0 +1,4 @@
+# With partial optimization, R8 can move a Kotlin multifile subclass away from
+# its package-private superclass (R8 issue 590522657). Keep this package boundary
+# while allowing shrinking, optimization and class-name obfuscation.
+-keeppackagenames kotlin.text

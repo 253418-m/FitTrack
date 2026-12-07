@@ -1,5 +1,10 @@
 # Despliegue AWS de FitTrack
 
+## Estado al cierre del MVP
+
+El origen público es `https://fittrack-gym.duckdns.org/`. Durante el cierre, `/health` y `/openapi.json` respondieron HTTP 200; OpenAPI 3.1.0 expuso 39 rutas. La topología inicial y sus pasos previstos se conservan a continuación como historial de planificación. Para la entrega, mantener EC2, Nginx, FastAPI, PostgreSQL y el certificado disponibles. [Instalación y modalidades de ejecución](../README.md)
+
+
 ## Corte P09 · Validación previa necesaria
 
 Mantener el servicio en aislamiento hasta aprobar la ventana operativa. Acreditar el dominio y certificado públicos desde la app y navegador, SMTP de pruebas y credenciales de servidor de un proyecto Firebase autorizado. Respaldar y verificar restauración antes de migrar. Bloquear la entrada al registro público durante el retiro de instancias antiguas y mantener ese bloqueo durante una recuperación. [Secuencia de corte y recuperación](development-plan.md)
