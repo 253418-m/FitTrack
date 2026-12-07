@@ -1,5 +1,8 @@
 # Notificaciones planificadas · v6.1
 
+> Archivo histórico de planificación. El comportamiento y la evidencia vigentes de FCM y del recordatorio local se mantienen en [push-notifications.md](push-notifications.md).
+
+
 **R3.0 · 28-11-2026:** objetivo FCM todavía pendiente. Eventos de negocio vigentes objetivo ROUTINE_ASSIGNED, COACHING_ASSIGNED y COACHING_CHANGED, originados tras commit; aceptación/rechazo de solicitudes queda SUPERSEDED por RF-73. Priorizar una entrega FCM real verificada con dispositivo, diferenciando persistencia, aceptación por transporte y recepción. WorkManager no sustituye FCM. Seguridad de instalación y logout se conserva. Ver [contrato](api-contract.md) y [plan único](development-plan.md).
 
 ## Archivo histórico

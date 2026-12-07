@@ -2,6 +2,10 @@
 
 La variante release optimizada usa `https://fittrack-gym.duckdns.org/`, `com.upchiapas.fittrack`, Android mínimo 26, target 37, versionCode 2 y versionName 1.0. Gradle genera el APK release sin firmar. Android SDK Build Tools aplica la firma de distribución fuera de Gradle, con la ruta privada y el alias configurados en el proceso. La contraseña se introduce únicamente en el aviso interactivo. [Documentación oficial de apksigner](https://developer.android.com/tools/apksigner)
 
+## Artefacto verificado
+
+`FitTrack-Gym-v1.0-build2.apk`, 4 912 605 bytes, SHA-256 `13FB63C385DBEAE60D9BD376C4D2B17B1A2FB3068826CE6E4BCB4CF31E973F71`. `apksigner verify --verbose --print-certs` confirmó RSA 3072 bits, firma v2 y v3 y SHA-256 público del certificado `648e24f198482e4ca42a99a3202aec3d6e10c0ed654e39dceddc57d907d41ec8`. Se verificó el arranque; la evidencia de etapas anteriores no constituye una regresión completa de Build 2. Distribuir el APK por el canal de entrega autorizado. Los comandos siguientes quedan como procedimiento de reproducción.
+
 ## Crear la clave una sola vez
 
 Si ya existe una clave de distribución autorizada para este applicationId, reutilizarla. Si falta, ejecutar en una consola PowerShell interactiva. Guardar un respaldo cifrado de la clave fuera de Git, mantener la contraseña en un gestor seguro y comprobar que se puede recuperar el respaldo antes de distribuir. Una actualización debe conservar la identidad de firma.
@@ -43,7 +47,7 @@ $unsigned = 'app/build/outputs/apk/release/app-release-unsigned.apk'
 if ($LASTEXITCODE) { throw 'El APK sin firma no está alineado' }
 $outDir = Join-Path $env:USERPROFILE 'AndroidStudioProjects\FitTrack-references\distribution\p10d5'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-$apk = Join-Path $outDir 'FitTrack-Gym-v1.0-vc2.apk'
+$apk = Join-Path $outDir 'FitTrack-Gym-v1.0-build2.apk'
 if (Test-Path -LiteralPath $apk) { throw 'Ya existe un APK con ese nombre' }
 $candidate = Join-Path $outDir ("qa-" + [guid]::NewGuid() + ".apk")
 & "$bt\apksigner.bat" sign --ks $env:FITTRACK_RELEASE_KEYSTORE --ks-type PKCS12 --ks-key-alias $env:FITTRACK_RELEASE_KEY_ALIAS --out $candidate $unsigned

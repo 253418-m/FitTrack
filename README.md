@@ -1,157 +1,100 @@
-# FitTrack Gym · v6.1
+# FitTrack Gym
 
-[Auditoría final P09](docs/p09-final-validation.md) con resultados de backend y Android, trazabilidad de la rúbrica y comprobaciones para la integración.
+FitTrack Gym es el MVP de Unidad 4 para gestionar un gimnasio desde Android. Reúne el alta de usuarios, la coordinación entre atletas y entrenadores y el seguimiento diario, que de otro modo quedan dispersos entre registros manuales, mensajes y notas.
 
-## Registro y acceso
+## Alcance y roles
 
-En la rama P09.G, ADMIN incorpora atletas y entrenadores desde Android. La cuenta queda pendiente hasta que la persona elige sus credenciales mediante el enlace de activación web. Login es común a los tres roles. Las APK antiguas reciben HTTP 410 si intentan el alta pública. El cambio se prepara en aislamiento y el despliegue operativo requiere un corte coordinado. [Contrato](docs/api-contract.md) · [Plan de corte](docs/development-plan.md)
+| Rol | Funciones |
+|---|---|
+| Administrador | Consulta cupos y usuarios, registra atletas y entrenadores, reenvía activaciones y desactiva o reactiva cuentas. |
+| Entrenador | Consulta los atletas vinculados, asigna y gestiona rutinas y registra opiniones según el vínculo. |
+| Atleta | Selecciona entrenador directamente, consulta y confirma ejercicios, registra hábitos y consulta su progreso. |
 
-La calculadora y las notificaciones están integradas. Una copia nueva requiere preparar los tres CSV oficiales locales antes de compilar: véase [growth/README.md](app/src/main/resources/growth/README.md). La redistribución de los datos OMS y del APK que los contiene permanece pendiente de aclaración.
+El MVP cubre vínculos y opiniones (P01), rutinas y cumplimiento (P02), hábitos y progreso (P03) y administración y activación (PN04). Incluye Login, Contáctame y calculadora corporal con referencias CDC y OMS. [Procesos y flujos](docs/business-processes.md) · [Requisitos](docs/requirements.md) · [Historias y criterios de aceptación](docs/user-stories.md)
 
+ADMIN registra cada cuenta deportiva con nombre, correo y rol. La API comprueba el cupo por rol y reserva una plaza mientras la cuenta está pendiente. La persona recibe un enlace HTTPS de un solo uso, con vigencia de 24 horas, para establecer sus credenciales e iniciar sesión después en Android. El registro público por invitación se retiró. El endpoint anterior responde HTTP 410. [Contrato de API](docs/api-contract.md)
 
-Para compilar Android, los integrantes autorizados deben descargar desde Firebase Console el archivo de configuración del cliente correspondiente a `com.upchiapas.fittrack` y colocarlo en `app/google-services.json`. El archivo permanece local y está excluido de Git. La cuenta de servicio administrativa permanece fuera del repositorio. Véase [notificaciones](docs/push-notifications.md).
+## Instalar el APK firmado
 
-## P05.A · Seguimiento de pasos
-TYPE_STEP_COUNTER integrado desde Hoy con permiso ACTIVITY_RECOGNITION (API ≥29). El seguimiento automático se activa por cuenta y continúa con un servicio en primer plano al usar otras apps o bloquear la pantalla. El sensor vuelve a establecer su referencia después de cada interrupción. Los nuevos JWT duran 24 horas por defecto. Pasos observados y confirmados se muestran separados: únicamente E34 confirma el hábito al alcanzar 8000. Persistencia privada por cuenta/fecha/generación de reset, sin suma entre dispositivos. E23/E25/E34 comparten coordinación de mutaciones y reconciliación antes de repetir resultados inciertos. Evidencia definitiva en [cobertura](docs/course-coverage.md). Validación física pendiente, aceptación manual pospuesta y V01 pendiente.
+El Build 2 se instala en **Android 8.0 o superior** sin Android Studio. Obtén el archivo por el canal de entrega, verifica su SHA-256, ábrelo en Android y concede permiso de instalación a la aplicación que lo abre. Una instalación debug previa usa otro certificado. Usa un dispositivo de prueba separado si necesitas preservar esa instalación. Una actualización desde un release anterior requiere el mismo identificador y certificado y un `versionCode` mayor.
 
+| Dato | Valor |
+|---|---|
+| APK de entrega | `FitTrack-Gym-v1.0-build2.apk` |
+| Versión | `1.0`, `versionCode=2` |
+| Paquete y SDK | `com.upchiapas.fittrack`, mínimo 26, objetivo 37 |
+| Tamaño | 4 912 605 bytes |
+| SHA-256 | `13FB63C385DBEAE60D9BD376C4D2B17B1A2FB3068826CE6E4BCB4CF31E973F71` |
+| Firma | RSA 3072 bits, APK Signature Scheme v2 y v3 |
 
-P04.A incorpora Room 2.8.5 para copias privadas de rutinas del atleta. Consulta offline de solo lectura durante sesión previamente autenticada y vigente; no permite login nuevo ni cumplimiento offline. La revocación desconocida se detecta al recuperar conexión. Room no implica cifrado automático; base excluida de backups y limpiada al cerrar sesión. Esquema exportado en app/schemas; cambios futuros requieren migración explícita, sin fallback destructivo. Evidencia definitiva en docs/course-coverage.md; V01 y aceptación manual pospuestos.
+El inicio del Build 2 está validado. Las pruebas funcionales de etapas anteriores se registran con su alcance en la rúbrica. El APK se entrega fuera de Git. Antes de redistribuirlo fuera del canal autorizado, revisar las condiciones pendientes de los datos OMS. [Firma, certificado y actualización](docs/android-release-signing.md) · [Referencias de crecimiento](app/src/main/resources/growth/README.md)
 
+## API y disponibilidad
 
-**R3.0 · 28-11-2026:** alcance objetivo aprobado por el usuario. [Decisiones normativas](docs/decisions.md), [plan único](docs/development-plan.md) y [contrato objetivo](docs/api-contract.md). Contrato operativo todavía v6.0: auth PR4, P01 PR5/50bf766, backend P02.A 98cd0d0 y Android entrenador P02.B 53b39f5. Selección directa/capacidad individual, opiniones Must, cambio atómico, cancelación y niveles predefinidos son objetivos pendientes R3.1–R3.3.
+- [API HTTPS](https://fittrack-gym.duckdns.org/)
+- [Health check](https://fittrack-gym.duckdns.org/health)
+- [OpenAPI](https://fittrack-gym.duckdns.org/openapi.json)
 
-P02.B aprobado funcionalmente mediante 12 comprobaciones manuales reportadas por el usuario; fidelidad visual integral pendiente. P02.C, P03, Room, FCM, hardware, Contactame y HTTPS AWS siguen pendientes. En esa etapa aún no se había configurado el endpoint público.
+AWS debe permanecer disponible para login y validación de sesión, gestión administrativa, activación, consultas nuevas y sincronización. Nginx termina HTTPS y FastAPI usa PostgreSQL con TLS `verify-full`. La app release apunta al origen HTTPS anterior. [Despliegue](docs/aws-deployment.md)
 
-## Archivo histórico
+## Arquitectura y tecnologías
 
-Estados y reglas anteriores incompatibles se conservan como evidencia histórica y quedan sustituidos por este resumen y documentos enlazados.
+Android usa MVVM y Clean Architecture. Compose observa el estado del ViewModel con StateFlow. Los casos de uso coordinan repositorios cuyas implementaciones resuelven acceso local y remoto. Hilt inyecta dependencias. Un interceptor OkHttp adjunta el JWT al origen de la API. El backend aplica autorización por rol y persiste los datos con SQLAlchemy y PostgreSQL.
 
-**Estado vigente R1–R2 · FitTrack Gym v6.0 (27-11-2026):** alcance aprobado por el usuario y aclaraciones docentes aportadas por él. Sustituye expresamente las reglas incompatibles v5.1 de registro libre/selección de rol, cinco hábitos/meta 3 de 5 y cumplimiento manual de pasos. Las secciones previas incompatibles se conservan como evidencia histórica, sin vigencia normativa. No se atribuye una inspección nueva de material docente. Implementación actual: autenticación e invitaciones; procesos de negocio, Room, FCM, hardware, Contactame y HTTPS siguen pendientes.
+| Área | Versiones del proyecto |
+|---|---|
+| Construcción | Gradle 9.6.0, AGP 9.5.2, Kotlin 2.2.10, compile SDK 37 |
+| Android | Compose BOM 2026.02.01, Navigation Compose 2.9.0, Hilt 2.60.1, Coroutines 1.10.2 |
+| Red y almacenamiento | Retrofit 3.0.0, OkHttp 4.12.0, Kotlin Serialization 1.8.1, Room 2.8.5, DataStore 1.1.7 |
+| Notificaciones | Firebase BOM 35.2.0, WorkManager 2.11.0 |
+| Backend | Python ≥3.11, FastAPI 0.165.0, SQLAlchemy 2.0.58, Alembic 1.20.1 |
 
-**Estado vigente 03.R.4 (27-11-2026):** alcance v5.1 aprobado expresamente por el usuario mediante D01–D11, registradas en [decisiones](docs/decisions.md). Las menciones anteriores a aprobación pendiente de esas decisiones son históricas y quedan sustituidas por este registro. Funcionalidades futuras: PLANNED; aprobación de alcance no acredita implementación, pruebas ni aprobación docente. Cobertura visual global parcial; verificaciones externas pendientes.
+`app/` contiene Android, pruebas y esquemas Room. `backend/` contiene FastAPI, pruebas y revisiones Alembic. `docs/` reúne diseño, requisitos, contratos y evidencias. [Arquitectura](docs/architecture.md) · [Version Catalog](gradle/libs.versions.toml)
 
-Aplicación Android nativa en español y API REST propia para hábitos saludables, calculadora corporal y rutinas entre entrenadores y atletas. La etapa 01 está completada y publicada. La etapa 02 de diseño se completó e integró en `develop` mediante el PR #1 (merge commit `581bc52523dace75d55b7cedee4c13c05064ef16`). La etapa 03 implementó y validó localmente el backend de registro, login y usuario actual sobre PostgreSQL 18.6; la migración `users` y las pruebas de integración pasaron. La etapa quedó versionada e integrada en `develop` mediante PR #2, merge `12df7874276bece8e682a5540806238f2145fff1`. La autenticación Android se implementa localmente en 04.1, pendiente de validación real 04.2.
+## Ejecutar en desarrollo
 
-## Organización y alcance
-
-- `app/`: Android Kotlin, Compose, Material 3 y base de Hilt/KSP. Un módulo Gradle.
-- `backend/`: FastAPI con autenticación, usuario, PostgreSQL y Alembic validados localmente.
-- `docs/`: requisitos y arquitectura objetivo. Sus endpoints, entidades y vistas son propuestas hasta que se implementen y prueben.
-
-Ambos roles, `ATHLETE` y `TRAINER`, compartirán la aplicación, la API y PostgreSQL. Android solo accederá a los datos remotos por HTTPS a través de la API. La calculadora funcionará en memoria. La propuesta v5.1 traslada el seguimiento de hábitos a la API/PostgreSQL y exige Room para rutinas offline; DataStore conserva preferencias y datos auxiliares. Este alcance fue aprobado por D01–D03. RDS y servicios distribuidos siguen fuera del alcance.
-
-## Entorno Android
-
-Windows con Android Studio, JDK compatible con AGP 9.5.2 y SDK 37. Se reutiliza Gradle Wrapper 9.6.0. Abrir la raíz en Android Studio y sincronizar Gradle. Debug usa el emulador local por defecto y admite dos destinos adicionales mediante una lista cerrada. Release usa siempre `https://fittrack-gym.duckdns.org/`, sin propiedad adicional.
+**Android.** Instala Android Studio, JDK 21 y SDK 37. Abre la raíz del proyecto, prepara el SDK local, el archivo autorizado `app/google-services.json` del paquete `com.upchiapas.fittrack` y los CSV indicados en la guía de crecimiento. Mantén esos archivos locales.
 
 ```powershell
-# Debug local en emulador
+# Backend local, desde el emulador
 .\gradlew.bat :app:assembleDebug
-# Debug local mediante ADB reverse
+# Backend local, desde un teléfono de pruebas mediante ADB Reverse
+adb -s SERIAL reverse tcp:8000 tcp:8000
 .\gradlew.bat :app:assembleDebug "-Pfittrack.debugApiBaseUrl=http://127.0.0.1:8000/"
-# Debug para probar AWS
+# Debug contra AWS
 .\gradlew.bat :app:assembleDebug "-Pfittrack.debugApiBaseUrl=https://fittrack-gym.duckdns.org/"
-# Release para verificar el empaquetado
-.\gradlew.bat :app:assembleRelease
 ```
 
-El APK debug usa la firma de pruebas. El APK release generado sin configuración de firma queda sin firmar. La entrega requiere la firma definitiva autorizada. [Firma y distribución del APK release](docs/android-release-signing.md).
-
-PowerShell, emulador:
+**FastAPI.** Desde la raíz, prepara un PostgreSQL independiente de pruebas. Configura `DATABASE_URL` con `postgresql+psycopg://` y `JWT_SECRET_KEY` con al menos 32 bytes aleatorios mediante variables del proceso o un `.env` local ignorado. Usa `APP_ENV=development`, `P09_ISOLATED=false`, `FCM_ENABLED=false` y correo apagado para la ejecución local básica. Verifica base y rol antes de migrar. El head requerido es `p10b1_exercises`.
 
 ```powershell
-.\\gradlew.bat :app:assembleDebug --console=plain
-$adb = "$env:LOCALAPPDATA\\Android\\Sdk\\platform-tools\\adb.exe"
-& $adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk
+Set-Location backend
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.lock
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m alembic current
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 ```
 
-PowerShell, teléfono USB (sustituye el serial por el de `adb devices`):
+El circuito local de activación por HTTP y SMTP de pruebas requiere el perfil aislado P09. Para entregar release, usa la guía de firma y la clave de distribución autorizada fuera del repositorio. [Backend](backend/README.md) · [Perfiles de ejecución](docs/runtime-environments.md) · [Firma release](docs/android-release-signing.md)
 
-```powershell
-$adb = "$env:LOCALAPPDATA\\Android\\Sdk\\platform-tools\\adb.exe"
-& $adb -s DEVICE_SERIAL reverse tcp:8000 tcp:8000
-.\\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest '-Pfittrack.debugApiBaseUrl=http://127.0.0.1:8000/' --console=plain
-& $adb -s DEVICE_SERIAL install -r app/build/outputs/apk/debug/app-debug.apk
-& $adb -s DEVICE_SERIAL install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-```
+## Offline, notificaciones y hardware
 
-Para comprobar health/OpenAPI desde el dispositivo, ejecutar `debugHealthAndOpenApiUseConfiguredDeviceTcp` en el APK de pruebas. En API 37+ el permiso debug `ACCESS_LOCAL_NETWORK` puede requerir autorización según la configuración del dispositivo.
+Con sesión vigente y datos descargados, Room conserva la copia de rutinas y los cambios pendientes de hábitos y ejercicios. WorkManager reintenta su envío al recuperar conexión y la UI distingue los pendientes del estado confirmado. Hoy muestra cuatro tareas o cinco si existe rutina aplicable para la fecha `America/Merida`. La meta sigue siendo tres. [Persistencia y sincronización](docs/p10-offline-progress.md)
 
-Para validar en PowerShell:
+FCM avisa de la selección o cambio de entrenador y la asignación de rutinas. El recordatorio de hábitos es local, se programa con WorkManager y se limita a un aviso por atleta y día tras comprobar el progreso. El sensor de pasos aporta el conteo diario, la biometría protege el acceso recordado y la vibración confirma acciones completadas. [Notificaciones](docs/push-notifications.md) · [Hardware](docs/hardware-integration.md)
 
-```powershell
-.\gradlew.bat :app:assembleDebug --console=plain
-.\gradlew.bat :app:testDebugUnitTest --console=plain
-.\gradlew.bat :app:lintDebug --console=plain
-```
+## Validación y documentación
 
-MainActivity aloja FitTrackApp, que muestra únicamente la identidad temporal de FitTrack. El tema oscuro y los componentes base de la etapa 02.2 aprobaron compilación, lint, pruebas unitarias e instrumentadas y arranque en la revisión 02.2 previa; tras los ajustes 02.3 aprobaron compilación, 3 pruebas unitarias, lint y 11 pruebas instrumentadas; el arranque actual se verificó en Pixel 10 Pro XL AVD; la navegación funcional y las pantallas por rol corresponden a etapas posteriores.
+P10 registró 134 pruebas unitarias focalizadas y 9 instrumentadas en un emulador aislado, además de compilaciones debug y release y ambos lint. La prueba de arranque de release reprodujo la falla anterior y confirmó el inicio corregido. Las comprobaciones físicas reportadas y las pendientes se documentan por separado. [Rúbrica de Unidad 4](docs/rubric-compliance.md) · [Auditoría P09](docs/p09-final-validation.md)
 
-## Entorno backend
-
-Consultar [backend/README.md](backend/README.md) para configurar bases y roles locales exclusivos, variables protegidas, entorno virtual, Alembic, FastAPI y Pytest. `GET /health` solo indica disponibilidad del proceso. El componente backend de RF-01 y RF-02 se validó contra PostgreSQL local; la autenticación y sesión Android corresponden a la etapa 04.
-
-## Despliegue AWS
-
-La API pública de FitTrack usa `https://fittrack-gym.duckdns.org/`. La prueba de Android en dispositivo y la recepción FCM se validan por separado. [Configuración de despliegue](docs/aws-deployment.md).
-
-## Documentación
-
-- [Requisitos](docs/requirements.md)
-- [Arquitectura](docs/architecture.md)
-- [Modelo de datos](docs/data-model.md)
-- [Contrato API](docs/api-contract.md)
-- [Inventario de mockups](docs/design/mockup-inventory.md)
-- [Sistema de diseño](docs/design/design-system.md)
-- [Plan de desarrollo](docs/development-plan.md)
+- [Modelo de datos](docs/data-model.md) · [Decisiones](docs/decisions.md) · [Plan e historial](docs/development-plan.md)
+- [Sistema de diseño](docs/design/design-system.md) · [Inventario y referencias Figma](docs/design/mockup-inventory.md) · [Diseño de ADMIN](docs/design/p09-admin-ui-spec.md)
 - [Cobertura académica](docs/course-coverage.md)
-- [Decisiones y pendientes](docs/decisions.md)
-- [Integración de hardware planificada](docs/hardware-integration.md)
-- [Notificaciones planificadas](docs/notifications.md)
-- [Despliegue AWS previsto](docs/aws-deployment.md)
 
-El PDF aprobado, las exportaciones SVG/PNG y el material docente están en el directorio local hermano `FitTrack-references` y permanecen fuera del repositorio. Su inspección efectiva se registra en la documentación de diseño.
+## Integrantes
 
-## Contexto histórico v5.0 (sustituido por la propuesta v5.1)
+- **Integrante 1 · `253418-m`**. Backend, PostgreSQL, seguridad, separación de entornos, publicación de tramos y cierre documental.
+- **Integrante 2 · `253699-bot`**. Android, diseño y flujos de ADMIN, activación web, pruebas instrumentadas, progreso offline y empaquetado release.
 
-Se planificaban 46 requisitos funcionales, 24 referencias de diseño y 22 etapas principales distribuidas entre 253418-m y 253699-bot. Son obligatorios el contador de pasos por SensorManager, biometría opcional por AndroidX Biometric, vibración háptica, push FCM con FastAPI/PostgreSQL como autoridad, y recordatorios locales WorkManager. Las funciones de hardware y notificaciones aún no están implementadas. Ver [requisitos](docs/requirements.md), [arquitectura](docs/architecture.md) y [plan](docs/development-plan.md).
-
-## Propuesta de alcance v5.1 (27 de noviembre de 2026)
-
-Las etapas 01, 02 y 03 están integradas en `develop`; la etapa 03 cerró con el [PR #2](https://github.com/253418-m/FitTrack/pull/2) y merge `12df7874276bece8e682a5540806238f2145fff1`. Esta rama documenta una **alcance aprobado por el usuario** de 56 RF y 32 HU, no una implementación adicional. La etapa 04 no ha comenzado.
-
-La rúbrica de Unidad 4 exige tres procesos de negocio completos, Contactame, Room con acceso sin conexión, FCM, tres tipos de hardware y pruebas Android de casos de uso y ViewModels. [Procesos](docs/business-processes.md), [historias](docs/user-stories.md), [trazabilidad](docs/rubric-compliance.md) y [plan](docs/development-plan.md) son las fuentes rectoras. P03 de hábitos remotos, los campos de Contactame y la política de acceso offline están aprobados por D01–D05. La API HTTPS pública aún no existe.
-
-## FitTrack Gym v6.0 · R1–R2
-
-Gimnasio ficticio único, dos roles móviles (ATHLETE/TRAINER), administración mediante CLI privada. Cupos iniciales configurables: 100 atletas y 10 entrenadores activos; cada invitación vigente reserva una plaza por 48 horas configurables. El servidor asigna el rol; no existe ADMIN móvil ni registro libre. La CLI emite códigos de 12 caracteres en formato `XXXX-XXXX-XXXX`. Las invitaciones vigentes anteriores conservan su valor exacto. Consulta los [comandos de emisión y límites de registro](backend/README.md).
-
-P01 selección de entrenador activo del catálogo y vinculación formal (máximo uno por atleta); P02 rutinas diarias (máximo una por atleta/fecha); P03 cumplimiento de rutina independiente y cuatro hábitos personales (agua, pasos, sueño, estiramiento), meta 3 de 4. Hoy agrupará rutina y hábitos. Pasos exclusivamente observados por hardware; sin marcado ni entrada manual. Opiniones/puntuaciones son Should posteriores al núcleo.
-
-R1–R2 conserva Android 04.1, adapta registro y backend mediante invitaciones. La migración de desarrollo requiere autorización posterior: **no iniciar registro real v6.0 contra fittrack_dev antes de migrarla**. Ver [contrato](docs/api-contract.md), [CLI](backend/README.md) y [decisiones](docs/decisions.md). No se implementaron todavía los nuevos procesos.
-
-## R2.2 — Validación de autenticación (2026-11-28)
-
-El usuario reportó como satisfactorios los registros de Carlos (atleta) y Luis (entrenador), destinos Hoy/Mis rutinas, login de ambos roles, restauración de sesión vigente, logout con protección del back stack, logout sin conexión y aislamiento entre cuentas. Es evidencia manual reportada por el usuario, no una ejecución automatizada. R2.1.1 verificó HTTP Android 401/201/200 y confirmó el bloqueo de red local de Android 17 mediante revocación/concesión controlada del permiso debug.
-
-Pendientes: errores E2E restantes, regresión instrumentada del manifiesto final, 403 en recursos de negocio, limpieza futura Room/FCM/hardware, biometría, HTTPS AWS, revisión de cuentas anteriores a invitaciones y seguridad/integración final. La cobertura visual global permanece parcial; las previews nuevas no se consideran inspeccionadas.
-
-### API local en Android 17 (debug)
-
-La API debug utiliza `http://10.0.2.2:8000/`. Una instalación nueva puede requerir conceder nuevamente el permiso de red local, declarado exclusivamente en debug:
-
-```powershell
-& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s emulator-5554 shell pm grant com.upchiapas.fittrack android.permission.ACCESS_LOCAL_NETWORK
-```
-
-Sustituye `emulator-5554` por el identificador real de `adb devices`. Release conserva HTTPS obligatorio.
-
-## P06.A · Backend de Contáctame
-
-`POST /api/v1/contact` guarda mensajes de atletas y entrenadores autenticados y devuelve un recibo tras persistirlos. La pantalla está disponible para ambos roles y ofrece un Intent de correo independiente. SMTP fue descartado por ajuste al requerimiento docente. Consulta el [contrato de E19](docs/api-contract.md).
-
-## P05.C.2 · Persistencia de sesión activa
-
-Atletas y entrenadores pueden activar **Acceso biométrico** en Configuración. Cerrar FitTrack o retirarla de Recientes conserva la sesión activa vigente. Al volver a abrirla, FitTrack valida la sesión y abre el destino del usuario. **Cerrar sesión** regresa al login y ofrece **Acceder con biometría** si queda una sesión recordada vigente. **Olvidar cuenta en este dispositivo** elimina el acceso guardado. La biometría conserva la fecha de expiración original.
-
-P05.C, P05.C.1 y P05.C.2 están implementadas. El usuario confirmó que la última versión funciona correctamente en su celular. Las pruebas instrumentadas y E2E siguen pendientes de ejecución.
+Las contribuciones se conservan con sus autores y committers en el historial Git.

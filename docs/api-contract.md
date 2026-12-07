@@ -1,5 +1,10 @@
 # Contrato REST de FitTrack
 
+## Vigencia en el MVP
+
+El contrato público se consulta en [OpenAPI](https://fittrack-gym.duckdns.org/openapi.json). E36 y E42–E44 definen el alta administrativa y su activación; el registro público responde 410. E19 incluye ADMIN. Los bloques fechados de fases anteriores se conservan como trazabilidad. [Ejecución y entorno](../README.md)
+
+
 ## P10.B.1 · Confirmaciones por ejercicio
 
 `PUT /api/v1/routines/{id}/exercises/{exercise_id}/complete` confirma un ejercicio de la rutina vigente del atleta autenticado para la fecha de negocio. Devuelve 200 con la representación de rutina y el campo aditivo `exercises[].completed_at`. Una solicitud repetida conserva el resultado. La última confirmación crea el cumplimiento global en la misma transacción y marca `X-Routine-Completion-Created: true`. Se mantienen los permisos y el POST E26 para clientes anteriores. Los ejercicios ya confirmados mantienen su identidad y fecha de confirmación frente a ediciones. Las reasignaciones incompatibles se rechazan con el conflicto de edición existente.

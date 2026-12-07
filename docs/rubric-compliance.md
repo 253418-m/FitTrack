@@ -1,5 +1,26 @@
 # Trazabilidad de la rúbrica · FitTrack v6.1
 
+## Cierre del MVP · 7 de diciembre de 2026
+
+Contrastado con los dos PDF locales `Rubrica_Proyecto_Unidad4.pdf` y `Proyecto_Unidad4_App_MVP.pdf`. Los estados valoran evidencia disponible. La calificación corresponde al docente. Las pruebas generales corresponden a sus builds de origen. Para el APK firmado Build 2 se verificaron el paquete, la firma y el arranque; falta evidencia de repetir todos los recorridos funcionales en esa versión.
+
+| Criterio y peso | Estado | Evidencia y límites |
+|---|---|---|
+| C01 · Requerimientos y diseño · 10 % | CUMPLE | Matriz de tres roles, cuatro procesos, historias con aceptación, MoSCoW y referencias de wireframes Must. Entregar al docente acceso verificable a Figma y exportaciones autorizadas. [Requisitos](requirements.md) · [Historias](user-stories.md) · [Diseño](design/mockup-inventory.md) |
+| C02 · Procesos del MVP · 15 % | CUMPLE PARCIALMENTE | Circuitos A–E de P09.H y recorridos reportados de alta, vínculo directo, rutina y hábitos. Falta acta integral de los Must y sus estados de interfaz en Build 2. [Procesos](business-processes.md) · [Evidencia](p09-final-validation.md) |
+| C03 · Autenticación, roles y Contáctame · 10 % | CUMPLE PARCIALMENTE | Login, validación, JWT versionado, cierre y navegación por rol, alta administrativa E36, activación E42–E44 y Contáctame E19. Pendiente confirmación docente del Register restringido a ADMIN y demostración de Contáctame en el release entregado. [API](api-contract.md) |
+| C04 · API REST y backend · 15 % | CUMPLE | FastAPI, PostgreSQL, HTTPS, JWT, roles, estados 401/403 y OpenAPI. `/health` y `/openapi.json` devolvieron HTTP 200 en el cierre. Ambos integrantes deben poder explicar endpoints en la defensa. [API](api-contract.md) · [AWS](aws-deployment.md) |
+| C05 · MVVM, Clean Architecture e Hilt · 15 % | CUMPLE PARCIALMENTE | Capas, casos de uso, UiState, StateFlow y módulos Hilt. Hay ViewModels con colaboradores adicionales a los casos de uso, por ejemplo el coordinador y la conectividad en `HabitViewModel`. La dependencia biométrica directa de repositorio se corrigió en P09.H. [Arquitectura](architecture.md) |
+| C06 · Red y persistencia · 10 % | CUMPLE | Retrofit 3, DTO serializables, mappers, OkHttp y estados de red. `OfflineJournalMigrationTest` comprobó Room 1→2 con conservación y aislamiento. La instrumentación aislada no cubrió una sincronización real extremo a extremo. [Offline](p10-offline-progress.md) |
+| C07 · Notificaciones FCM · 10 % | CUMPLE PARCIALMENTE | Registro y desasociación de instalación, permiso, canal y destinos en código. Entrega de asignaciones FCM reportada en pruebas reales. Completar evidencia del toque, destino y desasociación en Build 2. El recordatorio local tiene evidencia independiente. [Notificaciones](push-notifications.md) |
+| C08 · Hardware · 10 % | CUMPLE | Evidencia física reportada de podómetro, biometría y vibración en alta y rutina. Código de sensor, permisos, casos de uso y háptica encapsulados. Conservar evidencias de permiso, rechazo y ciclo de vida para la defensa. [Hardware](hardware-integration.md) |
+| C09 · Calidad y trabajo en pareja · 5 % | CUMPLE PARCIALMENTE | 134 unitarias focalizadas y 9 instrumentadas en P10, README ejecutable y Version Catalog. `origin/main` acredita autores de ambas cuentas (48 commits I1 y 35 I2 al cierre). Firma, arreglo R8 y cierre documental están en la cadena pendiente de publicación. [Plan](development-plan.md#cierre-documental-p10e1) |
+
+**Pendientes documentales:** confirmar el criterio docente de Register, compartir el paquete de evidencias y exportaciones de diseño fuera del repositorio con acceso para el docente y adjuntar, si se exige, un documento único que consolide la ingeniería de requerimientos. El PDF pide el documento de ingeniería de requerimientos. Sus secciones están repartidas entre requisitos, procesos, historias y diseño; no se encontró un entregable único final. Aclarar las condiciones de redistribución de referencias OMS.
+
+**Pendientes operativos:** conservar la disponibilidad de AWS y vigencia HTTPS para la demostración; acreditar sincronización y destinos FCM en el APK firmado según el recorrido de entrega. Conservar la clave y sus respaldos fuera de Git.
+
+
 ## P09.H · Evaluación final de evidencia
 
 La [matriz C01–C09](p09-final-validation.md#matriz-de-unidad-4) conserva los pesos de la rúbrica oficial y separa pruebas aisladas, condiciones de integración y evidencia académica pendiente. P09.H corrige la dependencia directa de sesión de `BiometricViewModel` registrada anteriormente en C05.
