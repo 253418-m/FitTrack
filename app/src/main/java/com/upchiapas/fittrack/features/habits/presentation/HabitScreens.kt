@@ -57,12 +57,12 @@ import java.util.Locale
  }
  HabitScreen(privateState,vm::edit,{vm.submit()},vm::refresh,vm::checkResult,vm::acknowledge,
   stepState?.takeIf{it.scope?.accountId==accountId},openSteps,routineContent=routineContent,
-  routines=routines,routinesCached=scoped?.access in setOf(RoutineAccess.OfflineCached,RoutineAccess.OfflineCachedEmpty))
+  routines=routines,routinesCached=scoped?.access in setOf(RoutineAccess.OfflineCached,RoutineAccess.OfflineCachedEmpty),discardOffline=vm::discardOffline)
 }
 @Composable fun HabitScreen(state:HabitUiState,edit:(Int,Boolean)->Unit={_,_->},save:()->Unit={},
  refresh:()->Unit={},check:()->Unit={},acknowledge:(Boolean)->Unit={},
  steps:com.upchiapas.fittrack.features.steps.domain.StepState?=null,openSteps:()->Unit={},
- routineContent:(@Composable ()->Unit)?=null,routines:List<Routine>?=emptyList(),routinesCached:Boolean=false){
+ routineContent:(@Composable ()->Unit)?=null,routines:List<Routine>?=emptyList(),routinesCached:Boolean=false,discardOffline:()->Unit={}){
  var saveDialog by remember{mutableStateOf(false)}
  val confirmed=state.confirmed
  LaunchedEffect(confirmed?.date,confirmed?.id){saveDialog=false}
@@ -111,7 +111,8 @@ import java.util.Locale
    }
   }
   confirmed?.let{day->
-   val progress=dailyProgress(day,state.summary?.totalHabits ?: 4,state.accountId,routines)
+   val shown=state.localDraft?.let(day::withPendingDraft) ?: day
+   val progress=dailyProgress(shown,state.summary?.totalHabits ?: 4,state.accountId,routines)
    HabitPanel{
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
      Text("Progreso del día",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
@@ -128,9 +129,14 @@ import java.util.Locale
     }
     Text(dailyGoalLabel(day.goalReached, progress?.total, state.summary?.goalCount ?: 3),
      style=MaterialTheme.typography.bodySmall)
-    if(!day.exists)Text("Aún no hay registro de hoy. Puedes comenzar con tus hábitos.")
+    if(state.queued?.date==day.date && state.queued.error==null)Text("Progreso local. Cambios pendientes de sincronización.")
+    if(!day.exists && state.queued==null)Text("Aún no hay registro de hoy. Puedes comenzar con tus hábitos.")
    }
   }
+  state.queued?.error?.let { error -> HabitPanel {
+   Text(error,color=MaterialTheme.colorScheme.error)
+   FitTrackButton("Descartar cambios pendientes",discardOffline)
+  } }
   routineContent?.invoke()
   if(confirmed?.goalReached == true) FitTrackPreferenceNote("Meta diaria cumplida",
    "Puedes completar los hábitos restantes cuando quieras.",accent=FitTrackColors.Success)
@@ -157,8 +163,8 @@ import java.util.Locale
   confirmed?.let{day->
    HabitPanel{
     Text("Hábitos de hoy",style=MaterialTheme.typography.titleMedium)
-    if(state.dirty)Text("Borrador sin guardar. El progreso muestra únicamente valores confirmados.",color=MaterialTheme.colorScheme.primary)
-    val draft=state.draft?:day.draft
+    if(state.dirty)Text("Borrador sin guardar. Guarda para actualizar el progreso.",color=MaterialTheme.colorScheme.primary)
+    val draft=state.draft?:state.localDraft?:day.draft
     val values=listOf(draft.water,draft.sleep,draft.stretching)
     val persisted=listOf(day.draft.water,day.draft.sleep,day.draft.stretching)
     fun status(index:Int)=when {
@@ -195,7 +201,7 @@ import java.util.Locale
    }
   }
  }
- if(saveDialog)FitTrackDialog("Guardar hábitos","Se enviarán tus tres hábitos manuales de hoy. Los pasos se conservan.","Confirmar guardado","Cancelar",
+ if(saveDialog)FitTrackDialog("Guardar hábitos","Se guardarán tus hábitos manuales de hoy y se sincronizarán cuando haya conexión. Los pasos se conservan.","Confirmar guardado","Cancelar",
   {saveDialog=false;if(state.canEdit)save()},{saveDialog=false})
 }
 private fun streakLabel(days:Int)=if(days==1)"1 día" else "$days días"

@@ -15,6 +15,7 @@ import kotlinx.serialization.json.Json
   local:com.upchiapas.fittrack.features.routines.data.local.RoutineLocalDataSource,
   snapshot:com.upchiapas.fittrack.core.network.SessionSnapshot, json:Json):AthleteRoutineStore =
   OfflineRoutineRepository(a,c,auth,local,snapshot,json)
+ @Provides fun exerciseEdits(implementation:RoomExerciseEdits):OfflineExerciseEdits=implementation
  @Provides fun sync(r:AthleteRoutineStore)=SyncAthleteRoutines(r)
  @Provides @Singleton fun connectivity(@dagger.hilt.android.qualifiers.ApplicationContext context:android.content.Context):RoutineConnectivity =
   com.upchiapas.fittrack.core.network.ConnectivityMonitor(context)

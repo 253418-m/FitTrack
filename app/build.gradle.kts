@@ -7,10 +7,11 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val productionApiBaseUrl = "https://fittrack-gym.duckdns.org/"
 val debugApiBaseUrl = providers.gradleProperty("fittrack.debugApiBaseUrl")
     .orElse("http://10.0.2.2:8000/")
     .get()
-val allowedDebugApiUrls = setOf("http://10.0.2.2:8000/", "http://127.0.0.1:8000/")
+val allowedDebugApiUrls = setOf("http://10.0.2.2:8000/", "http://127.0.0.1:8000/", productionApiBaseUrl)
 require(debugApiBaseUrl in allowedDebugApiUrls) {
     "fittrack.debugApiBaseUrl must be one of: ${allowedDebugApiUrls.joinToString()}"
 }
@@ -36,13 +37,15 @@ android {
             buildConfigField("String", "API_BASE_URL", "\"$debugApiBaseUrl\"")
         }
         release {
-            buildConfigField("String", "API_BASE_URL", "\"\"")
+            buildConfigField("String", "API_BASE_URL", "\"$productionApiBaseUrl\"")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
+    sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11

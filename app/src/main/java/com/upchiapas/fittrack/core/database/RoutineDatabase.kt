@@ -16,7 +16,7 @@ data class CachedRoutineEntity(
     indices = [Index(value = ["ownerId", "routineId", "position"], unique = true)])
 data class CachedExerciseEntity(
     val ownerId: String, val routineId: String, val id: String,
-    val name: String, val sets: Int, val repetitions: Int, val position: Int
+    val name: String, val sets: Int, val repetitions: Int, val position: Int, val completedAt: String? = null
 )
 @Entity(tableName = "routine_sync", primaryKeys = ["ownerId"])
 data class RoutineSyncEntity(
@@ -56,8 +56,9 @@ abstract class RoutineCacheDao {
     @Transaction open suspend fun clear(owner: String) { deleteRoutines(owner); deleteMetadata(owner) }
     @Transaction open suspend fun clearAll() { deleteAllRoutines(); deleteAllMetadata() }
 }
-@Database(entities = [CachedRoutineEntity::class, CachedExerciseEntity::class, RoutineSyncEntity::class],
-    version = 1, exportSchema = true)
+@Database(entities = [CachedRoutineEntity::class, CachedExerciseEntity::class, RoutineSyncEntity::class, OfflineRow::class],
+    version = 2, exportSchema = true)
 abstract class RoutineDatabase : RoomDatabase() {
     abstract fun routines(): RoutineCacheDao
+    abstract fun offline(): OfflineDao
 }

@@ -14,7 +14,8 @@ import kotlinx.serialization.json.Json
 @Module @InstallIn(SingletonComponent::class)
 object DatabaseModule {
     @Provides @Singleton fun database(@ApplicationContext context: Context): RoutineDatabase =
-        Room.databaseBuilder(context, RoutineDatabase::class.java, "private_routines.db").build()
+        Room.databaseBuilder(context, RoutineDatabase::class.java, "private_routines.db")
+            .addMigrations(OFFLINE_MIGRATION).build()
     @Provides @Singleton fun local(db: RoutineDatabase, session: SessionSnapshot, json: Json) =
         RoutineLocalDataSource(db, session, json)
 }
