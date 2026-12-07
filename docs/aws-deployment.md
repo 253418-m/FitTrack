@@ -1,4 +1,4 @@
-# Despliegue AWS previsto para la etapa 21
+# Despliegue AWS de FitTrack
 
 ## Corte P09 · Validación previa necesaria
 
@@ -6,7 +6,7 @@ Mantener el servicio en aislamiento hasta aprobar la ventana operativa. Acredita
 
 **Estado vigente 03.R.4 (27-11-2026):** alcance v5.1 aprobado expresamente por el usuario mediante D01–D11, registradas en [decisiones](decisions.md). Las menciones anteriores a aprobación pendiente de esas decisiones son históricas y quedan sustituidas por este registro. Funcionalidades futuras: PLANNED; aprobación de alcance no acredita implementación, pruebas ni aprobación docente. Cobertura visual global parcial; verificaciones externas pendientes.
 
-**Estado actual: NO DESPLEGADO.** En etapa 01 no se consultaron credenciales ni se crearon recursos AWS. Laboratorio académico universitario: presupuesto total de **50 USD**. Ningún precio actual se considera conocido. El tipo de instancia está por seleccionar; `t3.small` es solo una opción pendiente de restricciones, rendimiento y costo.
+**Endpoint público:** `https://fittrack-gym.duckdns.org/`. EC2, Nginx y FastAPI están operativos según la verificación previa. Android usa ese origen en release y lo admite como opción explícita de debug. El cliente conserva la validación TLS estándar y reserva HTTP para los dos destinos locales de debug. [Comandos de compilación Android](../README.md#entorno-android).
 
 Para el runtime de producción definir `APP_ENV=production` y `P09_ISOLATED=false`. PostgreSQL debe servir TLS con certificado válido para el nombre que figure en `DATABASE_URL`, con `sslmode=verify-full` y CA de confianza, incluso si PostgreSQL comparte instancia con FastAPI. Mantener Uvicorn en la interfaz privada y confiar únicamente en los proxies que terminan HTTPS. [Configuración y pruebas manuales](runtime-environments.md)
 
@@ -57,6 +57,6 @@ Firebase Admin SDK y un procesador sencillo del outbox se añadirán durante la 
 
 ## Requisitos de seguridad para el alcance v5.1 propuesto
 
-La URL HTTPS pública sigue **pendiente**. Mantener EC2 Ubuntu, Nginx → Uvicorn/FastAPI vía localhost, PostgreSQL local restringido, systemd y certificado TLS válido; sin RDS. Restringir SSH y 5432 a orígenes autorizados, verificar firewall y `pg_hba.conf` antes de afirmar aislamiento externo. El servidor PostgreSQL local previo escuchaba en varias interfaces; escucha no demuestra exposición a Internet. No se cambian servicios en esta etapa.
+En la propuesta inicial la URL HTTPS todavía estaba pendiente. Mantener EC2 Ubuntu, Nginx → Uvicorn/FastAPI vía localhost, PostgreSQL local restringido, systemd y certificado TLS válido; sin RDS. Restringir SSH y 5432 a orígenes autorizados, verificar firewall y `pg_hba.conf` antes de afirmar aislamiento externo. El servidor PostgreSQL local previo escuchaba en varias interfaces; escucha no demuestra exposición a Internet. No se cambian servicios en esta etapa.
 
 Guardar JWT, base de datos y credenciales Firebase Admin fuera de Git; separar entorno y copias de seguridad, probar restauración. Antes de publicar: control de intentos repetidos de login y Contactame, autorización 401/403 en recursos reales, HTTPS, monitoreo y presupuesto académico de 50 USD. Ningún recurso AWS/Firebase ni dominio fue creado durante 03.R.2.

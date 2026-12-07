@@ -20,7 +20,7 @@ P04.A incorpora Room 2.8.5 para copias privadas de rutinas del atleta. Consulta 
 
 **R3.0 · 28-11-2026:** alcance objetivo aprobado por el usuario. [Decisiones normativas](docs/decisions.md), [plan único](docs/development-plan.md) y [contrato objetivo](docs/api-contract.md). Contrato operativo todavía v6.0: auth PR4, P01 PR5/50bf766, backend P02.A 98cd0d0 y Android entrenador P02.B 53b39f5. Selección directa/capacidad individual, opiniones Must, cambio atómico, cancelación y niveles predefinidos son objetivos pendientes R3.1–R3.3.
 
-P02.B aprobado funcionalmente mediante 12 comprobaciones manuales reportadas por el usuario; fidelidad visual integral pendiente. P02.C, P03, Room, FCM, hardware, Contactame y HTTPS AWS siguen pendientes. Se incorporará URL pública real tras despliegue; no existe una URL HTTPS pública acreditada.
+P02.B aprobado funcionalmente mediante 12 comprobaciones manuales reportadas por el usuario; fidelidad visual integral pendiente. P02.C, P03, Room, FCM, hardware, Contactame y HTTPS AWS siguen pendientes. En esa etapa aún no se había configurado el endpoint público.
 
 ## Archivo histórico
 
@@ -42,7 +42,20 @@ Ambos roles, `ATHLETE` y `TRAINER`, compartirán la aplicación, la API y Postgr
 
 ## Entorno Android
 
-Windows con Android Studio, JDK compatible con AGP 9.5.2 y SDK 37. Se reutiliza Gradle Wrapper 9.6.0. Abrir la raíz en Android Studio y sincronizar Gradle. Debug usa `fittrack.debugApiBaseUrl`, que admite solo `http://10.0.2.2:8000/` (predeterminado para emulador) y `http://127.0.0.1:8000/` (teléfono por USB/ADB Reverse). Release mantiene HTTPS obligatorio. Android Studio Run sin esta propiedad puede reinstalar el APK con el host predeterminado del emulador; al probar USB, recompilar y reinstalar con el comando explícito.
+Windows con Android Studio, JDK compatible con AGP 9.5.2 y SDK 37. Se reutiliza Gradle Wrapper 9.6.0. Abrir la raíz en Android Studio y sincronizar Gradle. Debug usa el emulador local por defecto y admite dos destinos adicionales mediante una lista cerrada. Release usa siempre `https://fittrack-gym.duckdns.org/`, sin propiedad adicional.
+
+```powershell
+# Debug local en emulador
+.\gradlew.bat :app:assembleDebug
+# Debug local mediante ADB reverse
+.\gradlew.bat :app:assembleDebug "-Pfittrack.debugApiBaseUrl=http://127.0.0.1:8000/"
+# Debug para probar AWS
+.\gradlew.bat :app:assembleDebug "-Pfittrack.debugApiBaseUrl=https://fittrack-gym.duckdns.org/"
+# Release para verificar el empaquetado
+.\gradlew.bat :app:assembleRelease
+```
+
+El APK debug usa la firma de pruebas. El APK release generado sin configuración de firma queda sin firmar. La entrega requiere la firma definitiva autorizada.
 
 PowerShell, emulador:
 
@@ -78,9 +91,9 @@ MainActivity aloja FitTrackApp, que muestra únicamente la identidad temporal de
 
 Consultar [backend/README.md](backend/README.md) para configurar bases y roles locales exclusivos, variables protegidas, entorno virtual, Alembic, FastAPI y Pytest. `GET /health` solo indica disponibilidad del proceso. El componente backend de RF-01 y RF-02 se validó contra PostgreSQL local; la autenticación y sesión Android corresponden a la etapa 04.
 
-## Despliegue futuro
+## Despliegue AWS
 
-La etapa 21 prevé una sola instancia Amazon EC2 con Ubuntu, FastAPI/Uvicorn, PostgreSQL, Nginx y Systemd, sobre EBS y con HTTPS. El laboratorio tiene un presupuesto académico total de 50 USD. No se ha aprovisionado infraestructura; tipo de instancia, costos, permisos y restricciones siguen pendientes. [Plan AWS](docs/aws-deployment.md).
+La API pública de FitTrack usa `https://fittrack-gym.duckdns.org/`. La prueba de Android en dispositivo y la recepción FCM se validan por separado. [Configuración de despliegue](docs/aws-deployment.md).
 
 ## Documentación
 
