@@ -3,6 +3,8 @@ package com.upchiapas.fittrack
 import com.upchiapas.fittrack.features.auth.domain.Role
 import com.upchiapas.fittrack.features.notifications.domain.Notice
 import com.upchiapas.fittrack.features.notifications.domain.nextReminder
+import java.time.Instant
+import com.upchiapas.fittrack.features.notifications.domain.reminderInWindow
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.util.UUID
@@ -22,6 +24,17 @@ class NotificationRulesTest {
             assertNull(Notice.remote(message + ("destination" to "TODAY"), owner, event.role))
             assertNull(Notice.remote(message + ("event_id" to ""), owner, event.role))
         }
+    }
+
+    @Test fun reminderRejectsExpiredSessionAndCrossingTheMeridaBusinessDay() {
+        val due = Instant.parse("2026-12-07T05:30:00Z")
+        val expires = due.plusSeconds(7200).toEpochMilli()
+        assertFalse(reminderInWindow(due.minusSeconds(1), due, expires))
+        assertTrue(reminderInWindow(due.plusSeconds(1200), due, expires))
+        assertFalse(reminderInWindow(due.plusSeconds(1800), due, expires))
+        assertFalse(reminderInWindow(due, due, due.toEpochMilli()))
+        val earlier = Instant.parse("2026-12-07T18:00:00Z")
+        assertFalse(reminderInWindow(earlier.plusSeconds(10800), earlier, Long.MAX_VALUE))
     }
 
     @Test fun nextOccurrenceUsesCivilTimeAcrossDst() {

@@ -96,6 +96,35 @@ class HabitTest{
    Dispatchers.resetMain()
   }
  }
+ @Test fun offlineSaveQueuesTwoConsecutiveDraftsAndKeepsTheConfirmedDay()=runTest{
+  Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+  val repo=Repo().apply{readFail=true}
+  val session=Session()
+  val rows=MutableStateFlow<PendingHabits?>(null)
+  val edits=object:OfflineHabitEdits{
+   override suspend fun cached(owner:String)=habitSummary(repo.row)
+   override fun edits(owner:String,day:HabitDay)=rows
+   override suspend fun enqueue(owner:String,day:HabitDay,from:HabitDraft,to:HabitDraft){
+    rows.value=PendingHabits(day.date,to,null)
+   }
+   override suspend fun discard(owner:String,day:LocalDate){rows.value=null}
+  }
+  try{
+   val clock=Clock.fixed(Instant.parse("2026-11-29T18:00:00Z"),ZoneOffset.UTC)
+   val vm=HabitViewModel(GetHabitSummary(repo),GetHabitDay(repo),SaveHabits(repo),ResetHabits(repo),
+    ObserveSession(session),clock=clock,offline=edits)
+   runCurrent()
+   assertTrue(vm.state.value.canEdit)
+   vm.edit(0,true);vm.submit();runCurrent()
+   assertEquals(HabitDraft(water=true),vm.state.value.queued?.values)
+   vm.edit(1,true);vm.edit(2,true);vm.submit();runCurrent()
+   assertEquals(HabitDraft(true,true,true),vm.state.value.queued?.values)
+   assertEquals(0,vm.state.value.confirmed?.completedCount)
+   assertEquals(0,repo.writes)
+   session.logout();runCurrent()
+   assertNull(vm.state.value.queued)
+  }finally{Dispatchers.resetMain()}
+ }
  private fun HabitViewModel.all(){edit(0,true);edit(1,true);edit(2,true)}
  @Test fun absentAndStreakAreConfirmedBackendValues()=test{r,_,v->assertFalse(v.state.value.confirmed!!.exists);assertEquals(11,v.state.value.summary!!.currentStreak);assertEquals(21,v.state.value.summary!!.bestStreak);assertEquals(1,r.summaries)}
  @Test fun draftDoesNotChangeConfirmedProgress()=test{_,_,v->v.all();assertTrue(v.state.value.dirty);assertEquals(0,v.state.value.confirmed!!.completedCount)}

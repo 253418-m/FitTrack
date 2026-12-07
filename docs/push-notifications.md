@@ -1,5 +1,12 @@
 # Notificaciones de FitTrack (RF-73, HU23, C07)
 
+## P10.D.4.1 · Recordatorio diario
+
+Es local y voluntario. La hora guardada sigue la zona civil del teléfono. La comprobación del progreso y la fecha de validez usan `America/Merida`. Cambiar la hora sustituye el trabajo único de la cuenta y desactivarlo lo cancela. El trabajo se conserva tras reiniciar, y se recalcula al cambiar la hora o zona del teléfono. Android puede retrasar WorkManager por batería, reposo o restricciones del fabricante. El aviso se descarta fuera del día de negocio, a partir de tres horas de atraso, sin sesión activa o cuando Android bloquea las notificaciones.
+
+El trabajo ya puede ejecutarse sin la restricción de red inicial. Si la consulta transitoria falla, reintenta dentro de la ventana. El último progreso guardado puede evitar un aviso si la meta ya consta cumplida. Un progreso desconocido o sin confirmación reciente no produce un aviso. La entrega se deduplica por cuenta y día. El destino es Hoy. Las notificaciones remotas de asignación siguen su flujo FCM.
+
+
 ## P09.H · Recorrido en dispositivo físico
 
 Con autorización para un proyecto Firebase de pruebas y sus credenciales del servidor, compilar el APK con su archivo Google Services y apuntar a la API de pruebas. Instalar en un Android físico e iniciar sesión como atleta sintético. Conceder el permiso de avisos y verificar en el backend, con acceso de prueba, que existe una asociación activa. Desde cuentas deportivas sintéticas, generar asignación y cambio de entrenador y asignación de rutina. Abrir cada notificación y registrar su canal, destino, rol y estado de sesión. Probar app en primer plano, segundo plano y con arranque desde la notificación. Cerrar sesión, confirmar la baja de la instalación y repetir con otra cuenta para comprobar aislamiento. Entrar como ADMIN y verificar que no aparece una nueva asociación ni un aviso deportivo.

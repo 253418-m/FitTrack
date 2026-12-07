@@ -29,7 +29,7 @@ class RoutineLocalDataSource(
             val rows = dao.routines(owner).map { row ->
                 val dto = json.decodeFromString<RoutineDto>(row.publicPayload)
                 dto.copy(exercises = dao.exercises(owner, row.id).map {
-                    ExerciseDto(it.id, it.name, it.sets, it.repetitions, it.position)
+                    ExerciseDto(it.id, it.name, it.sets, it.repetitions, it.position, it.completedAt)
                 }).domain()
             }
             if (!valid(owner, lease)) null else meta to rows
@@ -43,7 +43,7 @@ class RoutineLocalDataSource(
                     r.revision, r.status, metadata.syncedAt, json.encodeToString(r.copy(exercises = emptyList())))
             }
             val exercises = rows.flatMap { r -> r.exercises.map {
-                CachedExerciseEntity(owner, r.id, it.id, it.name, it.sets, it.repetitions, it.position)
+                CachedExerciseEntity(owner, r.id, it.id, it.name, it.sets, it.repetitions, it.position, it.completedAt)
             } }
             db.routines().replace(metadata, routines, exercises)
             if (!valid(owner, lease)) throw CancellationException("Session changed")

@@ -42,12 +42,12 @@ private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' 
   onDispose{owner.lifecycle.removeObserver(observer);vm.leave()}
  }
  AthleteRoutineScreen(state,today,name,detail,{vm.refresh();if(today)refreshHabits()}, {vm.filter(it)}, vm::open, vm::closeDetail,{vm.submit(it)},vm::checkResult,vm::acknowledge,settings,habitContent,viewTrainer,
-  todayContent = if(todayContent==null)null else { section -> todayContent(state,section) })
+  todayContent = if(todayContent==null)null else { section -> todayContent(state,section) },dismissOffline=vm::dismissOfflineFailures)
 }
 @Composable fun AthleteRoutineScreen(
  state:AthleteRoutineState,today:Boolean,name:String,detail:Boolean=false,refresh:()->Unit={},filter:(LocalDate?)->Unit={},
  open:(String)->Unit={},back:()->Unit={},complete:(String)->Unit={},check:()->Unit={},acknowledge:()->Unit={},settings:()->Unit={},habitContent:(@Composable ()->Unit)?=null,viewTrainer:()->Unit={},
- todayContent:(@Composable (@Composable ()->Unit)->Unit)?=null
+ todayContent:(@Composable (@Composable ()->Unit)->Unit)?=null,dismissOffline:()->Unit={}
 ){
  androidx.activity.compose.BackHandler(enabled=detail,onBack=back)
  var exerciseToConfirm by remember(state.detail.value?.id){mutableStateOf<RoutineExercise?>(null)}
@@ -67,7 +67,7 @@ private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' 
      if(state.access in setOf(RoutineAccess.OfflineCached,RoutineAccess.OfflineCachedEmpty)){
       FitTrackPreferenceCard{
        Text(if(detail)"Rutina guardada" else "Tus rutinas guardadas",style=MaterialTheme.typography.titleLarge)
-       Text("Puedes consultar estas rutinas sin conexión. Para completarlas, vuelve a conectarte.")
+       Text("Puedes registrar ejercicios de hoy en este dispositivo. Se sincronizarán al recuperar la conexión.")
        state.syncedAt?.let{Text("Última sincronización: "+it.atZone(ZoneId.of("America/Merida")).format(DateTimeFormatter.ofPattern("d MMM yyyy HH:mm",Locale.forLanguageTag("es-MX"))))}
        if(!detail)Text(if(state.access==RoutineAccess.OfflineCachedEmpty)"La última actualización no encontró rutinas." else "${resource.value.orEmpty().size} rutinas guardadas en este dispositivo")
       }
@@ -81,6 +81,13 @@ private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' 
       if(state.completion!=CompletionPhase.Sending)FitTrackButton("Comprobar resultado",check,enabled=!state.checking)
       if(state.completion==CompletionPhase.Observed)FitTrackButton("He revisado el estado",acknowledge)
      }else state.notice?.let{Text(it)}
+     if(state.queuedExercises.any{it.error==null})
+      Text("Hay ejercicios guardados localmente pendientes de sincronización.")
+     val errors=state.queuedExercises.mapNotNull{it.error}.distinct()
+     if(errors.isNotEmpty())FitTrackPreferenceCard {
+      errors.forEach{Text(it,color=MaterialTheme.colorScheme.error)}
+      FitTrackButton("Cerrar avisos de sincronización",dismissOffline)
+     }
      if(!detail && !today)AthleteDateFilter(state.date,filter)
      when{
       state.access==RoutineAccess.OfflineNoCache->{
@@ -128,7 +135,11 @@ private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' 
           }
           if(exercise.completedAt!=null || r.status==RoutineStatus.COMPLETED){
            Text("Ejercicio confirmado",style=MaterialTheme.typography.bodySmall,color=FitTrackColors.Success)
-          }else if(state.access==RoutineAccess.Online && !state.refreshing && canCompleteRoutine(r,state.relationship.value,gymDate())){
+          }else if(state.queuedExercises.any{it.routineId==r.id && it.exerciseId==exercise.id}){
+           val failed=state.queuedExercises.any{it.routineId==r.id && it.exerciseId==exercise.id && it.error!=null}
+           Text(if(failed)"Sincronización rechazada" else "Pendiente de sincronización",style=MaterialTheme.typography.bodySmall)
+          }else if(state.access in setOf(RoutineAccess.Online,RoutineAccess.OfflineCached) &&
+            !state.refreshing && canCompleteRoutine(r,state.relationship.value,gymDate())){
            Spacer(Modifier.height(16.dp))
            FitTrackButton("Confirmar ${exercise.name}",{exerciseToConfirm=exercise},
             Modifier.fillMaxWidth(),enabled=state.pendingId==null)
@@ -144,7 +155,8 @@ private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' 
        val ownerId=state.ownerId
        if(ownerId!=null && date!=null && date==gymDate()) {
         resource.value.orEmpty().filter{it.appliesToDay(ownerId,date)}.forEach{r->
-         TodayRoutineCard(r) {open(r.id)}
+         val pending=state.queuedExercises.count{it.routineId==r.id && it.error==null}
+         TodayRoutineCard(r,pending) {open(r.id)}
         }
        }
       }
@@ -193,7 +205,7 @@ private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' 
    {exerciseToConfirm=null;complete(exercise.id)},{exerciseToConfirm=null})
  }
 }
-@Composable private fun TodayRoutineCard(routine:Routine,open:()->Unit){
+@Composable private fun TodayRoutineCard(routine:Routine,pending:Int,open:()->Unit){
  val complete=routine.status==RoutineStatus.COMPLETED && routine.completedAt!=null
  val confirmed=if(complete)routine.exercises.size else routine.exercises.count{it.completedAt!=null}
  Card(onClick=open,modifier=Modifier.fillMaxWidth(),shape=MaterialTheme.shapes.large,
@@ -204,6 +216,7 @@ private fun LocalDate.spanish()=format(DateTimeFormatter.ofPattern("EEEE d 'de' 
     Text("Rutina asignada",style=MaterialTheme.typography.titleMedium)
     Text(routine.name,style=MaterialTheme.typography.bodyMedium)
     Text("$confirmed de ${routine.exercises.size} ejercicios confirmados",style=MaterialTheme.typography.bodySmall)
+    if(pending>0)Text("$pending pendientes de sincronización",style=MaterialTheme.typography.bodySmall)
    }
    RoutineStatusChip(if(complete)RoutineStatus.COMPLETED else RoutineStatus.PENDING)
   }

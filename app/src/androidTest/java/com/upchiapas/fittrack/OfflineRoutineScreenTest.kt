@@ -63,12 +63,13 @@ class OfflineRoutineScreenTest {
   rule.onNodeWithText("Pierna").assertDoesNotExist()
   saveOfflineEvidence("p04a-fixture-revoked",rule.onRoot())
  }
- @Test fun offlineDetailHasOrderedExercisesAndNoCompletion(){
-  show(state(RoutineAccess.OfflineCached),true)
+ @Test fun offlineDetailAllowsExerciseAndSeparatesPendingFromConfirmed(){
+  show(state(RoutineAccess.OfflineCached).copy(queuedExercises=listOf(PendingExercise("r","e",null))),true)
   rule.onNodeWithText("Rutina guardada").assertExists()
   rule.onNodeWithText("Sentadillas").performScrollTo().assertExists()
   rule.onNodeWithText("3 series × 12 repeticiones").assertExists()
-  rule.onNodeWithText("Completar rutina").assertDoesNotExist()
+  rule.onNodeWithText("Pendiente de sincronización").assertExists()
+  rule.onNodeWithText("Ejercicio confirmado").assertDoesNotExist()
   saveOfflineEvidence("p04a-fixture-detail",rule.onRoot())
  }
  @Test fun confirmedEmptySnapshotDistinctFromNoCache(){
