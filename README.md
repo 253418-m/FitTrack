@@ -10,7 +10,7 @@ FitTrack Gym es el MVP de Unidad 4 para gestionar un gimnasio desde Android. Re�
 | Entrenador | Consulta los atletas vinculados, asigna y gestiona rutinas y registra opiniones según el vínculo. |
 | Atleta | Selecciona entrenador directamente, consulta y confirma ejercicios, registra hábitos y consulta su progreso. |
 
-El MVP cubre vínculos y opiniones (P01), rutinas y cumplimiento (P02), hábitos y progreso (P03) y administración y activación (PN04). Incluye Login, Contáctame y calculadora corporal con referencias CDC y OMS. [Procesos y flujos](docs/business-processes.md) · [Requisitos](docs/requirements.md) · [Historias y criterios de aceptación](docs/user-stories.md)
+El MVP cubre vínculos y opiniones (P01), rutinas y cumplimiento (P02), hábitos y progreso (P03) y administración y activación (PN04). Incluye Login, Contáctame y calculadora corporal con referencias CDC y OMS. [Ingeniería de requerimientos](docs/ingenieria-de-requerimientos.md) · [Procesos y flujos](docs/business-processes.md) · [Requisitos](docs/requirements.md) · [Historias y criterios de aceptación](docs/user-stories.md)
 
 ADMIN registra cada cuenta deportiva con nombre, correo y rol. La API comprueba el cupo por rol y reserva una plaza mientras la cuenta está pendiente. La persona recibe un enlace HTTPS de un solo uso, con vigencia de 24 horas, para establecer sus credenciales e iniciar sesión después en Android. El registro público por invitación se retiró. El endpoint anterior responde HTTP 410. [Contrato de API](docs/api-contract.md)
 
