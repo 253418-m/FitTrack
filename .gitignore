@@ -38,6 +38,8 @@ firebase-adminsdk*.json
 *service-account*.json
 *.jks
 *.keystore
+keystore.properties
+release-signing.properties
 *.pem
 *.p12
 *.pfx

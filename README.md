@@ -55,7 +55,7 @@ Windows con Android Studio, JDK compatible con AGP 9.5.2 y SDK 37. Se reutiliza 
 .\gradlew.bat :app:assembleRelease
 ```
 
-El APK debug usa la firma de pruebas. El APK release generado sin configuración de firma queda sin firmar. La entrega requiere la firma definitiva autorizada.
+El APK debug usa la firma de pruebas. El APK release generado sin configuración de firma queda sin firmar. La entrega requiere la firma definitiva autorizada. [Firma y distribución del APK release](docs/android-release-signing.md).
 
 PowerShell, emulador:
 
