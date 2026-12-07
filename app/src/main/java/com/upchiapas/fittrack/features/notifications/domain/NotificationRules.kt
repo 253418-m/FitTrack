@@ -1,7 +1,10 @@
 package com.upchiapas.fittrack.features.notifications.domain
 
 import com.upchiapas.fittrack.features.auth.domain.Role
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.UUID
 
@@ -32,3 +35,10 @@ fun nextReminder(now: ZonedDateTime, time: LocalTime): ZonedDateTime {
     val today = now.toLocalDate().atTime(time).atZone(now.zone)
     return if (today.isAfter(now)) today else now.toLocalDate().plusDays(1).atTime(time).atZone(now.zone)
 }
+
+private val businessZone = ZoneId.of("America/Merida")
+private val reminderWindow = Duration.ofHours(3)
+
+internal fun reminderInWindow(now: Instant, due: Instant, expiresAt: Long): Boolean =
+    now >= due && now < due.plus(reminderWindow) && now.toEpochMilli() < expiresAt &&
+        now.atZone(businessZone).toLocalDate() == due.atZone(businessZone).toLocalDate()

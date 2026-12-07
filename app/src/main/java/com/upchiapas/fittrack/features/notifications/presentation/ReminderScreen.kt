@@ -135,11 +135,12 @@ internal fun ReminderScreen(preference: ReminderPreference, allowed: Boolean, ba
                 onClick = { selecting = true })
         }
         if (requestedTime == preference.time) FitTrackPreferenceNote(
-            "Horario actualizado", "Hora del recordatorio: $formatted",
+            "Horario actualizado", if (preference.enabled) "Hora del recordatorio: $formatted"
+            else "Hora guardada: $formatted. Activa el recordatorio para recibir avisos.",
             Modifier.semantics { liveRegion = LiveRegionMode.Polite }, accent = FitTrackColors.Success
         )
         FitTrackPreferenceNote("Según tu progreso confirmado",
-            "FitTrack comprueba tu registro antes de enviar el aviso.")
+            "FitTrack comprueba el progreso del día. Android puede retrasar el aviso según la batería y la actividad del dispositivo.")
         if (!allowed) FitTrackButton("Abrir ajustes de notificaciones", settings, Modifier.fillMaxWidth())
     }
     if (selecting) {
