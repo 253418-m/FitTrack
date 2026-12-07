@@ -1,6 +1,6 @@
 # Firma y distribución Android por APK
 
-La variante release optimizada usa `https://fittrack-gym.duckdns.org/`, `com.upchiapas.fittrack`, Android mínimo 26, target 37, versionCode 1 y versionName 1.0. Gradle genera el APK release sin firmar. Android SDK Build Tools aplica la firma de distribución fuera de Gradle, con la ruta privada y el alias configurados en el proceso. La contraseña se introduce únicamente en el aviso interactivo. [Documentación oficial de apksigner](https://developer.android.com/tools/apksigner)
+La variante release optimizada usa `https://fittrack-gym.duckdns.org/`, `com.upchiapas.fittrack`, Android mínimo 26, target 37, versionCode 2 y versionName 1.0. Gradle genera el APK release sin firmar. Android SDK Build Tools aplica la firma de distribución fuera de Gradle, con la ruta privada y el alias configurados en el proceso. La contraseña se introduce únicamente en el aviso interactivo. [Documentación oficial de apksigner](https://developer.android.com/tools/apksigner)
 
 ## Crear la clave una sola vez
 
@@ -43,7 +43,7 @@ $unsigned = 'app/build/outputs/apk/release/app-release-unsigned.apk'
 if ($LASTEXITCODE) { throw 'El APK sin firma no está alineado' }
 $outDir = Join-Path $env:USERPROFILE 'AndroidStudioProjects\FitTrack-references\distribution\p10d5'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-$apk = Join-Path $outDir 'FitTrack-Gym-v1.0.apk'
+$apk = Join-Path $outDir 'FitTrack-Gym-v1.0-vc2.apk'
 if (Test-Path -LiteralPath $apk) { throw 'Ya existe un APK con ese nombre' }
 $candidate = Join-Path $outDir ("qa-" + [guid]::NewGuid() + ".apk")
 & "$bt\apksigner.bat" sign --ks $env:FITTRACK_RELEASE_KEYSTORE --ks-type PKCS12 --ks-key-alias $env:FITTRACK_RELEASE_KEY_ALIAS --out $candidate $unsigned
