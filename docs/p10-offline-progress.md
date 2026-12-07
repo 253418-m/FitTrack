@@ -1,0 +1,7 @@
+# Cambios offline · P10.D.4.1
+
+Con sesión de atleta vigente y una copia sincronizada, Hoy permite guardar hidratación, sueño y estiramientos y el detalle permite registrar ejercicios de una rutina de hoy. Room conserva los pendientes por cuenta, sesión y fecha con la migración 1 → 2. La interfaz separa el progreso provisional de la racha y rutina confirmadas. Los pasos siguen su circuito existente. La sesión restaurada en frío requiere la revalidación habitual antes de mostrar datos o sincronizar.
+
+WorkManager retoma el diario al recuperar la red. Para hábitos se releen la generación y revisión del día antes de escribir; se aplican solo los campos editados. Para rutinas se revalida la identidad y estructura del recurso y se usa la confirmación idempotente por ejercicio. Se informa si el día venció, cambió la rutina o se perdió el permiso. Solo un recibo de finalización efectiva puede emitir háptica. El cierre de sesión borra el diario privado. Se reutilizan los contratos ya desplegados.
+
+Con datos sintéticos, descargar Hoy y una rutina válida. Apagar Wi-Fi y datos sin salir de la sesión, guardar agua, sueño y estiramientos en dos operaciones y confirmar varios ejercicios desde el detalle. Verificar las marcas de espera, la conservación de pasos y la ausencia de háptica de finalización. Cerrar el proceso sin cerrar sesión, reconectar y reabrir. Verificar un único avance por ejercicio y que el progreso coincide con el servidor. Repetir con una rutina cancelada desde otra sesión antes de reconectar, y cambiar de cuenta para verificar aislamiento.

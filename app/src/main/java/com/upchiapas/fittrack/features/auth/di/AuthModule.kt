@@ -47,11 +47,12 @@ object AuthModule {
         steps: com.upchiapas.fittrack.features.steps.domain.StepPersistence,
         writes: com.upchiapas.fittrack.features.habits.domain.HabitMutationCoordinator,
         biometrics: com.upchiapas.fittrack.features.biometrics.domain.BiometricRepository,
+        offline: com.upchiapas.fittrack.core.database.OfflineWrites,
         devices: com.upchiapas.fittrack.features.notifications.data.DeviceRegistration,
         notices: com.upchiapas.fittrack.features.notifications.data.NoticePublisher,
         reminder: com.upchiapas.fittrack.features.notifications.data.ReminderWork) =
         AuthRepositoryImpl(api, store, snapshot, json, CoroutineScope(SupervisorJob() + Dispatchers.IO),
-            clearPrivateCache = { local.clearAll(); steps.clear(); writes.sessionChanged() },
+            clearPrivateCache = { local.clearAll(); offline.clear(); steps.clear(); writes.sessionChanged() },
             clearRememberedCache = { local.clearAll(); writes.sessionChanged() }, biometrics = biometrics,
             beforeExplicitExit = { active ->
                 notices.close(active)

@@ -27,6 +27,16 @@ class HabitNetworkTest {
     habitDay().date.atStartOfDay(ZoneId.of("America/Merida")).toInstant().toEpochMilli()
   }
 
+ @Test fun queuedHabitWriteRejectsOldSessionBeforeNetworkDispatch() = runTest {
+  MockWebServer().use { server ->
+   val session = SessionSnapshot().apply { current = TokenSnapshot("synthetic", Long.MAX_VALUE, 2, "athlete") }
+   val repository = repo(server, session)
+   val result = runCatching { repository.saveQueued(habitDay(), HabitDraft(water=true), "athlete", 1) }
+   assertTrue(result.exceptionOrNull() is CancellationException)
+   assertEquals(0, server.requestCount)
+  }
+ }
+
  @Test fun manualMutationPulsesOnlyOnConfirmedDailyGoalCrossing() = runTest {
   MockWebServer().use { server ->
    var pulses = 0

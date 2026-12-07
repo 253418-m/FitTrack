@@ -13,7 +13,8 @@ import kotlinx.serialization.json.Json
  @Provides fun habitClock():java.time.Clock=java.time.Clock.systemUTC()
  @Provides @Singleton fun coordinator()=HabitMutationCoordinator()
  @Provides fun review(c:HabitMutationCoordinator)=ReviewHabitMutation(c)
- @Provides @Singleton fun repository(a:HabitApi,j:Json,c:HabitMutationCoordinator,s:com.upchiapas.fittrack.core.network.SessionSnapshot,h:ConfirmHaptic):HabitRepository=HabitRepositoryImpl(a,j,c,s,h)
+ @Provides @Singleton fun repository(a:HabitApi,j:Json,c:HabitMutationCoordinator,s:com.upchiapas.fittrack.core.network.SessionSnapshot,h:ConfirmHaptic,offline:com.upchiapas.fittrack.core.database.OfflineWrites):HabitRepository=HabitRepositoryImpl(a,j,c,s,h,offline=offline)
+ @Provides fun offlineEdits(implementation:RoomHabitEdits):OfflineHabitEdits=implementation
  @Provides fun daily(r:HabitRepository)=GetHabitDay(r)
  @Provides fun summary(r:HabitRepository)=GetHabitSummary(r)
  @Provides fun save(r:HabitRepository)=SaveHabits(r)

@@ -26,6 +26,7 @@ interface RoutineApi {
  @PUT("api/v1/routines/{id}") suspend fun update(@Path("id")id:String,@Body input:UpdateBody):RoutineDto
  @DELETE("api/v1/routines/{id}") suspend fun delete(@Path("id")id:String,@Query("expected_revision")revision:Int)
  @PUT("api/v1/routines/{id}/exercises/{exerciseId}/complete")
- suspend fun completeExercise(@Path("id") id:String,@Path("exerciseId") exerciseId:String):retrofit2.Response<RoutineDto>
+ suspend fun completeExercise(@Path("id") id:String,@Path("exerciseId") exerciseId:String,
+  @Tag lease:com.upchiapas.fittrack.core.network.AuthorizedSession?=null):retrofit2.Response<RoutineDto>
  @POST("api/v1/routines/{id}/complete") suspend fun complete(@Path("id")id:String):retrofit2.Response<RoutineDto>
 }

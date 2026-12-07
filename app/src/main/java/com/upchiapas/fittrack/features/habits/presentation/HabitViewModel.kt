@@ -22,10 +22,13 @@ data class HabitUiState(
  val phase:HabitPhase=HabitPhase.Idle,val pending:HabitOperation?=null,
  val checking:Boolean=false,val observed:Boolean=false,val summaryFresh:Boolean=false,
  val resetVersion:Long=0,val accountId:String?=null,
- val writeKey:HabitMutationKey?=null,val civilDate:LocalDate?=null,val sessionGeneration:Long?=null
+ val writeKey:HabitMutationKey?=null,val civilDate:LocalDate?=null,val sessionGeneration:Long?=null,
+ val offlineEditing:Boolean=false,val queued:PendingHabits?=null
 ){
- val canEdit get()=confirmed!=null && !loading && pending==null && readError==null && (phase!=HabitPhase.Confirmed || summaryFresh)
- val dirty get()=draft!=null && draft!=confirmed?.draft
+ val localDraft get()=queued?.takeIf{it.date==confirmed?.date && it.error==null}?.values ?: confirmed?.draft
+ val canEdit get()=confirmed!=null && !loading && pending==null &&
+  (readError==null && (phase!=HabitPhase.Confirmed || summaryFresh) || offlineEditing) && queued?.takeIf{it.date==confirmed?.date}?.error==null
+ val dirty get()=draft!=null && draft!=localDraft
 }
 @HiltViewModel
 class HabitViewModel @Inject constructor(
@@ -34,7 +37,8 @@ class HabitViewModel @Inject constructor(
  private val review:ReviewHabitMutation?=null,
  private val changes:HabitMutationCoordinator?=null,
  private val clock:Clock=Clock.systemUTC(),
- private val connectivity:RoutineConnectivity?=null
+ private val connectivity:RoutineConnectivity?=null,
+ private val offline:OfflineHabitEdits?=null
 ):ViewModel(){
  private val mutable=MutableStateFlow(HabitUiState())
  val state:StateFlow<HabitUiState> = mutable.asStateFlow()
@@ -48,6 +52,8 @@ class HabitViewModel @Inject constructor(
  private var dateJob:Job?=null
  private var lastCivilDate:LocalDate?=null
  private var minimumDate:LocalDate?=null
+ private var offlineJob:Job?=null
+ private var connected=true
 
  private fun civilDate()=LocalDate.now(clock.withZone(zone))
 
@@ -72,7 +78,7 @@ class HabitViewModel @Inject constructor(
    invalidateReads()
    loadJob=null
    mutable.update { old ->
-    old.copy(confirmed=null,draft=null,loading=false,readError=null,summaryFresh=false,
+    old.copy(confirmed=null,draft=null,loading=false,readError=null,summaryFresh=false,offlineEditing=false,queued=null,
      phase=if(old.pending==null)HabitPhase.Idle else old.phase,
      notice=if(old.pending==null)null else old.notice)
    }
@@ -91,6 +97,8 @@ class HabitViewModel @Inject constructor(
   connectivity?.let { monitor -> viewModelScope.launch {
    var wasOffline=false
    monitor.available.collect { online ->
+    connected=online
+    if(!online && offline!=null)mutable.update{it.copy(offlineEditing=it.confirmed?.date==civilDate())}
     if(online && wasOffline)refresh()
     wasOffline=!online
    }
@@ -100,10 +108,24 @@ class HabitViewModel @Inject constructor(
   val next=(value as? SessionState.Authenticated)?.takeIf{it.user.role==Role.ATHLETE}
   if(next!=account){
    epoch++;readVersion++;account=next
-   listOf(loadJob,mutationJob,checkJob,dateJob).forEach{it?.cancel()}
+   listOf(loadJob,mutationJob,checkJob,dateJob,offlineJob).forEach{it?.cancel()}
    lastCivilDate=null;minimumDate=null
    mutable.value=HabitUiState(accountId=next?.user?.id,sessionGeneration=next?.generation)
-   if(next!=null)refresh()
+   if(next!=null){
+    val owner=next.user.id
+    if(offline!=null)offlineJob=viewModelScope.launch {
+     mutable.map{it.confirmed}.distinctUntilChanged().collectLatest { day ->
+      if(day==null)return@collectLatest
+      offline.edits(owner,day).collect { row ->
+       mutable.update { old ->
+        if(account!==next || old.confirmed!=day) old else old.copy(queued=row,
+         draft=if(old.dirty)old.draft else row?.takeIf{it.date==day.date && it.error==null}?.values ?: day.draft)
+       }
+      }
+     }
+    }
+    refresh()
+   }
   }
  }}}
  init { changes?.let { coordinator -> viewModelScope.launch {
@@ -115,11 +137,11 @@ class HabitViewModel @Inject constructor(
       (mutable.value.confirmed?.resetGeneration?:0)<notice.generation) {
      mutable.update{it.copy(confirmed=null,draft=null,summary=null,summaryFresh=false)}
     }
-    if(notice.action=="steps" && confirmed!=null && mutable.value.pending==null &&
+    if(notice.action in setOf("steps","offline-manual") && confirmed!=null && mutable.value.pending==null &&
       mutable.value.confirmed?.date==confirmed.date && mutable.value.confirmed?.resetGeneration==confirmed.resetGeneration &&
       (mutable.value.confirmed?.revision?:0)<=(confirmed.revision?:0)) {
      mutable.update{old->old.copy(confirmed=confirmed,draft=if(old.dirty)old.draft else confirmed.draft,
-      summaryFresh=false,notice="Pasos guardados. Actualizando tu progreso.")}
+      summaryFresh=false,notice=if(notice.action=="steps")"Pasos guardados. Actualizando tu progreso." else "Hábitos sincronizados.")}
     }
     if(mutable.value.pending==null)refresh()
    }
@@ -146,11 +168,16 @@ class HabitViewModel @Inject constructor(
    }catch(ex:CancellationException){throw ex}
    catch(ex:Exception){if(valid(e)&&v==readVersion) {
     val temporary=ex.isTemporaryHabitReadFailure()
-    val cached=if(temporary)getSummary.cached() ?: mutable.value.summary else null
+    val cached=if(temporary)getSummary.cached() ?: mutable.value.summary ?: try {
+     offline?.cached(account!!.user.id)
+    } catch(cancelled:CancellationException){throw cancelled} catch(_:Exception){null} else null
+    ensureActive()
+    if(!valid(e)||v!=readVersion)return@launch
     val today=cached?.today?.takeIf{it.date==civilDate()}
     mutable.update { old -> old.copy(
      summary=cached,confirmed=if(temporary)old.confirmed ?: today else null,
      draft=if(temporary)old.draft ?: today?.draft else null,loading=false,summaryFresh=false,
+     offlineEditing=offline!=null && temporary && (old.confirmed?.date==civilDate() || today!=null),
      readError="No se pudo actualizar hábitos. Reintenta.",
      phase=if(old.phase==HabitPhase.Confirmed)HabitPhase.ReloadFailed else old.phase)
     }
@@ -160,14 +187,14 @@ class HabitViewModel @Inject constructor(
  private fun applySummary(s:HabitSummary){
   mutable.update{old->
    val sameDate=old.confirmed?.date==s.businessDate
-   old.copy(summary=s,confirmed=s.today,draft=if(sameDate && old.dirty)old.draft else s.today.draft,
-    loading=false,readError=null,summaryFresh=true,
+   old.copy(summary=s,confirmed=s.today,draft=if(sameDate && old.dirty)old.draft else old.queued?.takeIf{sameDate && it.date==s.businessDate && it.error==null}?.values ?: s.today.draft,
+    loading=false,readError=null,summaryFresh=true,offlineEditing=false,
     notice=if(!sameDate && old.confirmed!=null)"Cambió el día. Revisa tus hábitos de hoy." else old.notice)
   }
  }
  fun edit(index:Int,value:Boolean){
   if(!mutable.value.canEdit)return
-  mutable.update{val d=it.draft?:it.confirmed!!.draft;it.copy(draft=when(index){0->d.copy(water=value);1->d.copy(sleep=value);2->d.copy(stretching=value);else->d})}
+  mutable.update{val d=it.draft?:it.localDraft?:it.confirmed!!.draft;it.copy(draft=when(index){0->d.copy(water=value);1->d.copy(sleep=value);2->d.copy(stretching=value);else->d})}
  }
  fun submit(resetDay:Boolean=false){
   val who=account?:return
@@ -175,6 +202,11 @@ class HabitViewModel @Inject constructor(
   val current=mutable.value
   val source=current.confirmed?:return
   if(mutationJob?.isActive==true || !current.canEdit || (resetDay && !source.exists) || (!resetDay && !current.dirty))return
+  if(resetDay && (!connected || current.offlineEditing || current.queued?.date==source.date))return
+  if(!resetDay && offline!=null && (!connected || current.offlineEditing || current.queued!=null)){
+   queue(who,source,current.localDraft ?: source.draft,requireNotNull(current.draft))
+   return
+  }
   val operation=HabitOperation(UUID.randomUUID().toString(),who.user.id,source,current.draft?:source.draft,resetDay)
   val e=epoch
   invalidateReads()
@@ -214,6 +246,11 @@ class HabitViewModel @Inject constructor(
      val failure=ex as? HabitFailure
      mutable.update{it.copy(writeKey=failure?.operation)}
      val uncertain=sent && (failure?.ambiguous!=false)
+     if(!sent && !resetDay && offline!=null && ex.isTemporaryHabitReadFailure()){
+      mutable.update{it.copy(pending=null,offlineEditing=true)}
+      queue(who,source,source.draft,operation.draft)
+      return@launch
+     }
      when{
       failure?.code=="VERSION_CONFLICT"->{
        mutable.update{it.copy(phase=HabitPhase.Conflict,notice="El progreso cambió. Revisa el estado antes de continuar.")}
@@ -224,6 +261,29 @@ class HabitViewModel @Inject constructor(
      }
     }
    }
+  }
+ }
+ private fun queue(owner:SessionState.Authenticated, day:HabitDay, from:HabitDraft, to:HabitDraft){
+  val ticket=epoch
+  invalidateReads()
+  mutable.update{it.copy(loading=true,phase=HabitPhase.Sending,notice=null)}
+  mutationJob=viewModelScope.launch{
+   try{
+    checkNotNull(offline).enqueue(owner.user.id,day,from,to)
+    ensureActive()
+    if(valid(ticket) && mutable.value.confirmed?.date==day.date)
+     mutable.update{it.copy(draft=to,loading=false,phase=HabitPhase.Idle)}
+   }catch(cancelled:CancellationException){throw cancelled}
+   catch(_:Exception){if(valid(ticket))mutable.update{it.copy(loading=false,phase=HabitPhase.SaveError,notice="No pudimos guardar los cambios en este dispositivo.")}}
+  }
+ }
+ fun discardOffline(){
+  val owner=account?:return
+  val entry=mutable.value.queued?.takeIf{it.error!=null}?:return
+  viewModelScope.launch{
+   offline?.discard(owner.user.id,entry.date)
+   if(account===owner)mutable.update{it.copy(queued=null,draft=it.confirmed?.draft)}
+   refresh()
   }
  }
  fun checkResult(){

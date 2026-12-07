@@ -20,6 +20,7 @@ interface HabitRepository {
  fun cachedSummary():HabitSummary? = null
  suspend fun summary():HabitSummary
  suspend fun save(day:HabitDay,draft:HabitDraft):HabitDay
+ suspend fun saveQueued(day:HabitDay,draft:HabitDraft,owner:String,generation:Long):HabitDay = save(day,draft)
  suspend fun reset(day:HabitDay)
  suspend fun steps(day:HabitDay,total:Int):HabitDay
 }

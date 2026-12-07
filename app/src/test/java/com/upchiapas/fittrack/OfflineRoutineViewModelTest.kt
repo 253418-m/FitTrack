@@ -56,6 +56,35 @@ class OfflineRoutineViewModelTest {
   store.result=store.result.copy(access=RoutineAccess.OfflineCached);vm.refresh();runCurrent();vm.open("r");runCurrent();vm.submit();runCurrent()
   assertEquals("r",vm.state.value.detail.value!!.id);assertEquals(0,remote.writes)
  }
+ @Test fun cachedExerciseQueuesOnceWithoutClaimingServerCompletion()=runTest {
+  Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+  val session=Session()
+  val store=Store().apply{result=result.copy(access=RoutineAccess.OfflineCached)}
+  val remote=Remote()
+  val queued=MutableStateFlow<List<PendingExercise>>(emptyList())
+  var writes=0
+  val edits=object:OfflineExerciseEdits {
+   override fun observe(owner:String)=queued
+   override suspend fun enqueue(owner:String,routine:Routine,exerciseId:String){
+    assertEquals("a",owner)
+    writes++
+    queued.value=listOf(PendingExercise(routine.id,exerciseId,null))
+   }
+   override suspend fun dismissFailures(owner:String)=Unit
+  }
+  try{
+   val coach=object:CoachingFake(){override suspend fun current()=link}
+   val vm=AthleteRoutineViewModel(GetCurrentCoaching(coach),GetRoutines(remote),GetRoutine(remote),
+    CompleteRoutine(remote),ObserveSession(session),SyncAthleteRoutines(store),exerciseEdits=edits)
+   runCurrent();vm.open("r");runCurrent();vm.submit("e");vm.submit("e");runCurrent()
+   assertEquals(1,writes)
+   assertEquals(0,remote.writes)
+   assertEquals("e",vm.state.value.queuedExercises.single().exerciseId)
+   assertEquals(RoutineStatus.PENDING,vm.state.value.detail.value?.status)
+   assertNull(vm.state.value.detail.value?.exercises?.single()?.completedAt)
+   session.logout();runCurrent();assertTrue(vm.state.value.queuedExercises.isEmpty())
+  }finally{Dispatchers.resetMain()}
+ }
  @Test fun noCacheIsNotConfirmedRemoteAbsence()=scenario{store,_,vm,_->
   store.result=AthleteSnapshot(RoutineAccess.OfflineNoCache,null,emptyList(),null);vm.refresh();runCurrent()
   assertEquals(RoutineAccess.OfflineNoCache,vm.state.value.access);assertNull(vm.state.value.syncedAt)

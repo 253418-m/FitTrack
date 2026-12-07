@@ -2,6 +2,7 @@ package com.upchiapas.fittrack.features.habits.data
 import com.upchiapas.fittrack.features.habits.domain.*
 import com.upchiapas.fittrack.features.auth.data.ErrorBody
 import com.upchiapas.fittrack.core.network.AuthorizedSession
+import com.upchiapas.fittrack.core.network.TokenSnapshot
 import com.upchiapas.fittrack.features.haptics.domain.ConfirmHaptic
 import com.upchiapas.fittrack.features.haptics.domain.crossedDailyGoal
 import java.time.Instant
@@ -17,9 +18,11 @@ class HabitRepositoryImpl(private val api:HabitApi,private val json:Json,
  private val coordinator:HabitMutationCoordinator=HabitMutationCoordinator(),
  private val session:com.upchiapas.fittrack.core.network.SessionSnapshot?=null,
  private val confirmHaptic:ConfirmHaptic?=null,
+ private val offline:com.upchiapas.fittrack.core.database.OfflineWrites?=null,
  private val now:()->Long=System::currentTimeMillis):HabitRepository {
- private suspend fun <T> write(day:HabitDay,action:String,block:suspend (AuthorizedSession?)->T):T {
-  val lease=session?.current
+ private suspend fun <T> write(day:HabitDay,action:String,expected:TokenSnapshot?=null,
+  block:suspend (AuthorizedSession?)->T):T {
+  val lease=expected ?: session?.current
   fun validate() {
    if(session!=null && (lease==null || lease.ownerId==null || session.current!=lease || lease.expiresAt<=now()))
     throw CancellationException("Authorized session changed")
@@ -65,16 +68,37 @@ class HabitRepositoryImpl(private val api:HabitApi,private val json:Json,
  override suspend fun summary(): HabitSummary {
   val owner = session?.current
   try {
-   val summary = call { api.summary().domain() }
-   if (owner != null && owner.ownerId != null && owner == session.current && owner.expiresAt > now())
+   val (dto, summary) = call { api.summary().let { it to it.domain() } }
+   if (owner != null && owner.ownerId != null && owner == session.current && owner.expiresAt > now()) {
     lastSummary = owner to summary
+    try {
+     offline?.edit(owner, "habit-summary", "latest") { previous ->
+      val cached = previous?.let { json.decodeFromString<HabitSummaryDto>(it.payload) }
+      val keep = cached != null && (cached.business_date > dto.business_date ||
+        cached.business_date == dto.business_date &&
+        (cached.today.reset_generation > dto.today.reset_generation ||
+          cached.today.reset_generation == dto.today.reset_generation &&
+          (cached.today.revision ?: 0) > (dto.today.revision ?: 0)))
+      (if (keep) requireNotNull(previous).payload else json.encodeToString(dto)) to null
+     }
+    } catch (cancelled:CancellationException) { throw cancelled } catch (_:Exception) {
+     // The network receipt can still be used if writing the optional copy fails.
+    }
+   }
    return summary
   } catch (e: HabitFailure) {
    if (!e.isTemporaryHabitReadFailure() && lastSummary?.first == owner) lastSummary = null
    throw e
   }
  }
- override suspend fun save(day:HabitDay,draft:HabitDraft)=write(day,"manual"){lease->call(true){
+ override suspend fun save(day:HabitDay,draft:HabitDraft)=saveManual(day,draft,"manual")
+ override suspend fun saveQueued(day:HabitDay,draft:HabitDraft,owner:String,generation:Long):HabitDay {
+  val expected=session?.current?.takeIf{it.ownerId==owner && it.generation==generation}
+   ?: throw CancellationException("Authorized session changed")
+  return saveManual(day,draft,"offline-manual",expected)
+ }
+ private suspend fun saveManual(day:HabitDay,draft:HabitDraft,action:String,
+  expected:TokenSnapshot?=null)=write(day,action,expected){lease->call(true){
   api.save(day.date.toString(),HabitWrite(day.id,day.revision,day.resetGeneration,draft.water,draft.sleep,draft.stretching),lease).domain().also{
    require(it.draft==draft && it.steps==day.steps)
   }

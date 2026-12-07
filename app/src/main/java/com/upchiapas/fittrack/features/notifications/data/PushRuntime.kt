@@ -32,7 +32,8 @@ class PushRuntime @Inject constructor(
     private val registration: DeviceRegistration,
     private val publisher: NoticePublisher,
     private val reminders: ReminderWork,
-    private val routineAssignments: com.upchiapas.fittrack.features.routines.domain.RoutineAssignments
+    private val routineAssignments: com.upchiapas.fittrack.features.routines.domain.RoutineAssignments,
+    private val offline: com.upchiapas.fittrack.core.database.OfflineWrites
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val tokens = MutableStateFlow<String?>(null)
@@ -51,8 +52,17 @@ class PushRuntime @Inject constructor(
                             WorkManager.getInstance(context).cancelAllWorkByTag("remote:$owner")
                         }
                     }
-                    if (state is SessionState.Authenticated && state.user.role == Role.ATHLETE && next != null)
+                    if (state is SessionState.Authenticated && state.user.role == Role.ATHLETE && next != null) {
                         reminders.schedule(next, preserveExisting = true)
+                        try {
+                            if (offline.rows(next, "habit-write").any { it.error == null } ||
+                                offline.rows(next, "exercise-write").any { it.error == null }) offline.schedule(next)
+                        } catch (cancelled: CancellationException) {
+                            if (!currentCoroutineContext().isActive) throw cancelled
+                        } catch (_: Exception) {
+                            // The journal remains available for a later attempt.
+                        }
+                    }
                 }
                 previous = next
             }
